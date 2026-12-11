@@ -254,6 +254,25 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
 .finish-footnote{margin-top:12px}
 @media(max-width:560px){.finish-line-top{align-items:flex-start}.finish-days{min-width:76px;padding:7px 10px}.finish-days strong{font-size:28px}.finish-line-metrics{gap:8px}.finish-line-metrics b{font-size:13px}}
 
+
+/* System Design learning track */
+.sd-hero{padding:20px;margin-bottom:16px;background:linear-gradient(120deg,#1c2c3d,#20283a 70%,#28283d);border-color:#6b83a055}
+.sd-hero h2{font-size:22px;margin:5px 0 6px}.sd-hero p{color:var(--muted);max-width:760px;margin:0 0 14px}
+.sd-progress-track{height:8px;border-radius:20px;background:#0b1422;overflow:hidden}.sd-progress-track span{display:block;height:100%;width:0;background:linear-gradient(90deg,#65a9bd,#91c5a9);transition:width .2s}
+.sd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sd-day{padding:17px;display:flex;flex-direction:column;gap:10px}
+.sd-day-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sd-day h3{font-size:15px;margin:3px 0 0;line-height:1.35}
+.sd-focus{font-size:12px;color:var(--muted);margin:0;min-height:36px}
+.sd-check{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}
+.sd-check input{accent-color:#91c5a9;width:16px;height:16px}
+.sd-watch{align-self:flex-start;text-decoration:none;color:var(--gold)!important;border-color:#f4c96b55!important}
+.sd-label{font-size:11px;color:#c5d1e6;font-weight:700;margin-top:2px}
+.sd-notes,#sdWeeklyReview{width:100%;min-height:100px;resize:vertical;background:#0c1524;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 inherit}
+.sd-review{margin-top:14px;padding:18px}.sd-review h3{margin:4px 0}.sd-review p{color:var(--muted);font-size:12px}
+#sdWeeklyReview{min-height:120px}
+@media(max-width:850px){.sd-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -267,6 +286,7 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <button class="nav-btn" data-view="bank"><span class="ico">⌘</span> Question Bank</button>
   <button class="nav-btn" data-view="revision"><span class="ico">✦</span> Revision Hub</button>
   <button class="nav-btn" data-view="patterns"><span class="ico">✧</span> Pattern Notes</button>
+  <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
  </nav>
  <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p></div>
 </aside>
@@ -379,6 +399,69 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <div class="section-title"><div><h3>Pattern notes</h3><p>Keep reusable approaches, edge cases and reminders close.</p></div><button class="btn primary" id="addPattern">＋ Add pattern note</button></div>
   <div class="pattern-grid" id="patternGrid"></div>
  </section>
+
+ <section class="view" id="systemdesign">
+  <div class="section-title">
+   <div><h3>System Design</h3><p>Your separate 7-day learning track. Video progress and notes are saved in this browser.</p></div>
+   <span class="sub" id="sdProgress">0 / 7 days completed</span>
+  </div>
+  <div class="sd-hero card">
+   <div><div class="eyebrow">ONE WEEK PLAN · ZERO TO HERO</div><h2>Build your system design foundation</h2>
+   <p>Follow the videos in order. Mark each day complete and write down the concepts, trade-offs and questions you want to revisit.</p></div>
+   <div class="sd-progress-track"><span id="sdProgressBar"></span></div>
+  </div>
+  <div class="sd-grid">
+   <article class="card sd-day" data-sd-day="0">
+    <div class="sd-day-head"><div><span class="eyebrow">MONDAY · DAY 1</span><h3>System Design Concepts Course and Interview Prep</h3></div><label class="sd-check"><input type="checkbox" class="sd-done"><span>Done</span></label></div>
+    <p class="sd-focus">Focus: establish the core vocabulary and understand what system design interviews evaluate.</p>
+    <a class="btn sd-watch" href="https://youtu.be/F2FmTdLtb_4?si=K2mxN9DmAhAO9hSZ" target="_blank" rel="noopener">▶ Watch Monday's video ↗</a>
+    <label class="sd-label">My notes / key takeaways</label><textarea class="sd-notes" placeholder="Write concepts, definitions, trade-offs and questions from this video..."></textarea>
+   </article>
+   <article class="card sd-day" data-sd-day="1">
+    <div class="sd-day-head"><div><span class="eyebrow">TUESDAY · DAY 2</span><h3>System Design One Shot Full Course</h3></div><label class="sd-check"><input type="checkbox" class="sd-done"><span>Done</span></label></div>
+    <p class="sd-focus">Focus: use the full-course walkthrough to connect the concepts into an end-to-end design process.</p>
+    <a class="btn sd-watch" href="https://youtu.be/Vnm-ycSfJx4?si=qPEHxkaEwnesUDAS" target="_blank" rel="noopener">▶ Watch Tuesday's video ↗</a>
+    <label class="sd-label">My notes / key takeaways</label><textarea class="sd-notes" placeholder="Capture the design process, important components and doubts..."></textarea>
+   </article>
+   <article class="card sd-day" data-sd-day="2">
+    <div class="sd-day-head"><div><span class="eyebrow">WEDNESDAY · DAY 3</span><h3>Beginner System Design Interview: Design Bitly with an Ex-Meta Staff Engineer</h3></div><label class="sd-check"><input type="checkbox" class="sd-done"><span>Done</span></label></div>
+    <p class="sd-focus">Focus: design a URL shortener, clarify requirements, estimate scale and reason about the core components.</p>
+    <a class="btn sd-watch" href="https://youtu.be/iUU4O1sWtJA?si=2YN0-RfpnadN7zZG" target="_blank" rel="noopener">▶ Watch Wednesday's video ↗</a>
+    <label class="sd-label">Video title, topic & my notes</label><textarea class="sd-notes" placeholder="Add the video title, topic, key concepts and questions..."></textarea>
+   </article>
+   <article class="card sd-day" data-sd-day="3">
+    <div class="sd-day-head"><div><span class="eyebrow">THURSDAY · DAY 4</span><h3>Kafka Deep Dive with an Ex-Meta Staff Engineer</h3></div><label class="sd-check"><input type="checkbox" class="sd-done"><span>Done</span></label></div>
+    <p class="sd-focus">Focus: understand Kafka's role in event streaming and how it fits into distributed system architecture.</p>
+    <a class="btn sd-watch" href="https://youtu.be/DU8o-OTeoCc?si=9fvf_XwUo4acFcIy" target="_blank" rel="noopener">▶ Watch Thursday's video ↗</a>
+    <label class="sd-label">My notes / key takeaways</label><textarea class="sd-notes" placeholder="Write down Kafka concepts, architecture and trade-offs..."></textarea>
+   </article>
+   <article class="card sd-day" data-sd-day="4">
+    <div class="sd-day-head"><div><span class="eyebrow">FRIDAY · DAY 5</span><h3>Design Software Systems Like a Senior Engineer – Complete Course</h3></div><label class="sd-check"><input type="checkbox" class="sd-done"><span>Done</span></label></div>
+    <p class="sd-focus">Focus: practice thinking through software design decisions and explaining the reasoning behind them.</p>
+    <a class="btn sd-watch" href="https://youtu.be/soTfFFIQQ8U?si=ShjTVck3s5rF4y60" target="_blank" rel="noopener">▶ Watch Friday's video ↗</a>
+    <label class="sd-label">My notes / key takeaways</label><textarea class="sd-notes" placeholder="Record design decisions, trade-offs and senior-level considerations..."></textarea>
+   </article>
+   <article class="card sd-day" data-sd-day="5">
+    <div class="sd-day-head"><div><span class="eyebrow">SATURDAY · DAY 6</span><h3>System Design for Beginners Course</h3></div><label class="sd-check"><input type="checkbox" class="sd-done"><span>Done</span></label></div>
+    <p class="sd-focus">Focus: consolidate foundational system design concepts and learn a repeatable approach to designing systems.</p>
+    <a class="btn sd-watch" href="https://youtu.be/m8Icp_Cid5o?si=RgMA-NIybuhQLrY8" target="_blank" rel="noopener">▶ Watch Saturday's video ↗</a>
+    <label class="sd-label">Video title, topic & my notes</label><textarea class="sd-notes" placeholder="Add the video title, topic, key concepts and questions..."></textarea>
+   </article>
+   <article class="card sd-day" data-sd-day="6">
+    <div class="sd-day-head"><div><span class="eyebrow">SUNDAY · DAY 7</span><h3>System Design Interview: Design Ticketmaster with an Ex-Meta Staff Engineer</h3></div><label class="sd-check"><input type="checkbox" class="sd-done"><span>Done</span></label></div>
+    <p class="sd-focus">Focus: work through a ticket-booking system design, including demand spikes, inventory and booking consistency.</p>
+    <a class="btn sd-watch" href="https://youtu.be/fhdPyoQ6aXI" target="_blank" rel="noopener">▶ Watch Sunday's video ↗</a>
+    <label class="sd-label">Video title, topic & my notes</label><textarea class="sd-notes" placeholder="Add the video title, topic, key concepts and questions..."></textarea>
+   </article>
+  </div>
+
+  <div class="card sd-review">
+   <div class="eyebrow">END-OF-WEEK REVIEW</div><h3>Can I explain what I learned?</h3>
+   <p>Write a short summary of the week's biggest ideas, the concepts you still find confusing, and one system you want to design from scratch.</p>
+   <textarea id="sdWeeklyReview" placeholder="My week-one summary, open questions and a system I want to design..."></textarea>
+  </div>
+ </section>
+
 </main>
 </div>
 <div class="toast" id="toast">Saved</div>
@@ -482,7 +565,7 @@ function update(id,key,value){
  }else q[key]=value;
  persist();
 }
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',patterns:'Pattern Notes'})[view];}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',patterns:'Pattern Notes',systemdesign:'System Design'})[view];}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.goto)));
 
@@ -659,6 +742,39 @@ document.getElementById('importBtn').addEventListener('click',()=>document.getEl
 document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
 window.addEventListener('focus',()=>{if(ensureScheduleDate())renderAll()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ensureScheduleDate())renderAll()});
+
+const SD_KEY=KEY+'_system_design';
+let sdState={days:{},weeklyReview:''};
+try{const saved=JSON.parse(localStorage.getItem(SD_KEY)||'null');if(saved&&typeof saved==='object')sdState={days:saved.days||{},weeklyReview:saved.weeklyReview||''};}catch(e){}
+function saveSystemDesign(){
+ sdState.days={};
+ document.querySelectorAll('.sd-day').forEach(card=>{
+  const idx=card.dataset.sdDay;
+  sdState.days[idx]={done:card.querySelector('.sd-done').checked,notes:card.querySelector('.sd-notes').value};
+ });
+ sdState.weeklyReview=document.getElementById('sdWeeklyReview').value;
+ localStorage.setItem(SD_KEY,JSON.stringify(sdState));
+ updateSystemDesignProgress();
+}
+function updateSystemDesignProgress(){
+ const cards=[...document.querySelectorAll('.sd-day')],done=cards.filter(c=>c.querySelector('.sd-done').checked).length;
+ document.getElementById('sdProgress').textContent=`${done} / 7 days completed`;
+ document.getElementById('sdProgressBar').style.width=(done/7*100)+'%';
+}
+function initSystemDesign(){
+ document.querySelectorAll('.sd-day').forEach(card=>{
+  const saved=sdState.days[card.dataset.sdDay]||{};
+  card.querySelector('.sd-done').checked=!!saved.done;
+  card.querySelector('.sd-notes').value=saved.notes||'';
+  card.querySelector('.sd-done').addEventListener('change',saveSystemDesign);
+  card.querySelector('.sd-notes').addEventListener('input',saveSystemDesign);
+ });
+ document.getElementById('sdWeeklyReview').value=sdState.weeklyReview||'';
+ document.getElementById('sdWeeklyReview').addEventListener('input',saveSystemDesign);
+ updateSystemDesignProgress();
+}
+initSystemDesign();
+
 ensureScheduleDate();
 renderAll();
 </script>
