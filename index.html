@@ -237,6 +237,23 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
 .calendar-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(190px,.8fr);gap:18px}.calendar-nav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}.calendar-nav strong{color:var(--text);font-size:13px}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar-weekdays{margin-bottom:6px}.calendar-weekdays span{text-align:center;color:var(--muted);font-size:10px;padding:5px 0}.calendar-day{min-height:48px;border:1px solid var(--line);border-radius:9px;background:#202a38;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}.calendar-day span{font-size:12px}.calendar-day small{font-size:9px;color:#e8f2e9}.calendar-day.h1{background:#304b48}.calendar-day.h2{background:#426b5e}.calendar-day.h3{background:#648d76}.calendar-day.selected{outline:2px solid var(--gold);outline-offset:1px}.calendar-day.today span{font-weight:800;color:var(--gold)}.calendar-empty{min-height:48px}.calendar-legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:10px}.heat{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:3px}.heat.h0{background:#202a38}.heat.h1{background:#304b48}.heat.h2{background:#426b5e}.heat.h3{background:#648d76}.calendar-detail{border:1px solid var(--line);border-radius:12px;background:#161f2c;padding:16px;display:flex;flex-direction:column;justify-content:center;min-height:150px}.calendar-detail small{color:var(--gold);font-size:9px;letter-spacing:.1em}.calendar-detail strong{font-size:24px;margin:8px 0;color:var(--green)}.calendar-detail p{font-size:11px;color:var(--muted);line-height:1.6;margin:0}.completed-today{margin-top:10px;border:1px solid #304b48;border-radius:11px;background:#172820;padding:10px 12px}.completed-today summary{cursor:pointer;color:#9ed7b6;font-size:11px;font-weight:750;list-style:none}.completed-today summary::-webkit-details-marker{display:none}.completed-today summary span{float:right;color:var(--muted);font-weight:400}.completed-task{padding:9px 0;border-top:1px solid #304b4866}.completed-task:first-of-type{margin-top:8px}.completed-task h4 a{color:#b8dec9}.completed-task p{margin:3px 0 0}.today-task h4 a{color:#e6e1cf}.today-task h4 a:hover{color:var(--gold)}
 @media(max-width:700px){.calendar-layout{grid-template-columns:1fr}.calendar-detail{min-height:110px}.calendar-day{min-height:40px}.calendar-summary{font-size:10px}}
 
+
+.finish-line-card{margin:-4px 0 20px;padding:19px 20px;background:linear-gradient(115deg,#263446,#202b38 62%,#29313c);border-color:#65746f66}
+.finish-line-top{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.finish-line-top h3{font-size:17px;margin:4px 0}
+.finish-line-top p{color:var(--muted);font-size:11px;margin:0}
+.finish-days{text-align:center;min-width:92px;padding:8px 14px;border:1px solid #91c5a955;border-radius:14px;background:#91c5a911}
+.finish-days strong{display:block;font-size:34px;line-height:1.1;color:var(--green);letter-spacing:-.05em}
+.finish-days span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+.finish-progress{height:9px;background:#111a27;border-radius:20px;overflow:hidden;margin:17px 0 12px}
+.finish-progress span{height:100%;width:0;display:block;border-radius:20px;background:linear-gradient(90deg,#aaa2c9,#91c5a9);transition:width .25s}
+.finish-line-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.finish-line-metrics div{display:flex;flex-direction:column;gap:2px}
+.finish-line-metrics b{font-size:15px;color:#e5eceb}
+.finish-line-metrics small,.finish-footnote{font-size:10px;color:var(--muted)}
+.finish-footnote{margin-top:12px}
+@media(max-width:560px){.finish-line-top{align-items:flex-start}.finish-days{min-width:76px;padding:7px 10px}.finish-days strong{font-size:28px}.finish-line-metrics{gap:8px}.finish-line-metrics b{font-size:13px}}
+
 </style>
 </head>
 <body>
@@ -299,6 +316,19 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
    <div class="stat violet"><div class="label">Remaining</div><strong id="remainingStat">158</strong><small>Not marked done yet</small></div>
    <div class="stat pink"><div class="label">Saved for revision</div><strong id="savedStat">15</strong><small>Questions to revisit</small></div>
   </div>
+  <div class="card finish-line-card">
+   <div class="finish-line-top">
+    <div><div class="eyebrow">YOUR FINISH LINE</div><h3>Days until DSA Dojo completion</h3><p id="finishLineSubtitle">Your estimated finish date updates as you complete questions.</p></div>
+    <div class="finish-days"><strong id="finishDays">—</strong><span>days left</span></div>
+   </div>
+   <div class="finish-progress"><span id="finishProgressBar"></span></div>
+   <div class="finish-line-metrics">
+    <div><b id="finishRemaining">—</b><small>Questions remaining</small></div>
+    <div><b id="finishDate">—</b><small>Estimated completion</small></div>
+    <div><b id="finishPace">3 / day</b><small>Planned daily target</small></div>
+   </div>
+   <div class="finish-footnote">Estimate assumes 3 questions per day. Extra random picks and faster solving can bring the finish date forward.</div>
+  </div>
   <div class="grid2">
    <div class="card"><div class="card-head"><h3>Completion pulse</h3><span class="sub">Overall progress</span></div><div class="progress-row"><div class="donut" id="donut"><div><b id="percent">12%</b><small>COMPLETE</small></div></div><div class="legend">
     <div><div class="legend-line"><span><i class="dot" style="background:var(--green)"></i>Done</span><b id="legendDone">21</b></div><div class="bar"><span id="doneBar" style="width:12%"></span></div></div>
@@ -314,7 +344,7 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
  <section class="view" id="daily">
   <div class="notice">✦ <b>Daily Plan is your main workspace.</b> Update a question here or in Question Bank — both use the same live records. Changes instantly flow into the Dashboard and Revision Hub.</div>
   <div class="daily-focus">
-   <div class="card"><div class="card-head"><div><h3>Today's tasks</h3><div class="sub" id="todayDateLabel">Your focus for today</div></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end"><span class="sub" id="todayTaskCount"></span><button class="btn primary" id="addMoreTodayBtn" type="button">＋ Add more questions</button></div></div><div class="today-list" id="todayTasks"></div><div id="todayCompleted"></div><div class="mini" style="margin-top:10px">Add extra questions whenever you have time. They move from upcoming days into today, and the remaining plan shifts forward automatically.</div></div>
+   <div class="card"><div class="card-head"><div><h3>Today's tasks</h3><div class="sub" id="todayDateLabel">Your focus for today</div></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end"><span class="sub" id="todayTaskCount"></span><button class="btn primary" id="addMoreTodayBtn" type="button">＋ Pick 1 random question</button></div></div><div class="today-list" id="todayTasks"></div><div id="todayCompleted"></div><div class="mini" style="margin-top:10px">Start with 3 questions each day. When you finish one, it disappears from this active list. Pick one random extra question whenever you want another challenge.</div></div>
    <div class="card my-progress battle-progress"><div class="card-head"><div><h3>My progress</h3><div class="sub">SHINOBI POWER · YOUR TRAINING ARC</div></div><span class="battle-rank">忍 · LEVEL UP</span></div><div class="battle-banner"><span class="battle-kicker">CHAKRA RESERVE</span><span class="battle-sparks">✦　✧　✦</span><strong>EVERY PROBLEM MAKES YOU STRONGER</strong></div><div class="progress-summary"><div class="donut" id="dailyDonut"><div><b id="dailyPercent">0%</b><small>complete</small></div></div><div class="legend"><div class="legend-line"><span>Completed</span><b id="dailyDone">0</b></div><div class="legend-line"><span>In progress</span><b id="dailyInProgress">0</b></div><div class="legend-line"><span>Remaining</span><b id="dailyRemaining">0</b></div></div></div><div class="bar"><span id="dailyProgressBar" style="width:0%"></span></div><div class="progress-mini-stats"><div><b id="dailyTotal">179</b><small>Total questions</small></div><div><b id="dailySaved">0</b><small>For revision</small></div><div><b id="dailyMinutes">0</b><small>Minutes logged</small></div></div></div>
   </div>
   <div class="card activity-card"><div class="card-head"><div><h3>Activity calendar</h3><div class="sub">Your daily solving history · click a date to inspect it</div></div><div class="calendar-summary"><b id="calendarMonthTotal">0</b><span>completed this month</span></div></div><div class="calendar-layout"><div class="calendar-main"><div class="calendar-nav"><button class="btn ghost" id="calendarPrev" type="button">‹</button><strong id="calendarMonthLabel"></strong><button class="btn ghost" id="calendarNext" type="button">›</button></div><div class="calendar-grid calendar-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="calendar-grid" id="activityCalendar"></div><div class="calendar-legend"><span><i class="heat h0"></i> 0</span><span><i class="heat h1"></i> 1–2</span><span><i class="heat h2"></i> 3–5</span><span><i class="heat h3"></i> 6+</span></div></div><div class="calendar-detail"><small id="calendarSelectedLabel">TODAY</small><strong><span id="calendarSelectedCount">0</span> questions</strong><p id="calendarSelectedText">No questions completed yet today.</p></div></div></div>
@@ -360,41 +390,36 @@ let data=loadData();
 let patterns=loadPatterns();
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function dateStamp(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function rescheduleOutstanding(qs,startDate=new Date(),extraToday=0){
+function rescheduleOutstanding(qs,startDate=new Date(),preserveToday=false){
  const start=new Date(startDate.getFullYear(),startDate.getMonth(),startDate.getDate());
- const pending=qs.filter(q=>q.status!=='Done');
+ const todayKey=dateStamp(start);
+ const completedToday=qs.filter(q=>q.status==='Done'&&q.completedAt===todayKey).length;
+ const lockedToday=preserveToday?qs.filter(q=>q.status!=='Done'&&(()=>{const d=parseScheduleDate(q.day);return d&&dateStamp(d)===todayKey})()):[];
+ const lockedIds=new Set(lockedToday.map(q=>String(q.id)));
+ const pending=qs.filter(q=>q.status!=='Done'&&!lockedIds.has(String(q.id)));
  const patternTotals=new Map(),moduleTotals=new Map(),levelTotals=new Map();
  pending.forEach(q=>{
   const p=q.pattern||q.module||'Other',m=q.module||'Other',l=q.level||'Core';
-  patternTotals.set(p,(patternTotals.get(p)||0)+1);
-  moduleTotals.set(m,(moduleTotals.get(m)||0)+1);
-  levelTotals.set(l,(levelTotals.get(l)||0)+1);
+  patternTotals.set(p,(patternTotals.get(p)||0)+1);moduleTotals.set(m,(moduleTotals.get(m)||0)+1);levelTotals.set(l,(levelTotals.get(l)||0)+1);
  });
  const usedPattern=new Map(),usedModule=new Map(),usedLevel=new Map();
  const remaining=pending.slice(),ordered=[];let prevPattern='',prevModule='',prevLevel='';
- // Greedy weighted interleave: spread patterns first, then modules and levels.
- // A strong recency penalty prevents same-pattern streaks when alternatives exist.
  while(remaining.length){
   let bestIndex=0,bestScore=Infinity;
   for(let i=0;i<remaining.length;i++){
    const q=remaining[i],p=q.pattern||q.module||'Other',m=q.module||'Other',l=q.level||'Core';
-   const pTotal=patternTotals.get(p)||1,mTotal=moduleTotals.get(m)||1,lTotal=levelTotals.get(l)||1;
-   let score=(usedPattern.get(p)||0)/pTotal*5+(usedModule.get(m)||0)/mTotal*1.5+(usedLevel.get(l)||0)/lTotal*.8;
-   if(p===prevPattern)score+=100;
-   if(m===prevModule)score+=12;
-   if(l===prevLevel)score+=1.5;
-   // Deterministic tie-breaker keeps the schedule stable between saves.
+   let score=(usedPattern.get(p)||0)/(patternTotals.get(p)||1)*5+(usedModule.get(m)||0)/(moduleTotals.get(m)||1)*1.5+(usedLevel.get(l)||0)/(levelTotals.get(l)||1)*.8;
+   if(p===prevPattern)score+=100;if(m===prevModule)score+=12;if(l===prevLevel)score+=1.5;
    score+=((Number(q.id)*9301+Number(q.id)*49297)%997)/997*.02;
    if(score<bestScore){bestScore=score;bestIndex=i;}
   }
   const q=remaining.splice(bestIndex,1)[0],p=q.pattern||q.module||'Other',m=q.module||'Other',l=q.level||'Core';
-  ordered.push(q);usedPattern.set(p,(usedPattern.get(p)||0)+1);usedModule.set(m,(usedModule.get(m)||0)+1);usedLevel.set(l,(usedLevel.get(l)||0)+1);
-  prevPattern=p;prevModule=m;prevLevel=l;
+  ordered.push(q);usedPattern.set(p,(usedPattern.get(p)||0)+1);usedModule.set(m,(usedModule.get(m)||0)+1);usedLevel.set(l,(usedLevel.get(l)||0)+1);prevPattern=p;prevModule=m;prevLevel=l;
  }
- let cursor=new Date(start),slot=0;
+ let cursor=new Date(start),slot=completedToday+lockedToday.length;
+ // Three questions are the standard target on every day, including weekends.
  ordered.forEach(q=>{
-  let cap=(cursor.getDay()===0||cursor.getDay()===6?12:3)+(cursor.getTime()===start.getTime()?Math.max(0,Number(extraToday)||0):0);
-  while(slot>=cap){cursor.setDate(cursor.getDate()+1);slot=0;cap=cursor.getDay()===0||cursor.getDay()===6?12:3;}
+  while(slot>=3){cursor.setDate(cursor.getDate()+1);slot=0;}
   slot++;
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][cursor.getDay()];
   const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][cursor.getMonth()];
@@ -419,6 +444,14 @@ function loadData(){
  try{localStorage.setItem(KEY,JSON.stringify({questions:qs}));localStorage.setItem(KEY+'_schedule_date',stamp);}catch(e){}
  return qs;
 }
+function ensureScheduleDate(){
+ const stamp=dateStamp(new Date()),last=localStorage.getItem(KEY+'_schedule_date');
+ if(last===stamp)return false;
+ localStorage.removeItem(KEY+'_extra_today');
+ rescheduleOutstanding(data,new Date(),false);
+ localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_schedule_date',stamp);
+ return true;
+}
 function persist(){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();toast('Progress saved automatically')}
 function loadPatterns(){try{let x=JSON.parse(localStorage.getItem(KEY+'_patterns'));if(Array.isArray(x))return x}catch(e){}return clone(seed.patterns).map((r,i)=>({title:r[0]||'Pattern note '+(i+1),pattern:r[1]||'',when:r[2]||'',approach:r[3]||'',mistakes:r[4]||'',complexity:r[5]||''}))}
 function persistPatterns(){localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));renderPatterns();toast('Pattern note saved')}
@@ -429,20 +462,17 @@ function statusClass(s){return s==='Done'?'done':s==='In Progress'?'progress':'t
 function statusLabel(s){return s==='Done'?'Completed':s}
 function questionLink(q){const cleanUrl=q.url?String(q.url).split('?')[0]:'';return cleanUrl?`<a href="${esc(cleanUrl)}" target="_blank" rel="noopener"> ${esc(q.question)} ↗</a>`:esc(q.question)}
 function update(id,key,value){
+ ensureScheduleDate();
  let q=data.find(x=>String(x.id)===String(id));if(!q)return;
  if(key==='status'){
-   const wasDone=q.status==='Done';
-   q.status=value;
-   if(value==='Done'&&!wasDone){
-     const now=new Date(),wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][now.getDay()],mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()];
-     q.day=`${wd} • ${now.getDate()} ${mo} ${now.getFullYear()}`;
-     q.week='COMPLETED';q.completedAt=dateStamp(now);
-   }
-   if(value==='Done'){q.week='COMPLETED';if(!q.completedAt)q.completedAt=dateStamp(new Date());}
-   if(value!=='Done'&&wasDone){delete q.completedAt;}
-   // Reflow immediately: finishing future tasks pulls the remaining queue forward.
-   rescheduleOutstanding(data,new Date(),todayExtra());
-   localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));
+  const wasDone=q.status==='Done';q.status=value;
+  const now=new Date(),wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][now.getDay()],mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()];
+  if(value==='Done'&&!wasDone){q.day=`${wd} • ${now.getDate()} ${mo} ${now.getFullYear()}`;q.week='COMPLETED';q.completedAt=dateStamp(now);}
+  if(value==='Done'){q.week='COMPLETED';if(!q.completedAt)q.completedAt=dateStamp(now);}
+  if(value!=='Done'&&wasDone){delete q.completedAt;q.day=`${wd} • ${now.getDate()} ${mo} ${now.getFullYear()}`;q.week=`Week ${Math.max(1,Math.floor((now-new Date(now.getFullYear(),0,1))/604800000)+1)}`;}
+  // Keep today's unfinished assignments in place; refill the remaining slots from tomorrow.
+  rescheduleOutstanding(data,now,true);
+  localStorage.setItem(KEY+'_schedule_date',dateStamp(now));
  }else q[key]=value;
  persist();
 }
@@ -469,9 +499,31 @@ function renderBattleStory(done){
  document.querySelectorAll('.story-milestone').forEach(el=>{const at=Number(el.dataset.milestone);el.classList.toggle('unlocked',progress>=at);el.classList.toggle('current',!!next&&at===next.at)});
 }
 
+function updateFinishLine(done){
+ const total=data.length,remaining=Math.max(0,total-done),dailyTarget=3,now=new Date();
+ const completedToday=data.filter(q=>q.status==='Done'&&q.completedAt===dateStamp(now)).length;
+ let days=0,left=remaining;
+ if(left>0){
+  let cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  while(left>0&&days<5000){
+   const capacity=days===0?Math.max(0,dailyTarget-completedToday):dailyTarget;
+   left-=capacity;days++;
+   cursor.setDate(cursor.getDate()+1);
+  }
+ }
+ const finishDate=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ if(remaining>0)finishDate.setDate(finishDate.getDate()+Math.max(0,days-1));
+ const percent=total?Math.round(done/total*100):100;
+ document.getElementById('finishDays').textContent=remaining===0?'0':days;
+ document.getElementById('finishRemaining').textContent=remaining;
+ document.getElementById('finishProgressBar').style.width=percent+'%';
+ document.getElementById('finishDate').textContent=remaining===0?'Completed':finishDate.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+ document.getElementById('finishLineSubtitle').textContent=remaining===0?'You have cleared every question in the bank.':`${done} of ${total} questions completed · ${percent}% of the journey finished.`;
+}
 function renderDashboard(){
  let done=data.filter(q=>q.status==='Done').length,progress=data.filter(q=>q.status==='In Progress').length,todo=data.length-done-progress,saved=data.filter(q=>q.save==='Yes').length;
  renderBattleStory(done);
+ updateFinishLine(done);
  document.getElementById('totalStat').textContent=data.length;document.getElementById('doneStat').textContent=done;document.getElementById('remainingStat').textContent=data.length-done;document.getElementById('savedStat').textContent=saved;
  document.getElementById('doneSub').textContent=pct(done)+'% of the full set';document.getElementById('percent').textContent=pct(done)+'%';
  document.getElementById('donut').style.background=`conic-gradient(var(--green) ${pct(done)}%,#293751 0)`;
@@ -497,7 +549,7 @@ function renderDailyFocus(){
  document.getElementById('todayDateLabel').textContent=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  document.getElementById('todayTaskCount').textContent=`${activeToday.length} active · ${completedToday.length} completed today`;
  const taskHtml=q=>`<div class="today-task"><div><h4>${questionLink(q)}</h4><p>${esc(q.module)} · ${esc(q.pattern)} · ${esc(q.level)} · ${esc(q.estimate||'—')} min</p></div><div class="task-actions">${selectStatus(q)}<span class="pill ${statusClass(q.status)}">${esc(statusLabel(q.status))}</span></div></div>`;
- document.getElementById('todayTasks').innerHTML=activeToday.length?activeToday.map(taskHtml).join(''):'<div class="empty">All caught up for today. Add a few extra questions or enjoy a review day.</div>';
+ document.getElementById('todayTasks').innerHTML=activeToday.length?activeToday.map(taskHtml).join(''):'<div class="empty">All three tasks are complete. Your active list is clear — pick one random question if you want another challenge.</div>';
  let completedBox=document.getElementById('todayCompleted');
  if(completedBox)completedBox.innerHTML=completedToday.length?`<details class="completed-today"><summary>Completed today · ${completedToday.length} <span>Show completed questions</span></summary>${completedToday.map(q=>`<div class="today-task completed-task"><div><h4>${questionLink(q)}</h4><p>${esc(q.module)} · ${esc(q.pattern)} · ${esc(q.level)}</p></div><span class="pill done">Completed</span></div>`).join('')}</details>`:'';
  const done=data.filter(q=>q.status==='Done').length,progress=data.filter(q=>q.status==='In Progress').length,remaining=data.length-done-progress,saved=data.filter(q=>q.save==='Yes').length,minutes=data.reduce((a,q)=>a+(Number(q.actual)||0),0),percent=pct(done);
@@ -566,18 +618,27 @@ document.getElementById('addPattern').addEventListener('click',()=>{patterns.uns
 ['revSearch','revStatus'].forEach(id=>document.getElementById(id).addEventListener('input',renderRevision));
 let weeks=[...new Set(data.map(q=>q.week).filter(Boolean))];document.getElementById('dailyWeek').innerHTML='<option value="">All schedule groups</option>'+weeks.map(w=>`<option value="${esc(w)}">${esc(w)}</option>`).join('');
 document.getElementById('todayBtn').addEventListener('click',()=>{nav('daily');document.getElementById('dailyStatus').value='Not Started';renderDaily();});
-document.getElementById('addMoreTodayBtn').addEventListener('click',()=>{
- const raw=prompt('How many extra questions do you want to add to today? They will be mixed across patterns and levels.', '3');
- if(raw===null)return;
- const count=Number(raw);
- if(!Number.isInteger(count)||count<1||count>30){alert('Enter a whole number between 1 and 30.');return;}
- const current=todayExtra();
- localStorage.setItem(KEY+'_extra_today',JSON.stringify({date:dateStamp(new Date()),count:current+count}));
- rescheduleOutstanding(data,new Date(),current+count);
- localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));
- persist();
- toast(count+' extra question'+(count===1?'':'s')+' added to today');
-});
+function pickOneRandomToday(){
+ ensureScheduleDate();
+ const now=new Date(),todayKey=dateStamp(now);
+ const todayRecords=data.filter(q=>{const d=parseScheduleDate(q.day);return d&&dateStamp(d)===todayKey;});
+ const candidates=data.filter(q=>q.status!=='Done'&&!todayRecords.some(t=>String(t.id)===String(q.id)));
+ if(!candidates.length){toast('No uncompleted questions left in the bank');return;}
+ const todayPatterns=new Map(),todayModules=new Map(),todayLevels=new Map();
+ todayRecords.forEach(q=>{const p=q.pattern||q.module,m=q.module,l=q.level;todayPatterns.set(p,(todayPatterns.get(p)||0)+1);todayModules.set(m,(todayModules.get(m)||0)+1);todayLevels.set(l,(todayLevels.get(l)||0)+1);});
+ const scored=candidates.map(q=>({q,score:(todayPatterns.get(q.pattern||q.module)||0)*100+(todayModules.get(q.module)||0)*20+(todayLevels.get(q.level)||0)*4}));
+ const min=Math.min(...scored.map(x=>x.score)),pool=scored.filter(x=>x.score===min);
+ const chosen=pool[Math.floor(Math.random()*pool.length)].q;
+ const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][now.getDay()],mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()];
+ chosen.day=`${wd} • ${now.getDate()} ${mo} ${now.getFullYear()}`;
+ chosen.week=`Week ${Math.max(1,Math.floor((now-new Date(now.getFullYear(),0,1))/604800000)+1)}`;
+ chosen.slot=todayRecords.reduce((n,q)=>Math.max(n,Number(q.slot)||0),0)+1;
+ rescheduleOutstanding(data,now,true);
+ localStorage.setItem(KEY+'_schedule_date',todayKey);
+ persist();toast('One random question added to today');
+}
+document.getElementById('addMoreTodayBtn').addEventListener('click',pickOneRandomToday);
+
 
 
 document.getElementById('resetBtn').addEventListener('click',()=>{
@@ -589,7 +650,9 @@ document.getElementById('resetBtn').addEventListener('click',()=>{
 });
 document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
-document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));renderAll();toast('Backup restored')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
+window.addEventListener('focus',()=>{if(ensureScheduleDate())renderAll()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ensureScheduleDate())renderAll()});
 renderAll();
 </script>
 </body></html>
