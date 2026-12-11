@@ -446,10 +446,16 @@ function loadData(){
 }
 function ensureScheduleDate(){
  const stamp=dateStamp(new Date()),last=localStorage.getItem(KEY+'_schedule_date');
- if(last===stamp)return false;
+ const scheduleVersion='three-per-day-v2';
+ const savedVersion=localStorage.getItem(KEY+'_schedule_version');
+ // One-time migration: older builds could leave 12 questions assigned to today.
+ // Rebuild the pending queue into exactly 3 slots per calendar day.
+ if(last===stamp&&savedVersion===scheduleVersion)return false;
  localStorage.removeItem(KEY+'_extra_today');
  rescheduleOutstanding(data,new Date(),false);
- localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_schedule_date',stamp);
+ localStorage.setItem(KEY,JSON.stringify({questions:data}));
+ localStorage.setItem(KEY+'_schedule_date',stamp);
+ localStorage.setItem(KEY+'_schedule_version',scheduleVersion);
  return true;
 }
 function persist(){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();toast('Progress saved automatically')}
@@ -650,9 +656,10 @@ document.getElementById('resetBtn').addEventListener('click',()=>{
 });
 document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
-document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
 window.addEventListener('focus',()=>{if(ensureScheduleDate())renderAll()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ensureScheduleDate())renderAll()});
+ensureScheduleDate();
 renderAll();
 </script>
 </body></html>
