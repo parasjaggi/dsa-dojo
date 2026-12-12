@@ -300,6 +300,19 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
 .hi-note{grid-column:2/-1;display:none}.hi-note.open{display:block}
 .hi-note textarea{width:100%;min-height:80px;resize:vertical;background:#0c1524;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font:12px/1.5 inherit}
 .sd-extra{margin-top:22px;padding:0;overflow:hidden}
+.us-chapter{padding:4px 10px 2px;margin-top:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);font-weight:800}
+.us-lvl-bronze summary h3{color:#d8a274}.us-lvl-silver summary h3{color:#cfd6e2}.us-lvl-gold summary h3{color:var(--gold)}.us-lvl-plat summary h3{color:#9fd8e0}.us-lvl-adv summary h3{color:#c3a8f0}
+.sync-btn.on{border-color:#91c5a9!important;color:#bfe8cf!important}
+.sync-dialog{border:1px solid var(--line);border-radius:16px;background:#121c2d;color:var(--text);padding:0;width:min(560px,94vw)}
+.sync-dialog::backdrop{background:#03070dcc}
+.sync-body{padding:22px;display:flex;flex-direction:column;gap:12px}
+.sync-body h3{margin:0;font-size:18px}.sync-body p,.sync-body li{font-size:12.5px;color:var(--muted);line-height:1.55;margin:0}
+.sync-body ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.sync-body a{color:var(--gold)!important}
+.sync-body input{background:#0c1524;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:12px ui-monospace,monospace;width:100%}
+.sync-row{display:flex;gap:8px;flex-wrap:wrap}
+.sync-status{font-size:12px;padding:9px 11px;border-radius:9px;background:#0c1524;border:1px solid var(--line)}
+.sync-status.ok{border-color:#91c5a966;color:#bfe8cf}.sync-status.err{border-color:#e0707066;color:#f3b0b0}
 .sd-extra>summary{list-style:none;cursor:pointer;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .sd-extra>summary::-webkit-details-marker{display:none}
 .sd-extra>summary h3{font-size:15px;margin:2px 0 0}.sd-extra>summary p{font-size:12px;color:var(--muted);margin:3px 0 0}
@@ -320,6 +333,7 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <button class="nav-btn" data-view="revision"><span class="ico">✦</span> Revision Hub</button>
   <button class="nav-btn" data-view="patterns"><span class="ico">✧</span> Pattern Notes</button>
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
+  <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
  <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p></div>
 </aside>
@@ -327,6 +341,7 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
  <header class="topbar">
   <div><div class="eyebrow">YOUR PERSONAL TRAINING SPACE</div><h2 id="pageTitle">Dashboard</h2></div>
   <div class="top-actions">
+   <button class="btn ghost sync-btn" id="syncBtn" title="Sync progress between laptops with GitHub">☁ Sync</button>
    <button class="btn ghost" id="exportBtn">↓ Backup progress</button>
    <button class="btn ghost" id="importBtn">↑ Restore backup</button>
    <button class="btn ghost" id="resetBtn" title="Clear this browser's progress">↺ Reset progress</button>
@@ -515,7 +530,41 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   </details>
  </section>
 
+ <section class="view" id="usaco">
+  <div class="section-title">
+   <div><h3>USACO Guide</h3><p>Bronze → Silver → Gold → Platinum → Advanced. Links open the C++ version on usaco.guide.</p></div>
+   <span class="sub" id="usProgress">0 / 0 modules completed</span>
+  </div>
+  <div class="hi-hero card">
+   <div class="eyebrow">COMPETITIVE PROGRAMMING TRACK · USACO.GUIDE</div>
+   <h2>Climb the divisions one module at a time</h2>
+   <p>Each module teaches a technique with practice problems. Tick it when you've read it and solved its core problems, and note the trick so it sticks.</p>
+   <div class="hi-hero-row"><span class="hi-next" id="usNext"></span><span class="hi-next" id="usLevelsDone"></span></div>
+   <div class="sd-progress-track"><span id="usProgressBar"></span></div>
+  </div>
+  <div id="usGroups"></div>
+ </section>
 </main>
+<dialog class="sync-dialog" id="syncDialog">
+ <div class="sync-body">
+  <h3>☁ Sync progress with GitHub</h3>
+  <p>Your progress is saved to a <b>private Gist</b> in your GitHub account, so every laptop shows the same progress. The token is stored only in this browser — never in the site's code.</p>
+  <ol>
+   <li>Open <a href="https://github.com/settings/tokens/new?scopes=gist&description=DSA%20Dojo%20sync" target="_blank" rel="noopener">GitHub → New token (gist)</a>.</li>
+   <li>Set <b>Expiration</b> to "No expiration" (or a long date). Keep only the <b>gist</b> box ticked. Click <b>Generate token</b>.</li>
+   <li>Copy the token (starts with <code>ghp_</code>) and paste it below. Do the same on your other laptop.</li>
+  </ol>
+  <input id="syncToken" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+  <div class="sync-row">
+   <button class="btn primary" id="syncConnect" type="button">Connect &amp; sync</button>
+   <button class="btn ghost" id="syncPush" type="button">↑ Save to cloud now</button>
+   <button class="btn ghost" id="syncPull" type="button">↓ Load from cloud</button>
+   <button class="btn ghost" id="syncDisconnect" type="button">Disconnect</button>
+   <button class="btn ghost" id="syncClose" type="button" style="margin-left:auto">Close</button>
+  </div>
+  <div class="sync-status" id="syncStatus">Not connected.</div>
+ </div>
+</dialog>
 </div>
 <div class="toast" id="toast">Saved</div>
 <script>
@@ -597,7 +646,7 @@ function ensureScheduleDate(){
 function persist(){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();toast('Progress saved automatically')}
 function loadPatterns(){try{let x=JSON.parse(localStorage.getItem(KEY+'_patterns'));if(Array.isArray(x))return x}catch(e){}return clone(seed.patterns).map((r,i)=>({title:r[0]||'Pattern note '+(i+1),pattern:r[1]||'',when:r[2]||'',approach:r[3]||'',mistakes:r[4]||'',complexity:r[5]||''}))}
 function persistPatterns(){localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));renderPatterns();toast('Pattern note saved')}
-function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1500)}
+function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._toastT);window._toastT=setTimeout(()=>t.classList.remove('show'),msg.length>40?4500:1500)}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function pct(n){return data.length?Math.round(n/data.length*100):0}
 function statusClass(s){return s==='Done'?'done':s==='In Progress'?'progress':'todo'}
@@ -618,7 +667,7 @@ function update(id,key,value){
  }else q[key]=value;
  persist();
 }
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',patterns:'Pattern Notes',systemdesign:'System Design'})[view];}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',patterns:'Pattern Notes',systemdesign:'System Design',usaco:'USACO Guide'})[view];}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.goto)));
 
@@ -790,9 +839,9 @@ document.getElementById('resetBtn').addEventListener('click',()=>{
  rescheduleOutstanding(data,new Date(),0);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));
  calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);calendarSelected=dateStamp(new Date());renderAll();toast('Progress reset for this browser');
 });
-document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
+document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
-document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.usaco&&typeof x.usaco==='object'){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();renderUsaco();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
 window.addEventListener('focus',()=>{if(ensureScheduleDate())renderAll()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ensureScheduleDate())renderAll()});
 
@@ -859,7 +908,7 @@ function renderHelloInterview(){
   const done=g.items.filter(([slug])=>hiState.done[slug]).length;
   const open=firstRender?(nextItem&&nextItem.group===g.id):openIds.has(g.id);
   const rows=g.items.map(([slug,title])=>{n++;const d=!!hiState.done[slug],note=hiState.notes[slug]||'';
-   return `<div class="hi-row${d?' done':''}" data-slug="${esc(slug)}"><input type="checkbox" class="hi-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a class="hi-title" href="${esc(hiLocalUrl(slug))}" target="_blank" rel="noopener" title="Open from your computer">${esc(title)} ↗</a><span class="hi-actions"><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key ideas, trade-offs, what you'd say in the interview...">${esc(note)}</textarea></div></div>`;}).join('');
+   return `<div class="hi-row${d?' done':''}" data-slug="${esc(slug)}"><input type="checkbox" class="hi-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a class="hi-title" href="${esc(hiLocalUrl(slug))}" target="_blank" rel="noopener" title="Click to copy the link">${esc(title)} ↗</a><span class="hi-actions"><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key ideas, trade-offs, what you'd say in the interview...">${esc(note)}</textarea></div></div>`;}).join('');
   return `<details class="card hi-group" data-group="${g.id}"${open?' open':''}><summary><div><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p></div><span class="hi-count">${done} / ${g.items.length}<span class="hi-mini"><span style="width:${done/g.items.length*100}%"></span></span><span class="hi-chev">▶</span></span></summary><div class="hi-list">${rows}</div></details>`;
  }).join('');
  const total=HI_ALL.length,doneAll=HI_ALL.filter(x=>hiState.done[x.slug]).length;
@@ -875,6 +924,15 @@ document.getElementById('hiGroups').addEventListener('change',e=>{
  if(e.target.checked)hiState.done[slug]=dateStamp(new Date());else delete hiState.done[slug];
  hiPersist();renderHelloInterview();toast(e.target.checked?'Lesson completed':'Lesson unmarked');
 });
+const hiOnWeb=location.protocol!=='file:';
+async function hiCopyLink(url){
+ try{await navigator.clipboard.writeText(url);}catch(err){const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+ toast('Link copied! Open a new tab (Ctrl+T), paste it (Ctrl+V) and press Enter');
+}
+document.querySelector('#systemdesign').addEventListener('click',e=>{
+ const a=e.target.closest('a[href^="file:"]');if(!a)return;
+ e.preventDefault();hiCopyLink(a.href);
+});
 document.getElementById('hiGroups').addEventListener('click',e=>{
  const b=e.target.closest('.hi-note-btn');if(!b)return;
  const box=b.closest('.hi-row').querySelector('.hi-note');box.classList.toggle('open');if(box.classList.contains('open'))box.querySelector('textarea').focus();
@@ -888,9 +946,113 @@ document.getElementById('hiGroups').addEventListener('input',e=>{
 renderHelloInterview();
 (function(){const inp=document.getElementById('hiLocalInput');inp.value=localStorage.getItem(HI_LOCAL_KEY)||HI_LOCAL_DEFAULT;
 document.getElementById('hiLocalSave').addEventListener('click',()=>{const v=inp.value.trim();if(v)localStorage.setItem(HI_LOCAL_KEY,v);else localStorage.removeItem(HI_LOCAL_KEY);inp.value=localStorage.getItem(HI_LOCAL_KEY)||HI_LOCAL_DEFAULT;renderHelloInterview();toast('Folder saved');});
-document.getElementById('hiLocalHint').textContent=location.protocol==='file:'?'Lesson titles open the saved pages from this folder.':'Browsers block opening files on your computer from a website. To use the lesson links, open this DSA Dojo index.html from your computer in Chrome.';})();
+document.getElementById('hiLocalHint').textContent='Click a lesson to copy its link, then open a new tab (Ctrl+T), paste (Ctrl+V) and press Enter.';})();
 
 ensureScheduleDate();
 renderAll();
+
+/* ===== USACO Guide track ===== */
+const US_KEY=KEY+'_usaco';
+const US_LEVELS=[{"id":"bronze","chapters":[{"name":"Getting Started","items":[["time-comp","Time Complexity"],["intro-ds","Introduction to Data Structures"],["simulation","Simulation"]]},{"name":"Complete Search","items":[["intro-complete","Basic Complete Search"],["complete-rec","Complete Search with Recursion"]]},{"name":"Sorting & Sets","items":[["intro-sorting","Introduction to Sorting"],["intro-sets","Introduction to Sets & Maps"]]},{"name":"Additional","items":[["casework","Casework"],["intro-greedy","Introduction to Greedy Algorithms"],["intro-graphs","Introduction to Graphs"],["rect-geo","Rectangle Geometry"],["ad-hoc","Ad Hoc Problems"]]},{"name":"Conclusion","items":[["bronze-conclusion","Additional Practice for USACO Bronze"]]}]},{"id":"silver","chapters":[{"name":"Prefix Sums","items":[["prefix-sums","Introduction to Prefix Sums"],["more-prefix-sums","More on Prefix Sums"]]},{"name":"Sorting & Searching","items":[["two-pointers","Two Pointers"],["binary-search-sorted-array","Binary Search on a Sorted Array"],["binary-search","Binary Search"],["sorting-custom","Custom Comparators and Coordinate Compression"],["greedy-sorting","Greedy Algorithms with Sorting"],["priority-queues","Priority Queues"]]},{"name":"Graphs","items":[["graph-traversal","Graph Traversal"],["flood-fill","Flood Fill"],["intro-tree","Introduction to Tree Algorithms"],["func-graphs","Introduction to Functional Graphs"]]},{"name":"Additional Topics","items":[["intro-bitwise","Intro to Bitwise Operators"]]},{"name":"Conclusion","items":[["silver-conclusion","Additional Practice for USACO Silver"]]}]},{"id":"gold","chapters":[{"name":"Math","items":[["divisibility","Divisibility"],["modular","Modular Arithmetic"],["combo","Combinatorics"]]},{"name":"Dynamic Programming","items":[["intro-dp","Introduction to DP"],["knapsack","Knapsack DP"],["paths-grids","Paths on Grids"],["lis","Longest Increasing Subsequence"],["dp-bitmasks","Bitmask DP"],["dp-ranges","Range DP"],["digit-dp","Digit DP"]]},{"name":"Graphs","items":[["unweighted-shortest-paths","Shortest Paths with Unweighted Edges"],["dsu","Disjoint Set Union"],["toposort","Topological Sort"],["shortest-paths","Shortest Paths with Non-Negative Edge Weights"],["mst","Minimum Spanning Trees"]]},{"name":"Data Structures","items":[["intro-sorted-sets","More Operations on Sorted Sets"],["custom-cpp-stl","(Optional) Sorted Sets with Custom Comparators"],["stacks","Stacks"],["sliding-window","Sliding Window"],["PURS","Point Update Range Sum"]]},{"name":"Trees","items":[["dp-trees","DP on Trees - Introduction"],["all-roots","DP on Trees - Solving For All Roots"],["tree-euler","(Optional) Euler Tour Technique"],["lca-euler","(Optional) LCA with Euler Tour"],["tree-diameter","(Optional) Tree Diameter"]]},{"name":"Additional Topics","items":[["ternary-search","Optimizing Unimodal Functions"],["hashing","Hashing"],["hashmaps","(Optional) Hashmaps"],["meet-in-the-middle","(Optional) Meet In The Middle"]]},{"name":"Conclusion","items":[["gold-conclusion","Additional Practice for USACO Gold"]]}]},{"id":"plat","chapters":[{"name":"Range Queries","items":[["segtree-ext","More Applications of Segment Tree"],["range-sweep","Range Queries with Sweep Line"],["RURQ","Range Update Range Query"],["sparse-segtree","Sparse Segment Trees"],["2DRQ","2D Range Queries"],["DC-SRQ","Divide & Conquer - SRQ"],["sqrt","Square Root Decomposition"]]},{"name":"Trees","items":[["binary-jump","Binary Jumping"],["merging","Small-To-Large Merging"],["hld","Heavy-Light Decomposition"],["centroid","Centroid Decomposition"],["VT","Virtual Tree"],["kruskal-tree","Kruskal Reconstruction Tree"]]},{"name":"Geometry","items":[["geo-pri","Geometry Primitives"],["sweep-line","Sweep Line"],["convex-hull","Convex Hull"],["convex-hull-trick","Convex Hull Trick"]]},{"name":"Misc. Topics","items":[["PIE","Inclusion-Exclusion Principle"],["matrix-expo","Matrix Exponentiation"],["bitsets","(Optional) Bitsets"],["DC-DP","Divide & Conquer - DP"],["dp-sos","Sum over Subsets DP"]]},{"name":"Conclusion","items":[["plat-conclusion","Additional Practice for USACO Platinum"]]}]},{"id":"adv","chapters":[{"name":"Data Structures","items":[["springboards","Max Suffix Query with Insertions Only"],["wavelet","Wavelet Tree"],["count-min","Counting Minimums with Segment Tree"],["segtree-beats","Segment Tree Beats"],["persistent","Persistent Data Structures"],["treaps","Treaps"]]},{"name":"Convexity","items":[["line-container","LineContainer"],["lagrange","Lagrangian Relaxation"],["slope-trick","Slope Trick"]]},{"name":"Graphs","items":[["sp-neg","Shortest Paths with Negative Edge Weights"],["eulerian-tours","Eulerian Tours"],["BCC-2CC","BCCs and 2CCs"],["SCC","Strongly Connected Components"],["offline-del","Offline Deletion"],["eulers-formula","Euler's Formula"],["critical","Critical"],["link-cut-tree","Link Cut Tree"]]},{"name":"Dynamic Programming","items":[["comb-sub","DP on Trees - Combining Subtrees"],["dp-broken-profile","DP on Broken Profile"],["dp-more","Additional DP Optimizations and Techniques"]]},{"name":"Flows","items":[["max-flow","Maximum Flow"],["min-cut","Minimum Cut"],["flow-lb","Flow with Lower Bounds"],["min-cost-flow","Minimum Cost Flow"]]},{"name":"Polynomials","items":[["fft","Introduction to Fast Fourier Transform"],["fft-ext","More Complex Operations Using FFT"]]},{"name":"Strings","items":[["string-search","String Searching"],["suffix-array","Suffix Array"],["string-suffix","String Suffix Structures"]]},{"name":"Misc. Topics","items":[["extend-euclid","Extended Euclidean Algorithm"],["catalan","Catalan Numbers"],["xor-basis","XOR Basis"],["fracturing-search","Fracturing Search"],["game-theory","Game Theory"],["prefix-sums-nt-1","Prefix Sums of Number-Theoretic Functions (Part 1)"],["prefix-sums-nt-2","Prefix Sums of Number-Theoretic Functions (Part 2)"],["matroid","Matroids"],["matroid-isect","Matroid Intersection"],["random","Randomness"],["interactive","Interactive and Communication Problems"],["vectorization","Vectorization in C++"]]}]}];
+const US_NAMES={bronze:'Bronze',silver:'Silver',gold:'Gold',plat:'Platinum',adv:'Advanced'};
+const US_DESC={bronze:'Basics: complexity, simulation, complete search, sorting & sets.',silver:'Prefix sums, two pointers, binary search, greedy, graph traversal.',gold:'DP, DSU, shortest paths, trees, range queries basics.',plat:'Segment trees, advanced trees, geometry, advanced DP.',adv:'Beyond most contests: flows, FFT, suffix arrays, treaps and more.'};
+const usUrl=(lvl,id)=>`https://usaco.guide/${lvl}/${id}?lang=cpp`;
+const US_ALL=US_LEVELS.flatMap(l=>l.chapters.flatMap(c=>c.items.map(([id,title])=>({lvl:l.id,id,title,key:l.id+'/'+id}))));
+let usState={done:{},notes:{}};
+try{const x=JSON.parse(localStorage.getItem(US_KEY)||'null');if(x&&typeof x==='object')usState={done:x.done||{},notes:x.notes||{}};}catch(e){}
+function usPersist(){localStorage.setItem(US_KEY,JSON.stringify(usState));}
+function renderUsaco(){
+ const box=document.getElementById('usGroups');
+ const openIds=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.group));
+ const first=!box.querySelector('details');
+ const next=US_ALL.find(x=>!usState.done[x.key]);
+ box.innerHTML=US_LEVELS.map(l=>{
+  const items=l.chapters.flatMap(c=>c.items),done=items.filter(([id])=>usState.done[l.id+'/'+id]).length;
+  const open=first?(next&&next.lvl===l.id):openIds.has(l.id);
+  let n=0;
+  const body=l.chapters.map(c=>`<div class="us-chapter">${esc(c.name)}</div>`+c.items.map(([id,title])=>{n++;const k=l.id+'/'+id,d=!!usState.done[k],note=usState.notes[k]||'';
+   return `<div class="hi-row${d?' done':''}" data-key="${esc(k)}"><input type="checkbox" class="us-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a class="hi-title" href="${usUrl(l.id,id)}" target="_blank" rel="noopener">${esc(title)} ↗</a><span class="hi-actions"><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key trick, template, problems solved...">${esc(note)}</textarea></div></div>`;}).join('')).join('');
+  return `<details class="card hi-group us-lvl-${l.id}" data-group="${l.id}"${open?' open':''}><summary><div><h3>${US_NAMES[l.id]}</h3><p>${esc(US_DESC[l.id])}</p></div><span class="hi-count">${done} / ${items.length}<span class="hi-mini"><span style="width:${done/items.length*100}%"></span></span><span class="hi-chev">▶</span></span></summary><div class="hi-list">${body}</div></details>`;
+ }).join('');
+ const total=US_ALL.length,doneAll=US_ALL.filter(x=>usState.done[x.key]).length;
+ document.getElementById('usProgress').textContent=`${doneAll} / ${total} modules completed`;
+ document.getElementById('usProgressBar').style.width=(doneAll/total*100)+'%';
+ document.getElementById('usLevelsDone').textContent=`${US_LEVELS.filter(l=>l.chapters.every(c=>c.items.every(([id])=>usState.done[l.id+'/'+id]))).length} / ${US_LEVELS.length} divisions finished`;
+ document.getElementById('usNext').innerHTML=next?`Up next: <a href="${usUrl(next.lvl,next.id)}" target="_blank" rel="noopener">${US_NAMES[next.lvl]} · ${esc(next.title)} ↗</a>`:'Every division done — legendary!';
+}
+(function(){const box=document.getElementById('usGroups');
+ box.addEventListener('change',e=>{if(!e.target.classList.contains('us-done'))return;const k=e.target.closest('.hi-row').dataset.key;if(e.target.checked)usState.done[k]=dateStamp(new Date());else delete usState.done[k];usPersist();renderUsaco();toast(e.target.checked?'Module completed':'Module unmarked');});
+ box.addEventListener('click',e=>{const b=e.target.closest('.hi-note-btn');if(!b)return;const n=b.closest('.hi-row').querySelector('.hi-note');n.classList.toggle('open');if(n.classList.contains('open'))n.querySelector('textarea').focus();});
+ box.addEventListener('input',e=>{if(e.target.tagName!=='TEXTAREA')return;const row=e.target.closest('.hi-row'),k=row.dataset.key,v=e.target.value;if(v.trim())usState.notes[k]=v;else delete usState.notes[k];usPersist();const b=row.querySelector('.hi-note-btn');b.classList.toggle('has',!!v.trim());b.textContent=v.trim()?'Notes ✓':'Notes';});
+})();
+renderUsaco();
+
+/* ===== GitHub Gist sync ===== */
+const SYNC_TOKEN_KEY=KEY+'_sync_token',SYNC_GIST_KEY=KEY+'_sync_gist',SYNC_UPDATED_KEY=KEY+'_updated_at',SYNC_LAST_KEY=KEY+'_sync_last',SYNC_SEEN_KEY=KEY+'_sync_seen';
+const SYNC_FILE='dsa-dojo-progress.json',SYNC_DESC='DSA Dojo progress (auto-sync)';
+const SYNC_META=new Set([SYNC_TOKEN_KEY,SYNC_GIST_KEY,SYNC_UPDATED_KEY,SYNC_LAST_KEY,SYNC_SEEN_KEY,KEY+'_extra_today']);
+let syncApplying=false,syncTimer=null,syncBusy=false;
+const _origSetItem=Storage.prototype.setItem;
+const _setItem=(k,v)=>_origSetItem.call(localStorage,k,v);
+Storage.prototype.setItem=function(k,v){_origSetItem.call(this,k,v);if(this===localStorage&&!syncApplying&&String(k).startsWith(KEY)&&!SYNC_META.has(k)){_setItem(SYNC_UPDATED_KEY,new Date().toISOString());syncSchedule();}};
+const syncToken=()=>localStorage.getItem(SYNC_TOKEN_KEY)||'';
+function syncSetStatus(msg,kind){const el=document.getElementById('syncStatus');el.textContent=msg;el.className='sync-status'+(kind?' '+kind:'');document.getElementById('syncBtn').classList.toggle('on',!!syncToken());document.getElementById('syncBtn').textContent=syncToken()?'☁ Synced':'☁ Sync';}
+async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{'Authorization':'Bearer '+syncToken(),'Accept':'application/vnd.github+json','Content-Type':'application/json',...(opt.headers||{})}});if(!r.ok){let m=r.status+'';try{m+=' '+(await r.json()).message}catch(e){}throw Error(r.status===401?'Token not accepted (401). Make a new token with the gist box ticked.':'GitHub said: '+m);}return r.status===204?null:r.json();}
+function syncCollect(){return{app:'dsa-dojo',version:1,updatedAt:localStorage.getItem(SYNC_UPDATED_KEY)||new Date().toISOString(),questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,scheduleDate:localStorage.getItem(KEY+'_schedule_date'),scheduleVersion:localStorage.getItem(KEY+'_schedule_version'),hiLocalFolder:localStorage.getItem(HI_LOCAL_KEY)};}
+function syncApply(x){
+ syncApplying=true;
+ try{
+  if(Array.isArray(x.questions)&&x.questions.length===data.length){data=x.questions;localStorage.setItem(KEY,JSON.stringify({questions:data}));}
+  if(Array.isArray(x.patterns)){patterns=x.patterns;localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));}
+  if(x.helloInterview){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();}
+  if(x.usaco){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();}
+  if(x.systemDesign){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};localStorage.setItem(SD_KEY,JSON.stringify(sdState));document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;updateSystemDesignProgress();}
+  if(x.scheduleDate)localStorage.setItem(KEY+'_schedule_date',x.scheduleDate);
+  if(x.scheduleVersion)localStorage.setItem(KEY+'_schedule_version',x.scheduleVersion);
+  if(x.hiLocalFolder){localStorage.setItem(HI_LOCAL_KEY,x.hiLocalFolder);const i=document.getElementById('hiLocalInput');if(i)i.value=x.hiLocalFolder;}
+  _setItem(SYNC_UPDATED_KEY,x.updatedAt||new Date().toISOString());
+ }finally{syncApplying=false;}
+ ensureScheduleDate();renderAll();renderHelloInterview();renderUsaco();
+}
+async function syncFindGist(){
+ let id=localStorage.getItem(SYNC_GIST_KEY);if(id)return id;
+ for(let page=1;page<=5;page++){const list=await gh('/gists?per_page=100&page='+page);const g=list.find(g=>g.files&&g.files[SYNC_FILE]);if(g){_setItem(SYNC_GIST_KEY,g.id);return g.id;}if(list.length<100)break;}
+ return null;
+}
+async function syncReadRemote(){const id=await syncFindGist();if(!id)return null;const g=await gh('/gists/'+id);const f=g.files[SYNC_FILE];if(!f)return null;const txt=f.truncated?await (await fetch(f.raw_url)).text():f.content;return JSON.parse(txt);}
+async function syncPush(){
+ const payload=syncCollect(),payloadAt=payload.updatedAt;
+ const body=JSON.stringify({description:SYNC_DESC,files:{[SYNC_FILE]:{content:JSON.stringify(payload)}}});
+ const id=await syncFindGist();
+ if(id)await gh('/gists/'+id,{method:'PATCH',body});
+ else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({...JSON.parse(body),public:false})});_setItem(SYNC_GIST_KEY,g.id);}
+ _setItem(SYNC_LAST_KEY,new Date().toISOString());_setItem(SYNC_SEEN_KEY,payloadAt);
+}
+async function syncNow(mode){
+ if(!syncToken()||syncBusy)return;syncBusy=true;syncSetStatus('Syncing…');
+ try{
+  const remote=mode==='push'?null:await syncReadRemote();
+  const seen=localStorage.getItem(SYNC_SEEN_KEY)||'',localAt=localStorage.getItem(SYNC_UPDATED_KEY)||'';
+  const remoteChanged=remote&&(remote.updatedAt||'')!==seen;
+  if(mode==='pull'||(mode!=='push'&&remoteChanged)){
+   if(!remote)throw Error('No saved progress in the cloud yet. Use "Save to cloud now" on the laptop that has your progress.');
+   syncApply(remote);_setItem(SYNC_LAST_KEY,new Date().toISOString());_setItem(SYNC_SEEN_KEY,remote.updatedAt||'');
+   syncSetStatus('✓ Loaded your latest progress from the cloud (saved '+new Date(remote.updatedAt).toLocaleString()+').','ok');toast('Progress loaded from cloud');
+  }else if(mode==='push'||!remote||localAt>seen){
+   await syncPush();syncSetStatus('✓ Saved to the cloud at '+new Date().toLocaleTimeString()+'.','ok');
+  }else syncSetStatus('✓ Up to date ('+new Date().toLocaleTimeString()+').','ok');
+ }catch(err){syncSetStatus('✗ '+err.message,'err');}
+ finally{syncBusy=false;}
+}
+function syncSchedule(){if(!syncToken())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow('auto'),2500);}
+document.getElementById('syncBtn').addEventListener('click',()=>{document.getElementById('syncToken').value=syncToken();document.getElementById('syncDialog').showModal();});
+document.getElementById('syncClose').addEventListener('click',()=>document.getElementById('syncDialog').close());
+document.getElementById('syncConnect').addEventListener('click',async()=>{const t=document.getElementById('syncToken').value.trim();if(!t){syncSetStatus('Paste your token first.','err');return;}_setItem(SYNC_TOKEN_KEY,t);localStorage.removeItem(SYNC_GIST_KEY);localStorage.removeItem(SYNC_SEEN_KEY);syncSetStatus('Connecting…');try{await gh('/user');}catch(e){localStorage.removeItem(SYNC_TOKEN_KEY);syncSetStatus('✗ '+e.message,'err');return;}await syncNow('auto');});
+document.getElementById('syncPush').addEventListener('click',()=>syncNow('push'));
+document.getElementById('syncPull').addEventListener('click',()=>{if(confirm('Replace the progress in this browser with the progress saved in the cloud?'))syncNow('pull');});
+document.getElementById('syncDisconnect').addEventListener('click',()=>{localStorage.removeItem(SYNC_TOKEN_KEY);localStorage.removeItem(SYNC_GIST_KEY);localStorage.removeItem(SYNC_SEEN_KEY);document.getElementById('syncToken').value='';syncSetStatus('Disconnected. Progress stays in this browser; your cloud copy is kept in your Gist.');});
+syncSetStatus(syncToken()?'Connected. Changes save to the cloud automatically.':'Not connected.');
+if(syncToken())syncNow('auto');
+window.addEventListener('focus',()=>{if(syncToken())syncNow('auto')});
 </script>
 </body></html>
