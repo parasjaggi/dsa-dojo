@@ -272,6 +272,34 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
 .sd-review{margin-top:14px;padding:18px}.sd-review h3{margin:4px 0}.sd-review p{color:var(--muted);font-size:12px}
 #sdWeeklyReview{min-height:120px}
 @media(max-width:850px){.sd-grid{grid-template-columns:1fr}}
+.hi-hero{padding:20px;margin-bottom:16px;background:linear-gradient(120deg,#2a2618,#20283a 65%,#1c2c3d);border-color:#f4c96b44}
+.hi-hero h2{font-size:22px;margin:5px 0 6px}.hi-hero p{color:var(--muted);max-width:780px;margin:0 0 14px}
+.hi-hero-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.hi-next{font-size:12px;color:var(--muted)}.hi-next a{color:var(--gold)!important;font-weight:700}
+.hi-group{margin-bottom:12px;padding:0;overflow:hidden}
+.hi-group>summary{list-style:none;cursor:pointer;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hi-group>summary::-webkit-details-marker{display:none}
+.hi-group>summary h3{font-size:15px;margin:2px 0 0}.hi-group>summary p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.hi-count{font-size:12px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:10px}
+.hi-mini{width:90px;height:6px;border-radius:9px;background:#0b1422;overflow:hidden}.hi-mini span{display:block;height:100%;background:linear-gradient(90deg,#65a9bd,#91c5a9)}
+.hi-chev{transition:transform .2s;color:var(--muted)}.hi-group[open] .hi-chev{transform:rotate(90deg)}
+.hi-list{border-top:1px solid var(--line);padding:6px 10px 10px}
+.hi-row{display:grid;grid-template-columns:22px 34px 1fr auto;align-items:center;gap:10px;padding:9px 8px;border-radius:10px}
+.hi-row:hover{background:#ffffff08}
+.hi-row input[type=checkbox]{accent-color:#91c5a9;width:16px;height:16px;margin:0}
+.hi-num{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hi-row a{color:var(--text)!important;text-decoration:none;font-size:13.5px;font-weight:600}.hi-row a:hover{color:var(--gold)!important}
+.hi-row.done a{color:var(--muted)!important;text-decoration:line-through;text-decoration-color:#91c5a988}
+.hi-actions{display:flex;gap:8px;align-items:center}.hi-row a.hi-site{font-size:11px;font-weight:500;color:var(--muted)!important;text-decoration:underline;text-decoration-color:#ffffff30}.hi-row a.hi-site:hover{color:var(--text)!important}
+.hi-note-btn{font-size:11px;padding:5px 9px}.hi-note-btn.has{color:var(--gold)!important;border-color:#f4c96b55!important}
+.hi-note{grid-column:2/-1;display:none}.hi-note.open{display:block}
+.hi-note textarea{width:100%;min-height:80px;resize:vertical;background:#0c1524;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font:12px/1.5 inherit}
+.sd-extra{margin-top:22px;padding:0;overflow:hidden}
+.sd-extra>summary{list-style:none;cursor:pointer;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sd-extra>summary::-webkit-details-marker{display:none}
+.sd-extra>summary h3{font-size:15px;margin:2px 0 0}.sd-extra>summary p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.sd-extra-body{border-top:1px solid var(--line);padding:16px}
+.sd-extra[open] .hi-chev{transform:rotate(90deg)}
 
 </style>
 </head>
@@ -402,9 +430,21 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
 
  <section class="view" id="systemdesign">
   <div class="section-title">
-   <div><h3>System Design</h3><p>Your separate 7-day learning track. Video progress and notes are saved in this browser.</p></div>
-   <span class="sub" id="sdProgress">0 / 7 days completed</span>
+   <div><h3>System Design</h3><p>Hello Interview library — go through it in order. Progress and notes are saved in this browser.</p></div>
+   <span class="sub" id="hiProgress">0 / 0 lessons completed</span>
   </div>
+  <div class="hi-hero card">
+   <div class="eyebrow">MAIN TRACK · HELLO INTERVIEW · SYSTEM DESIGN IN A HURRY</div>
+   <h2>Learn the concepts, then design the systems</h2>
+   <p>Start with the In a Hurry guide, build vocabulary with Core Concepts and Patterns, learn the Key Technologies, then practice the Problem Breakdowns. Each title opens the saved copy in Google Drive (download it and open in Chrome). Tick a lesson when you finish it and jot down what you'd say in an interview.</p>
+   <div class="hi-hero-row"><span class="hi-next" id="hiNext"></span><span class="hi-next" id="hiGroupsDone"></span></div>
+   <div class="sd-progress-track"><span id="hiProgressBar"></span></div>
+  </div>
+  <div id="hiGroups"></div>
+
+  <details class="card sd-extra" id="sdExtra">
+   <summary><div><div class="eyebrow">EXTRA · VIDEO PLAN</div><h3>One-week YouTube plan</h3><p>The original 7-day video plan, kept here for reference.</p></div><span class="hi-count"><span id="sdProgress">0 / 7 days completed</span><span class="hi-chev">▶</span></span></summary>
+   <div class="sd-extra-body">
   <div class="sd-hero card">
    <div><div class="eyebrow">ONE WEEK PLAN · ZERO TO HERO</div><h2>Build your system design foundation</h2>
    <p>Follow the videos in order. Mark each day complete and write down the concepts, trade-offs and questions you want to revisit.</p></div>
@@ -460,6 +500,8 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
    <p>Write a short summary of the week's biggest ideas, the concepts you still find confusing, and one system you want to design from scratch.</p>
    <textarea id="sdWeeklyReview" placeholder="My week-one summary, open questions and a system I want to design..."></textarea>
   </div>
+   </div>
+  </details>
  </section>
 
 </main>
@@ -737,9 +779,9 @@ document.getElementById('resetBtn').addEventListener('click',()=>{
  rescheduleOutstanding(data,new Date(),0);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));
  calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);calendarSelected=dateStamp(new Date());renderAll();toast('Progress reset for this browser');
 });
-document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
+document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
-document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
 window.addEventListener('focus',()=>{if(ensureScheduleDate())renderAll()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ensureScheduleDate())renderAll()});
 
@@ -774,6 +816,63 @@ function initSystemDesign(){
  updateSystemDesignProgress();
 }
 initSystemDesign();
+
+const HI_KEY=KEY+'_hello_interview';
+const HI_BASE='https://www.hellointerview.com/learn/system-design/';
+const HI_GROUPS=[
+ {id:'in-a-hurry',name:'1 · Start here — In a Hurry',desc:'How the interview works and the framework to answer with.',items:[
+  ['in-a-hurry/introduction','Introduction to System Design in a Hurry'],['in-a-hurry/how-to-prepare','How to Prepare'],['in-a-hurry/delivery','Delivery Framework'],['in-a-hurry/core-concepts','Core Concepts overview'],['in-a-hurry/key-technologies','Key Technologies overview'],['in-a-hurry/patterns','Patterns overview'],['in-a-hurry/problem-breakdowns','Problem Breakdowns overview']]},
+ {id:'core-concepts',name:'2 · Core Concepts',desc:'The building blocks every design uses.',items:[
+  ['core-concepts/networking-essentials','Networking Essentials'],['core-concepts/api-design','API Design'],['core-concepts/data-modeling','Data Modeling'],['core-concepts/db-indexing','Database Indexing'],['core-concepts/caching','Caching'],['core-concepts/sharding','Sharding'],['core-concepts/consistent-hashing','Consistent Hashing'],['core-concepts/cap-theorem','CAP Theorem'],['core-concepts/numbers-to-know','Numbers to Know']]},
+ {id:'patterns',name:'3 · Patterns',desc:'Recurring problems and the standard ways to solve them.',items:[
+  ['patterns/realtime-updates','Real-time Updates'],['patterns/dealing-with-contention','Dealing with Contention'],['patterns/multi-step-processes','Multi-step Processes'],['patterns/scaling-reads','Scaling Reads'],['patterns/scaling-writes','Scaling Writes'],['patterns/large-blobs','Handling Large Blobs'],['patterns/long-running-tasks','Managing Long Running Tasks']]},
+ {id:'deep-dives',name:'4 · Key Technologies — Deep Dives',desc:'The tools you will reach for, and when to pick each.',items:[
+  ['deep-dives/redis','Redis'],['deep-dives/elasticsearch','Elasticsearch'],['deep-dives/kafka','Kafka'],['deep-dives/api-gateway','API Gateway'],['deep-dives/cassandra','Cassandra'],['deep-dives/dynamodb','DynamoDB'],['deep-dives/postgres','PostgreSQL'],['deep-dives/flink','Flink'],['deep-dives/zookeeper','ZooKeeper'],['deep-dives/data-structures-for-big-data','Data Structures for Big Data'],['deep-dives/vector-databases','Vector Databases'],['deep-dives/time-series-databases','Time Series Databases']]},
+ {id:'problem-breakdowns',name:'5 · Problem Breakdowns',desc:'Full walkthroughs — try designing each yourself before reading.',items:[
+  ['problem-breakdowns/bitly','URL Shortener like Bitly'],['problem-breakdowns/dropbox','File Storage like Dropbox'],['problem-breakdowns/gopuff','Local Delivery like Gopuff'],['problem-breakdowns/google-news','News Aggregator like Google News'],['problem-breakdowns/ticketmaster','Ticket Booking like Ticketmaster'],['problem-breakdowns/fb-news-feed','Facebook News Feed'],['problem-breakdowns/tinder','Dating App like Tinder'],['problem-breakdowns/leetcode','Coding Platform like LeetCode'],['problem-breakdowns/whatsapp','Messaging App like WhatsApp'],['problem-breakdowns/yelp','Business Reviews like Yelp'],['problem-breakdowns/strava','Fitness Tracking like Strava'],['problem-breakdowns/distributed-rate-limiter','Distributed Rate Limiter'],['problem-breakdowns/online-auction','Online Auction like eBay'],['problem-breakdowns/fb-live-comments','Facebook Live Comments'],['problem-breakdowns/fb-post-search','Facebook Post Search'],['problem-breakdowns/camelcamelcamel','Price Tracker like CamelCamelCamel'],['problem-breakdowns/instagram','Photo Sharing like Instagram'],['problem-breakdowns/top-k','YouTube Top K Videos'],['problem-breakdowns/uber','Ride-Sharing like Uber'],['problem-breakdowns/robinhood','Stock Trading like Robinhood'],['problem-breakdowns/google-docs','Collaborative Editor like Google Docs'],['problem-breakdowns/distributed-cache','Distributed Cache like Redis'],['problem-breakdowns/youtube','Video Streaming like YouTube'],['problem-breakdowns/job-scheduler','Distributed Job Scheduler'],['problem-breakdowns/web-crawler','Web Crawler'],['problem-breakdowns/ad-click-aggregator','Ad Click Aggregator'],['problem-breakdowns/payment-system','Payment System like Stripe'],['problem-breakdowns/metrics-monitoring','Metrics Monitoring like Datadog'],['problem-breakdowns/chatgpt','ChatGPT']]}
+];
+const HI_DRIVE={"problem-breakdowns/dropbox":"1OdpzYBTb8wwSH67bYlznI-4-LVFnoen5","problem-breakdowns/distributed-rate-limiter":"1_gxc3Rr9cqgcDYyudjz7wuT93S-nCbK6","problem-breakdowns/job-scheduler":"1VlhCTgfQmzrgoYkcrn_HyqATnngNsppK","deep-dives/cassandra":"1cHpiHwv2YbTQ7MyexiW56G8kucyuGml-","deep-dives/postgres":"1o1G_dUAituBErr9mi8GuPaXynxhmU2bm","deep-dives/zookeeper":"1nEMekASeP6mC5921L-P-mYWT55No_uss","deep-dives/flink":"13gxnSh17ayBb45d6Hib4YIeEe4uU_ZuH","patterns/long-running-tasks":"1C31gI4mICXb0SsTQL54-H2eVpJ14FM5E","patterns/scaling-writes":"1MObkaXobbQIDaAGQ2s86Vat8tQzKyFjJ","deep-dives/data-structures-for-big-data":"1ZvdY2vMG7CkNRmzdAm4jl8SA2nBeTNMS","problem-breakdowns/instagram":"1l1ERxhU9JSvx3B1rT_RXcPhx-rvrO0PH","problem-breakdowns/web-crawler":"1RsdG91a-0Xfcg_YSlq3gGFAxnbI_2il3","deep-dives/time-series-databases":"1i6BSKnPCKkjGssfDKV2DLUx4sMb4Vbwy","deep-dives/api-gateway":"1Zmy8VNatlqjY159IAFv_AozzN-8UCU9J","deep-dives/elasticsearch":"1kcZE0RF4CdzXndiHhXr4L1mI99Bb8t5Z","problem-breakdowns/leetcode":"14gT9yxBPfV40qdyUUTT75gdFAQf1uT6m","problem-breakdowns/online-auction":"1_HNRTG-KUchoaYNMZ5GARLtOOkq9Saw8","problem-breakdowns/fb-news-feed":"1trULIUElhJHFYmpdPBtazOkGUxOZJPMk","problem-breakdowns/fb-live-comments":"1VeH6KVwp47tOtdNLeT1cPwfVKE1fSrh7","problem-breakdowns/youtube":"1vlczEj_RVq4FufTKBoCQ3ZwidugJQVGl","deep-dives/dynamodb":"18UVDJoUSDsIoZY2cyvVS_QMl-5Nw2b-P","problem-breakdowns/google-news":"1Is7IErRkzF1upWFVJwzDV97X6qC0YXJo","deep-dives/kafka":"1yk8ltH5l1f6yxnoI9soOAsDbkObPadVg","problem-breakdowns/bitly":"1sgUZDb5jW2vVhlmbT2rClUzB2k-SZ95f","problem-breakdowns/chatgpt":"1WOQQC8x2-FJNDbQriJkfi_537muJ6TfH","deep-dives/redis":"1SZ6feH5Wah3Qm3Mh0ToQLNagZoCnwAJg","problem-breakdowns/top-k":"1zTjyPGbVdlEBN9SSro486nLfJzk1WpA6","problem-breakdowns/fb-post-search":"1blUnhXe7SfWPMLgmnraB-2pi2z--F3gW","problem-breakdowns/robinhood":"1Jk9KXxf6fG-5U3_PUEOqQLY5vLkiKHid","problem-breakdowns/camelcamelcamel":"1Vptr3MFBOXr4I0QC3uMTCoIc5GRR0IU2","patterns/realtime-updates":"13HEihTAMOfTxwHhVQc4W3A_DaxC7rhhK","patterns/large-blobs":"1geleJ7AAIgvoLylyvEVP6d2eaUjgRrPf","problem-breakdowns/strava":"1ajQhfRUMSYE6_NKZkAD1S8ioXs0SktI1","patterns/dealing-with-contention":"16KVSpNMV0mKPcvwvokxSZAvka16g4gFh","problem-breakdowns/ad-click-aggregator":"1w7RhIHfFXjC3KjEYJs4tjoWwMsQByop3","problem-breakdowns/distributed-cache":"19xf-v_jXWgxeAL9ovXF61JPK9mEomqzs","problem-breakdowns/ticketmaster":"1D8lfkSlnBQ6brukf8FK8vF6-DDmGlwXY","patterns/scaling-reads":"1HNk2QYQWRF0ZN4XLIwvQVkxMX_FvFnyG","problem-breakdowns/google-docs":"170fRyz3_CH61kl3SKnmA_D6qnjWwORad","problem-breakdowns/gopuff":"1T-8uQ8buNxgWiIPsHpcLGtE8N248olng","problem-breakdowns/whatsapp":"1l3Rwl1SephMwwqe2A2Ylzf1VbjMUE8jx","problem-breakdowns/tinder":"1qrtg84WFyHHj0LOgQu6D4sYTkBjXmaOU","deep-dives/vector-databases":"1xdiUSaslgcw7pzqzeSdaEzmkZwyvthLr","problem-breakdowns/uber":"1rzK5Hx6G_8Jh81gaRIx0bqYMG2TUVuVw","problem-breakdowns/payment-system":"11UoN6w4oY8ZLXXePyfWpr0NhGDShAmp4","problem-breakdowns/yelp":"1mXNs5KemEpcZf3q6dGJNvDxQAUNFXftw","problem-breakdowns/metrics-monitoring":"1l8EPL8mIen_Ef5LCc59-ZCl--IoutiOY","patterns/multi-step-processes":"1ECgM7lz7HLttdDpOFoboxEfPsMDIDDzK","in-a-hurry/core-concepts":"1j-k-fiCkgBpIC6XRK7fp5H9KhaQNB3Bt","in-a-hurry/how-to-prepare":"1LjuvXCT8FHtmwUdfYsGiajnpp-Y5loif","core-concepts/cap-theorem":"113WV5MpSyYlFeRNG6jZJvDVXmrIw2HY6","in-a-hurry/patterns":"10asy4oLW9SY7WpUGPnYjd2mYDC-SIgEB","core-concepts/sharding":"19i3I7PNBwyr7QNQehQT2tWbm3lLREFhP","core-concepts/networking-essentials":"1Mb8w2Id8SAVCVcVy45VSk0pSd79Yc2fZ","core-concepts/api-design":"1dgKY3ABmREP1zCjYlODaAFg_LyJoDnZ_","in-a-hurry/delivery":"1DzVR18lI4M8szlQF86zXniFnDZhZyWie","core-concepts/db-indexing":"1sGrD53flzW3TI2jkYw94aHYRwno2oPNH","core-concepts/numbers-to-know":"15P6UApUbkyKQSDJ939_Joeo4B41endbz","core-concepts/caching":"1mFJTEI-XKo1Oobq2yCsV3Qkxs9omN18K","in-a-hurry/introduction":"1Cd2acq3bSv61eHi_UbGzdVmyUGmTL1-L","in-a-hurry/problem-breakdowns":"1lTeluwHwLWkggrqmCazW8xBt--UEHP9l","core-concepts/consistent-hashing":"1C5TLieZWB4gNF9DkwppZ58I6rsbFR4zd","core-concepts/data-modeling":"1GXc4R643w9oSbloqRybaJUAVZOJ6mnOz","in-a-hurry/key-technologies":"1TJFsbifmuK--xfmTu6Zf2VSgg5lHxYP2"};
+const hiDriveUrl=slug=>HI_DRIVE[slug]?'https://drive.google.com/file/d/'+HI_DRIVE[slug]+'/view':HI_BASE+slug;
+const HI_ALL=HI_GROUPS.flatMap(g=>g.items.map(([slug,title])=>({slug,title,group:g.id})));
+let hiState={done:{},notes:{}};
+try{const saved=JSON.parse(localStorage.getItem(HI_KEY)||'null');if(saved&&typeof saved==='object')hiState={done:saved.done||{},notes:saved.notes||{}};}catch(e){}
+function hiPersist(){localStorage.setItem(HI_KEY,JSON.stringify(hiState));}
+function renderHelloInterview(){
+ const openIds=new Set([...document.querySelectorAll('#hiGroups details[open]')].map(d=>d.dataset.group));
+ const firstRender=!document.querySelector('#hiGroups details');
+ const nextItem=HI_ALL.find(x=>!hiState.done[x.slug]);
+ let n=0;
+ document.getElementById('hiGroups').innerHTML=HI_GROUPS.map(g=>{
+  const done=g.items.filter(([slug])=>hiState.done[slug]).length;
+  const open=firstRender?(nextItem&&nextItem.group===g.id):openIds.has(g.id);
+  const rows=g.items.map(([slug,title])=>{n++;const d=!!hiState.done[slug],note=hiState.notes[slug]||'';
+   return `<div class="hi-row${d?' done':''}" data-slug="${esc(slug)}"><input type="checkbox" class="hi-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a href="${hiDriveUrl(slug)}" target="_blank" rel="noopener" title="Open saved copy in Google Drive">${esc(title)} ↗</a><span class="hi-actions"><a class="hi-site" href="${HI_BASE+slug}" target="_blank" rel="noopener" title="Open on hellointerview.com">Website</a><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key ideas, trade-offs, what you'd say in the interview...">${esc(note)}</textarea></div></div>`;}).join('');
+  return `<details class="card hi-group" data-group="${g.id}"${open?' open':''}><summary><div><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p></div><span class="hi-count">${done} / ${g.items.length}<span class="hi-mini"><span style="width:${done/g.items.length*100}%"></span></span><span class="hi-chev">▶</span></span></summary><div class="hi-list">${rows}</div></details>`;
+ }).join('');
+ const total=HI_ALL.length,doneAll=HI_ALL.filter(x=>hiState.done[x.slug]).length;
+ document.getElementById('hiProgress').textContent=`${doneAll} / ${total} lessons completed`;
+ document.getElementById('hiProgressBar').style.width=(doneAll/total*100)+'%';
+ const groupsDone=HI_GROUPS.filter(g=>g.items.every(([slug])=>hiState.done[slug])).length;
+ document.getElementById('hiGroupsDone').textContent=`${groupsDone} / ${HI_GROUPS.length} sections finished`;
+ document.getElementById('hiNext').innerHTML=nextItem?`Up next: <a href="${hiDriveUrl(nextItem.slug)}" target="_blank" rel="noopener">${esc(nextItem.title)} ↗</a>`:'All lessons done — time for mock interviews!';
+}
+document.getElementById('hiGroups').addEventListener('change',e=>{
+ if(!e.target.classList.contains('hi-done'))return;
+ const slug=e.target.closest('.hi-row').dataset.slug;
+ if(e.target.checked)hiState.done[slug]=dateStamp(new Date());else delete hiState.done[slug];
+ hiPersist();renderHelloInterview();toast(e.target.checked?'Lesson completed':'Lesson unmarked');
+});
+document.getElementById('hiGroups').addEventListener('click',e=>{
+ const b=e.target.closest('.hi-note-btn');if(!b)return;
+ const box=b.closest('.hi-row').querySelector('.hi-note');box.classList.toggle('open');if(box.classList.contains('open'))box.querySelector('textarea').focus();
+});
+document.getElementById('hiGroups').addEventListener('input',e=>{
+ if(e.target.tagName!=='TEXTAREA')return;
+ const row=e.target.closest('.hi-row'),slug=row.dataset.slug,v=e.target.value;
+ if(v.trim())hiState.notes[slug]=v;else delete hiState.notes[slug];
+ hiPersist();const b=row.querySelector('.hi-note-btn');b.classList.toggle('has',!!v.trim());b.textContent=v.trim()?'Notes ✓':'Notes';
+});
+renderHelloInterview();
 
 ensureScheduleDate();
 renderAll();
