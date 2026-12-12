@@ -325,6 +325,8 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
 </style>
 </head>
 <body>
+<div id="errBanner" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#3a1418;border:1px solid #e07070;color:#ffd0d0;padding:10px 14px;border-radius:10px;font:12px/1.5 ui-monospace,monospace"></div>
+<script>window.addEventListener('error',function(e){var b=document.getElementById('errBanner');if(!b)return;b.style.display='block';b.textContent='DSA Dojo error (send this to Claude): '+(e.message||'')+' @ line '+(e.lineno||'?');});</script>
 <div class="app">
 <aside class="sidebar">
  <div class="brand"><div class="brand-mark">影</div><div><h1>DSA DOJO</h1><small>INTERVIEW TRAINING</small></div></div>
@@ -338,7 +340,7 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 8 · copy dropdown + sync</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 9 · copy dropdown + sync</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -911,7 +913,7 @@ function renderHelloInterview(){
   const done=g.items.filter(([slug])=>hiState.done[slug]).length;
   const open=firstRender?(nextItem&&nextItem.group===g.id):openIds.has(g.id);
   const rows=g.items.map(([slug,title])=>{n++;const d=!!hiState.done[slug],note=hiState.notes[slug]||'';
-   return `<div class="hi-row${d?' done':''}" data-slug="${esc(slug)}"><input type="checkbox" class="hi-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a class="hi-title" href="${esc(hiLocalUrl(slug))}" target="_blank" rel="noopener" title="Click to show the link">${esc(title)} ↗</a><span class="hi-actions"><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key ideas, trade-offs, what you'd say in the interview...">${esc(note)}</textarea></div></div>`;}).join('');
+   return `<div class="hi-row${d?' done':''}" data-slug="${esc(slug)}"><input type="checkbox" class="hi-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a class="hi-title" href="${esc(hiLocalUrl(slug))}" onclick="return hiLinkClick(event,this)" title="Click to show the link">${esc(title)} ↗</a><span class="hi-actions"><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key ideas, trade-offs, what you'd say in the interview...">${esc(note)}</textarea></div></div>`;}).join('');
   return `<details class="card hi-group" data-group="${g.id}"${open?' open':''}><summary><div><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p></div><span class="hi-count">${done} / ${g.items.length}<span class="hi-mini"><span style="width:${done/g.items.length*100}%"></span></span><span class="hi-chev">▶</span></span></summary><div class="hi-list">${rows}</div></details>`;
  }).join('');
  const total=HI_ALL.length,doneAll=HI_ALL.filter(x=>hiState.done[x.slug]).length;
@@ -919,7 +921,7 @@ function renderHelloInterview(){
  document.getElementById('hiProgressBar').style.width=(doneAll/total*100)+'%';
  const groupsDone=HI_GROUPS.filter(g=>g.items.every(([slug])=>hiState.done[slug])).length;
  document.getElementById('hiGroupsDone').textContent=`${groupsDone} / ${HI_GROUPS.length} sections finished`;
- document.getElementById('hiNext').innerHTML=nextItem?`Up next: <a href="${esc(hiLocalUrl(nextItem.slug))}" target="_blank" rel="noopener">${esc(nextItem.title)} ↗</a>`:'All lessons done — time for mock interviews!';
+ document.getElementById('hiNext').innerHTML=nextItem?`Up next: <a href="${esc(hiLocalUrl(nextItem.slug))}" onclick="return hiLinkClick(event,this)">${esc(nextItem.title)} ↗</a>`:'All lessons done — time for mock interviews!';
 }
 document.getElementById('hiGroups').addEventListener('change',e=>{
  if(!e.target.classList.contains('hi-done'))return;
@@ -933,6 +935,14 @@ function hiCopyText(url){
  if(navigator.clipboard&&window.isSecureContext){try{navigator.clipboard.writeText(url).catch(()=>{});ok=true;}catch(err){}}
  try{const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:.01';document.body.appendChild(t);t.focus();t.select();t.setSelectionRange(0,url.length);if(document.execCommand('copy'))ok=true;t.remove();}catch(err){}
  return ok;
+}
+function hiLinkClick(ev,a){
+ try{ev.preventDefault();ev.stopPropagation();
+  if(a.closest('.hi-row')){hiShowCopyBox(a);return false;}
+  const target=[...document.querySelectorAll('.hi-row a.hi-title')].find(x=>x.getAttribute('href')===a.getAttribute('href'));
+  if(target){const d=target.closest('details');if(d)d.open=true;target.scrollIntoView({block:'center'});hiShowCopyBox(target);}
+ }catch(err){window.prompt('Copy this link (Ctrl+C), then open a new tab (Ctrl+T), paste and press Enter:',a.href);}
+ return false;
 }
 function hiShowCopyBox(a){
  const row=a.closest('.hi-row');if(!row)return;
@@ -948,11 +958,6 @@ function hiShowCopyBox(a){
   else msg.innerHTML='Your browser blocked copying — the link is selected, press <b>Ctrl+C</b>.';});
  box.querySelector('[data-close]').addEventListener('click',ev=>{ev.stopPropagation();box.remove();});
 }
-document.querySelector('#systemdesign').addEventListener('click',e=>{
- const a=e.target.closest('a[href^="file:"]');if(!a)return;
- e.preventDefault();
- if(a.closest('.hi-row'))hiShowCopyBox(a);else{const row=document.querySelector('.hi-row a[href="'+a.getAttribute('href')+'"]');if(row){row.closest('details').open=true;row.scrollIntoView({block:'center'});hiShowCopyBox(row);}}
-});
 document.getElementById('hiGroups').addEventListener('click',e=>{
  const b=e.target.closest('.hi-note-btn');if(!b)return;
  const box=b.closest('.hi-row').querySelector('.hi-note');box.classList.toggle('open');if(box.classList.contains('open'))box.querySelector('textarea').focus();
