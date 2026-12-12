@@ -338,7 +338,7 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 6 · copy box + sync</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 8 · copy dropdown + sync</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -911,7 +911,7 @@ function renderHelloInterview(){
   const done=g.items.filter(([slug])=>hiState.done[slug]).length;
   const open=firstRender?(nextItem&&nextItem.group===g.id):openIds.has(g.id);
   const rows=g.items.map(([slug,title])=>{n++;const d=!!hiState.done[slug],note=hiState.notes[slug]||'';
-   return `<div class="hi-row${d?' done':''}" data-slug="${esc(slug)}"><input type="checkbox" class="hi-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a class="hi-title" href="${esc(hiLocalUrl(slug))}" target="_blank" rel="noopener" title="Click to copy the link">${esc(title)} ↗</a><span class="hi-actions"><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key ideas, trade-offs, what you'd say in the interview...">${esc(note)}</textarea></div></div>`;}).join('');
+   return `<div class="hi-row${d?' done':''}" data-slug="${esc(slug)}"><input type="checkbox" class="hi-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a class="hi-title" href="${esc(hiLocalUrl(slug))}" target="_blank" rel="noopener" title="Click to show the link">${esc(title)} ↗</a><span class="hi-actions"><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key ideas, trade-offs, what you'd say in the interview...">${esc(note)}</textarea></div></div>`;}).join('');
   return `<details class="card hi-group" data-group="${g.id}"${open?' open':''}><summary><div><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p></div><span class="hi-count">${done} / ${g.items.length}<span class="hi-mini"><span style="width:${done/g.items.length*100}%"></span></span><span class="hi-chev">▶</span></span></summary><div class="hi-list">${rows}</div></details>`;
  }).join('');
  const total=HI_ALL.length,doneAll=HI_ALL.filter(x=>hiState.done[x.slug]).length;
@@ -930,21 +930,23 @@ document.getElementById('hiGroups').addEventListener('change',e=>{
 const hiOnWeb=location.protocol!=='file:';
 function hiCopyText(url){
  let ok=false;
- try{const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.focus();t.select();ok=document.execCommand('copy');t.remove();}catch(err){}
- if(!ok&&navigator.clipboard){navigator.clipboard.writeText(url).then(()=>{},()=>{});ok=true;}
+ if(navigator.clipboard&&window.isSecureContext){try{navigator.clipboard.writeText(url).catch(()=>{});ok=true;}catch(err){}}
+ try{const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:.01';document.body.appendChild(t);t.focus();t.select();t.setSelectionRange(0,url.length);if(document.execCommand('copy'))ok=true;t.remove();}catch(err){}
  return ok;
 }
 function hiShowCopyBox(a){
  const row=a.closest('.hi-row');if(!row)return;
- document.querySelectorAll('.hi-copy').forEach(x=>x.remove());
- const url=a.href,ok=hiCopyText(url);
+ const existing=row.querySelector('.hi-copy');document.querySelectorAll('.hi-copy').forEach(x=>x.remove());if(existing)return;
+ const url=a.href;
  const box=document.createElement('div');box.className='hi-copy';
- box.innerHTML=`<span class="hi-copy-msg">${ok?'✓ Copied! Now press Ctrl+T, then Ctrl+V, then Enter.':'Select the link and press Ctrl+C:'}</span><input readonly><button class="btn primary" type="button">Copy again</button><button class="btn ghost" type="button" data-close>✕</button>`;
- const inp=box.querySelector('input');inp.value=url;
- row.appendChild(box);inp.focus();inp.select();
- box.querySelector('.btn.primary').addEventListener('click',ev=>{ev.stopPropagation();inp.select();const k=hiCopyText(url);box.querySelector('.hi-copy-msg').textContent=k?'✓ Copied! Now press Ctrl+T, then Ctrl+V, then Enter.':'Press Ctrl+C to copy the selected link.';inp.select();});
+ box.innerHTML=`<span class="hi-copy-msg">Lesson link — click <b>📋 Copy</b>, then open a new tab (Ctrl+T), paste (Ctrl+V) and press Enter.</span><input readonly><button class="btn primary hi-copy-btn" type="button">📋 Copy</button><button class="btn ghost" type="button" data-close title="Close">✕</button>`;
+ const inp=box.querySelector('input'),btn=box.querySelector('.hi-copy-btn'),msg=box.querySelector('.hi-copy-msg');inp.value=url;
+ row.appendChild(box);
+ inp.addEventListener('click',ev=>{ev.stopPropagation();inp.select();});
+ btn.addEventListener('click',ev=>{ev.stopPropagation();const ok=hiCopyText(url);inp.focus();inp.select();
+  if(ok){btn.textContent='✓ Copied';msg.innerHTML='<b>✓ Copied!</b> Now press Ctrl+T, then Ctrl+V, then Enter.';toast('Link copied');setTimeout(()=>{btn.textContent='📋 Copy'},2500);}
+  else msg.innerHTML='Your browser blocked copying — the link is selected, press <b>Ctrl+C</b>.';});
  box.querySelector('[data-close]').addEventListener('click',ev=>{ev.stopPropagation();box.remove();});
- if(ok)toast('Link copied! Ctrl+T, Ctrl+V, Enter');
 }
 document.querySelector('#systemdesign').addEventListener('click',e=>{
  const a=e.target.closest('a[href^="file:"]');if(!a)return;
@@ -964,7 +966,7 @@ document.getElementById('hiGroups').addEventListener('input',e=>{
 renderHelloInterview();
 (function(){const inp=document.getElementById('hiLocalInput');inp.value=localStorage.getItem(HI_LOCAL_KEY)||HI_LOCAL_DEFAULT;
 document.getElementById('hiLocalSave').addEventListener('click',()=>{const v=inp.value.trim();if(v)localStorage.setItem(HI_LOCAL_KEY,v);else localStorage.removeItem(HI_LOCAL_KEY);inp.value=localStorage.getItem(HI_LOCAL_KEY)||HI_LOCAL_DEFAULT;renderHelloInterview();toast('Folder saved');});
-document.getElementById('hiLocalHint').textContent='Click a lesson to copy its link, then open a new tab (Ctrl+T), paste (Ctrl+V) and press Enter.';})();
+document.getElementById('hiLocalHint').textContent='Click a lesson to show its link with a Copy button, then open a new tab (Ctrl+T), paste (Ctrl+V) and press Enter.';})();
 
 ensureScheduleDate();
 renderAll();
