@@ -297,6 +297,9 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
 .hi-row.done a{color:var(--muted)!important;text-decoration:line-through;text-decoration-color:#91c5a988}
 .hi-actions{display:flex;gap:8px;align-items:center}.hi-row a.hi-site{font-size:11px;font-weight:500;color:var(--muted)!important;text-decoration:underline;text-decoration-color:#ffffff30}.hi-row a.hi-site:hover{color:var(--text)!important}
 .hi-note-btn{font-size:11px;padding:5px 9px}.hi-note-btn.has{color:var(--gold)!important;border-color:#f4c96b55!important}
+.hi-copy{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid #f4c96b55;border-radius:10px;background:#0c1524}
+.hi-copy-msg{flex-basis:100%;font-size:12.5px;font-weight:700;color:#bfe8cf}
+.hi-copy input{flex:1;min-width:220px;background:#08111d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:11.5px ui-monospace,monospace}
 .hi-note{grid-column:2/-1;display:none}.hi-note.open{display:block}
 .hi-note textarea{width:100%;min-height:80px;resize:vertical;background:#0c1524;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font:12px/1.5 inherit}
 .sd-extra{margin-top:22px;padding:0;overflow:hidden}
@@ -335,7 +338,7 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 5 · copy links + sync</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 6 · copy box + sync</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -925,16 +928,28 @@ document.getElementById('hiGroups').addEventListener('change',e=>{
  hiPersist();renderHelloInterview();toast(e.target.checked?'Lesson completed':'Lesson unmarked');
 });
 const hiOnWeb=location.protocol!=='file:';
-async function hiCopyLink(url){
+function hiCopyText(url){
  let ok=false;
- try{await navigator.clipboard.writeText(url);ok=true;}catch(err){}
- if(!ok){try{const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.focus();t.select();ok=document.execCommand('copy');t.remove();}catch(err){ok=false;}}
- if(ok)toast('Link copied! Open a new tab (Ctrl+T), paste it (Ctrl+V) and press Enter');
- else window.prompt('Copy this link (Ctrl+C), then open a new tab (Ctrl+T), paste it and press Enter:',url);
+ try{const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.focus();t.select();ok=document.execCommand('copy');t.remove();}catch(err){}
+ if(!ok&&navigator.clipboard){navigator.clipboard.writeText(url).then(()=>{},()=>{});ok=true;}
+ return ok;
+}
+function hiShowCopyBox(a){
+ const row=a.closest('.hi-row');if(!row)return;
+ document.querySelectorAll('.hi-copy').forEach(x=>x.remove());
+ const url=a.href,ok=hiCopyText(url);
+ const box=document.createElement('div');box.className='hi-copy';
+ box.innerHTML=`<span class="hi-copy-msg">${ok?'✓ Copied! Now press Ctrl+T, then Ctrl+V, then Enter.':'Select the link and press Ctrl+C:'}</span><input readonly><button class="btn primary" type="button">Copy again</button><button class="btn ghost" type="button" data-close>✕</button>`;
+ const inp=box.querySelector('input');inp.value=url;
+ row.appendChild(box);inp.focus();inp.select();
+ box.querySelector('.btn.primary').addEventListener('click',ev=>{ev.stopPropagation();inp.select();const k=hiCopyText(url);box.querySelector('.hi-copy-msg').textContent=k?'✓ Copied! Now press Ctrl+T, then Ctrl+V, then Enter.':'Press Ctrl+C to copy the selected link.';inp.select();});
+ box.querySelector('[data-close]').addEventListener('click',ev=>{ev.stopPropagation();box.remove();});
+ if(ok)toast('Link copied! Ctrl+T, Ctrl+V, Enter');
 }
 document.querySelector('#systemdesign').addEventListener('click',e=>{
  const a=e.target.closest('a[href^="file:"]');if(!a)return;
- e.preventDefault();hiCopyLink(a.href);
+ e.preventDefault();
+ if(a.closest('.hi-row'))hiShowCopyBox(a);else{const row=document.querySelector('.hi-row a[href="'+a.getAttribute('href')+'"]');if(row){row.closest('details').open=true;row.scrollIntoView({block:'center'});hiShowCopyBox(row);}}
 });
 document.getElementById('hiGroups').addEventListener('click',e=>{
  const b=e.target.closest('.hi-note-btn');if(!b)return;
