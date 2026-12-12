@@ -335,7 +335,7 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 5 · copy links + sync</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -926,8 +926,11 @@ document.getElementById('hiGroups').addEventListener('change',e=>{
 });
 const hiOnWeb=location.protocol!=='file:';
 async function hiCopyLink(url){
- try{await navigator.clipboard.writeText(url);}catch(err){const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
- toast('Link copied! Open a new tab (Ctrl+T), paste it (Ctrl+V) and press Enter');
+ let ok=false;
+ try{await navigator.clipboard.writeText(url);ok=true;}catch(err){}
+ if(!ok){try{const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.focus();t.select();ok=document.execCommand('copy');t.remove();}catch(err){ok=false;}}
+ if(ok)toast('Link copied! Open a new tab (Ctrl+T), paste it (Ctrl+V) and press Enter');
+ else window.prompt('Copy this link (Ctrl+C), then open a new tab (Ctrl+T), paste it and press Enter:',url);
 }
 document.querySelector('#systemdesign').addEventListener('click',e=>{
  const a=e.target.closest('a[href^="file:"]');if(!a)return;
