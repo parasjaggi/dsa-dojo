@@ -944,10 +944,12 @@ const HI_LOCAL_DEFAULT='file:///Users/parasjaggi/Downloads/system-design/';
 // Older builds defaulted to a Windows folder; on the Mac those paths can't open, so they fall back to the Mac folder.
 const hiIsOldFolder=v=>/^(file:\/\/\/)?[A-Za-z]:[\\/]/.test(String(v||'').trim());
 if(hiIsOldFolder(localStorage.getItem(HI_LOCAL_KEY)))localStorage.removeItem(HI_LOCAL_KEY);
-function hiLocalBase(){let b=(localStorage.getItem(HI_LOCAL_KEY)||HI_LOCAL_DEFAULT).trim().replace(/\\/g,'/');if(/^[A-Za-z]:\//.test(b))b='file:///'+b;else if(b.startsWith('~/'))b='file:///Users/parasjaggi/'+b.slice(2);else if(b.startsWith('/'))b='file://'+b;if(!b.endsWith('/'))b+='/';return b;}
+function hiLocalBase(){let b=(localStorage.getItem(HI_LOCAL_KEY)||HI_LOCAL_DEFAULT).trim().replace(/\\/g,'/');b=b.replace(/^localexplorer:\/*/i,'/');if(/^[A-Za-z]:\//.test(b))b='file:///'+b;else if(b.startsWith('~/'))b='file:///Users/parasjaggi/'+b.slice(2);else if(b.startsWith('/'))b='file://'+b;if(!b.endsWith('/'))b+='/';return b;}
 const HI_MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');
 const KEYS=HI_MAC?{t:'⌘T',v:'⌘V',c:'⌘C'}:{t:'Ctrl+T',v:'Ctrl+V',c:'Ctrl+C'};
-const hiLocalUrl=slug=>hiLocalBase()+slug+'/index.mhtml';
+const hiLocalUrl=slug=>(hiLocalBase()+slug+'/index.mhtml').replace(/\\/g,'/');
+// On the website no file:/// address is put in the page, so browser extensions can't rewrite it; the link is built when clicked.
+const hiHref=slug=>location.protocol==='file:'?hiLocalUrl(slug):'#'+encodeURIComponent(slug);
 const HI_ALL=HI_GROUPS.flatMap(g=>g.items.map(([slug,title])=>({slug,title,group:g.id})));
 let hiState={done:{},notes:{}};
 try{const saved=JSON.parse(localStorage.getItem(HI_KEY)||'null');if(saved&&typeof saved==='object')hiState={done:saved.done||{},notes:saved.notes||{}};}catch(e){}
@@ -961,7 +963,7 @@ function renderHelloInterview(){
   const done=g.items.filter(([slug])=>hiState.done[slug]).length;
   const open=firstRender?(nextItem&&nextItem.group===g.id):openIds.has(g.id);
   const rows=g.items.map(([slug,title])=>{n++;const d=!!hiState.done[slug],note=hiState.notes[slug]||'';
-   return `<div class="hi-row${d?' done':''}" data-slug="${esc(slug)}"><input type="checkbox" class="hi-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a class="hi-title" href="${esc(hiLocalUrl(slug))}" onclick="return hiLinkClick(event,this)" title="Click to show the link">${esc(title)} ↗</a><span class="hi-actions"><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key ideas, trade-offs, what you'd say in the interview...">${esc(note)}</textarea></div></div>`;}).join('');
+   return `<div class="hi-row${d?' done':''}" data-slug="${esc(slug)}"><input type="checkbox" class="hi-done"${d?' checked':''} aria-label="Mark ${esc(title)} done"><span class="hi-num">${String(n).padStart(2,'0')}</span><a class="hi-title" data-slug="${esc(slug)}" href="${esc(hiHref(slug))}" onclick="return hiLinkClick(event,this)" title="Click to show the link">${esc(title)} ↗</a><span class="hi-actions"><button class="btn ghost hi-note-btn${note?' has':''}" type="button">${note?'Notes ✓':'Notes'}</button></span><div class="hi-note"><textarea placeholder="Key ideas, trade-offs, what you'd say in the interview...">${esc(note)}</textarea></div></div>`;}).join('');
   return `<details class="card hi-group" data-group="${g.id}"${open?' open':''}><summary><div><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p></div><span class="hi-count">${done} / ${g.items.length}<span class="hi-mini"><span style="width:${done/g.items.length*100}%"></span></span><span class="hi-chev">▶</span></span></summary><div class="hi-list">${rows}</div></details>`;
  }).join('');
  const total=HI_ALL.length,doneAll=HI_ALL.filter(x=>hiState.done[x.slug]).length;
@@ -969,7 +971,7 @@ function renderHelloInterview(){
  document.getElementById('hiProgressBar').style.width=(doneAll/total*100)+'%';
  const groupsDone=HI_GROUPS.filter(g=>g.items.every(([slug])=>hiState.done[slug])).length;
  document.getElementById('hiGroupsDone').textContent=`${groupsDone} / ${HI_GROUPS.length} sections finished`;
- document.getElementById('hiNext').innerHTML=nextItem?`Up next: <a href="${esc(hiLocalUrl(nextItem.slug))}" onclick="return hiLinkClick(event,this)">${esc(nextItem.title)} ↗</a>`:'All lessons done — time for mock interviews!';
+ document.getElementById('hiNext').innerHTML=nextItem?`Up next: <a data-slug="${esc(nextItem.slug)}" href="${esc(hiHref(nextItem.slug))}" onclick="return hiLinkClick(event,this)">${esc(nextItem.title)} ↗</a>`:'All lessons done — time for mock interviews!';
 }
 document.getElementById('hiGroups').addEventListener('change',e=>{
  if(!e.target.classList.contains('hi-done'))return;
@@ -986,18 +988,18 @@ function hiCopyText(url){
 }
 function hiLinkClick(ev,a){
  // Opened from a file on the Mac: local lesson links open straight away.
- if(!hiOnWeb){try{ev.preventDefault();ev.stopPropagation();window.open(a.href,'_blank');}catch(err){}return false;}
+ if(!hiOnWeb){try{ev.preventDefault();ev.stopPropagation();window.open(hiLocalUrl(a.dataset.slug),'_blank');}catch(err){}return false;}
  try{ev.preventDefault();ev.stopPropagation();
   if(a.closest('.hi-row')){hiShowCopyBox(a);return false;}
-  const target=[...document.querySelectorAll('.hi-row a.hi-title')].find(x=>x.getAttribute('href')===a.getAttribute('href'));
+  const target=[...document.querySelectorAll('.hi-row a.hi-title')].find(x=>x.dataset.slug===a.dataset.slug);
   if(target){const d=target.closest('details');if(d)d.open=true;target.scrollIntoView({block:'center'});hiShowCopyBox(target);}
- }catch(err){window.prompt(`Copy this link (${KEYS.c}), then open a new tab (${KEYS.t}), paste and press Enter:`,a.href);}
+ }catch(err){window.prompt(`Copy this link (${KEYS.c}), then open a new tab (${KEYS.t}), paste and press Enter:`,hiLocalUrl(a.dataset.slug));}
  return false;
 }
 function hiShowCopyBox(a){
  const row=a.closest('.hi-row');if(!row)return;
  const existing=row.querySelector('.hi-copy');document.querySelectorAll('.hi-copy').forEach(x=>x.remove());if(existing)return;
- const url=a.href;
+ const url=hiLocalUrl(a.dataset.slug);
  const box=document.createElement('div');box.className='hi-copy';
  const slug=row.dataset.slug||'';
  box.innerHTML=`<span class="hi-copy-msg">Your Mac copy — click <b>📋 Copy</b>, then open a new tab (${KEYS.t}), paste (${KEYS.v}) and press Enter.</span><input readonly><button class="btn primary hi-copy-btn" type="button">📋 Copy</button><a class="btn ghost" href="${esc(HI_BASE+slug)}" target="_blank" rel="noopener" title="Open this lesson on hellointerview.com">Open online ↗</a><button class="btn ghost" type="button" data-close title="Close">✕</button>`;
