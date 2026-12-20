@@ -325,6 +325,64 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
 .sd-extra-body{border-top:1px solid var(--line);padding:16px}
 .sd-extra[open] .hi-chev{transform:rotate(90deg)}
 
+/* ===== Arena, XP, revision ===== */
+.game-dash{margin-bottom:20px}
+.xp-top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.xp-rank{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.xp-total{font-size:13px;color:var(--muted)}.xp-total b{font-size:34px;color:var(--text);font-weight:850;margin-right:4px}
+.xp-streak{text-align:center;border:1px solid #f4c96b55;border-radius:14px;padding:8px 14px;background:#f4c96b12}
+.xp-streak b{display:block;font-size:28px;line-height:1.1;color:var(--gold)}.xp-streak small{display:block;font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}.xp-streak em{font-style:normal;font-size:10px;color:var(--muted)}
+.xp-flame{font-weight:800;font-size:14px;color:var(--gold)}
+.xp-bar span{background:linear-gradient(90deg,var(--gold),var(--pink))!important}
+.xp-rules{margin-top:10px;opacity:.85}
+.recap-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:86px;align-items:end;margin-bottom:12px}
+.recap-day{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.recap-day i{display:block;width:100%;max-width:30px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--cyan),#3c7f9a);min-height:2px}
+.recap-day.today i{background:linear-gradient(180deg,var(--gold),#b0823f)}
+.recap-day small{font-size:9px;color:var(--muted);text-transform:uppercase}
+.recap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.recap-stats div{border:1px solid var(--line);border-radius:10px;padding:7px 9px}.recap-stats b{display:block;font-size:18px}.recap-stats small{font-size:10px;color:var(--muted)}
+.rev-today{margin-bottom:16px}
+.rev-week{display:flex;gap:6px}.rev-week span{display:flex;flex-direction:column;align-items:center;min-width:34px;border:1px solid var(--line);border-radius:9px;padding:3px 5px}.rev-week b{font-size:13px}.rev-week small{font-size:9px;color:var(--muted)}
+.rev-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line)}
+.rev-row h4{margin:0 0 3px;font-size:14px}.rev-row p{margin:0;font-size:11px;color:var(--muted)}.rev-row .rev-note{margin-top:4px;color:#cfd8e6}
+.rev-late{color:var(--red)}
+.rev-actions{display:flex;gap:6px}.rev-btn{display:flex;flex-direction:column;align-items:center;min-width:64px;line-height:1.2}.rev-btn small{font-size:9px;opacity:.75;font-weight:600}
+.co-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.co-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#17243b;color:var(--text);border-radius:999px;padding:6px 14px 6px 6px;font-weight:700;font-size:12px}
+.co-chip span{display:grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:#26324a;font-size:10px;color:var(--gold);padding:0 4px}
+.co-chip.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 0 18px #f4c96b33}
+.arena-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
+.ready-ring{--p:0;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) calc(var(--p)*1%),#2c3850 0);flex:none}
+.ready-ring b{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#141d2d;font-size:17px}
+.ready-row{margin:10px 0}.ready-row small{color:var(--muted);font-weight:500}
+.ready-tip{margin-top:12px}
+.ready-all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ready-mini{text-align:left;border:1px solid var(--line);background:linear-gradient(150deg,#15223a,#10192a);color:var(--text);border-radius:13px;padding:11px 12px}
+.ready-mini.active{border-color:var(--gold)}.ready-mini small{display:block;margin-top:6px;font-size:10px;color:var(--muted)}
+.boss-card{position:relative}
+.boss-clock{font:800 30px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cyan);letter-spacing:.04em;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#0c1322}
+.boss-clock.idle{color:var(--muted)}.boss-clock.low{color:var(--red);border-color:var(--red);animation:bossPulse 1s infinite}
+@keyframes bossPulse{50%{box-shadow:0 0 16px #ff829666}}
+.boss-hp{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:10px;letter-spacing:.12em;color:var(--muted);margin-bottom:8px}.boss-hp .bar{margin-top:0}
+.boss-q{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#0f1828}
+.boss-q h4{margin:6px 0 4px;font-size:14px}.boss-q.done{opacity:.6}.boss-q.done h4{text-decoration:line-through}
+.boss-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.boss-intro{color:var(--muted);font-size:12px;margin:0 0 6px}
+.boss-result{display:flex;gap:12px;align-items:center;border-radius:12px;padding:10px 14px;margin-bottom:12px;border:1px solid var(--line)}
+.boss-result b{letter-spacing:.18em}.boss-result.win{border-color:var(--green);background:#6de0ae18;color:var(--green)}.boss-result.time,.boss-result.retreat{border-color:var(--red);background:#ff829614;color:var(--red)}.boss-result span{color:var(--text);font-size:12px}
+.quiz-idle{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}.quiz-idle h3{margin:0 0 6px}.quiz-idle p{color:var(--muted);font-size:12px;margin:0 0 12px}
+.quiz-stats{display:flex;gap:10px}.quiz-stats div{text-align:center;border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-width:80px}.quiz-stats b{display:block;font-size:22px}.quiz-stats small{font-size:10px;color:var(--muted)}
+.quiz-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.quiz-secs{font:800 22px/1 ui-monospace,Menlo,monospace;color:var(--gold);margin-left:auto}
+.quiz-bar span{background:linear-gradient(90deg,var(--gold),var(--red))!important;transition:width .1s linear}
+.quiz-q{font-size:18px;font-weight:650;margin:16px 0;line-height:1.45}
+.quiz-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quiz-opt{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:#17243b;color:var(--text);border-radius:12px;padding:12px 14px;font-weight:650}
+.quiz-opt span{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#26324a;font-size:11px;color:var(--muted);flex:none}
+.quiz-opt:not([disabled]):hover{border-color:var(--gold)}.quiz-opt.right{border-color:var(--green);background:#6de0ae22}.quiz-opt.wrong{border-color:var(--red);background:#ff829622}.quiz-opt[disabled]{cursor:default}
+.quiz-feedback{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:13px;border:1px solid var(--line)}.quiz-feedback.ok{border-color:var(--green)}.quiz-feedback.bad{border-color:var(--red)}.quiz-feedback .btn{float:right}
+@media(max-width:950px){.arena-grid,.quiz-idle{grid-template-columns:1fr}.ready-all{grid-template-columns:repeat(2,minmax(0,1fr))}.quiz-opts{grid-template-columns:1fr}.rev-row{grid-template-columns:1fr}.recap-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -339,11 +397,12 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <button class="nav-btn" data-view="daily"><span class="ico">▤</span> Daily Plan</button>
   <button class="nav-btn" data-view="bank"><span class="ico">⌘</span> Question Bank</button>
   <button class="nav-btn" data-view="revision"><span class="ico">✦</span> Revision Hub</button>
+  <button class="nav-btn" data-view="arena"><span class="ico">⚔</span> Arena</button>
   <button class="nav-btn" data-view="patterns"><span class="ico">✧</span> Pattern Notes</button>
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 9 · copy dropdown + sync</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 10 · arena, XP, smart revision</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -392,6 +451,16 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
    <div class="stat green"><div class="label">Completed</div><strong id="doneStat">21</strong><small id="doneSub">Keep the streak alive</small></div>
    <div class="stat violet"><div class="label">Remaining</div><strong id="remainingStat">158</strong><small>Not marked done yet</small></div>
    <div class="stat pink"><div class="label">Saved for revision</div><strong id="savedStat">15</strong><small>Questions to revisit</small></div>
+  </div>
+  <div class="grid2 game-dash">
+   <div class="card xp-card"><div class="card-head"><div><h3>XP &amp; rank</h3><div class="sub">SHINOBI RANK · EVERY SOLVE COUNTS</div></div><span class="xp-flame" id="streakBadge">🔥 0</span></div>
+    <div class="xp-top"><div><div class="xp-rank" id="xpRank">Academy Student</div><div class="xp-total"><b id="xpTotal">0</b>XP</div></div><div class="xp-streak"><b id="streakCur">0</b><small>day streak</small><em id="streakBest">Best 0</em></div></div>
+    <div class="bar xp-bar"><span id="xpBar" style="width:0%"></span></div><div class="mini" id="xpNext" style="margin-top:6px"></div><div class="mini" id="streakHint" style="margin-top:2px"></div>
+    <div class="xp-rules mini">XP: Basic 10 · Core 20 · Pro 35 · System design lesson 25 · USACO module 15 · Revision 8 · Pattern guessed 3 · Boss win 150 (+50 under 30 min)</div>
+   </div>
+   <div class="card recap-card"><div class="card-head"><div><h3>Weekly recap</h3><div class="sub" id="recapRange">LAST 7 DAYS</div></div><span class="pill" id="recapDelta"></span></div>
+    <div class="recap-bars" id="recapBars"></div><div class="recap-stats" id="recapStats"></div><p class="mini" id="recapLine" style="margin:10px 0 0"></p>
+   </div>
   </div>
   <div class="card finish-line-card">
    <div class="finish-line-top">
@@ -447,9 +516,27 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
  </section>
 
  <section class="view" id="revision">
-  <div class="hero"><div class="eyebrow">SECOND PASS · MAKE IT STICK</div><h3>Your saved questions, all in one place.</h3><p>Switch “Save for Revision” to Yes in either Daily Plan or Question Bank. This hub updates automatically.</p></div>
+  <div class="hero"><div class="eyebrow">SECOND PASS · MAKE IT STICK</div><h3>Revise the right questions on the right day.</h3><p>Switch “Save for Revision” to Yes in Daily Plan or Question Bank and the question comes back here the next day, then after 3, 7 and 14 days. Press Again if you struggled (back to tomorrow), Good if you got it, Easy to skip a step.</p></div>
+  <div class="card rev-today"><div class="card-head"><div><h3>Revise today</h3><div class="sub" id="revTodaySub"></div></div><div class="rev-week" id="revWeek" title="Revisions due on each of the next 7 days"></div></div><div id="revTodayList"></div></div>
+  <div class="section-title"><div><h3>All saved questions</h3><p>Every question you saved, with its revision step.</p></div></div>
   <div class="filters"><input class="filter search" id="revSearch" placeholder="Search saved questions…"><select class="filter" id="revStatus"><option value="">All statuses</option><option>Not Started</option><option>In Progress</option><option>Done</option></select></div>
   <div class="card" id="revisionList"></div>
+ </section>
+
+ <section class="view" id="arena">
+  <div class="hero"><div class="eyebrow">THE ARENA · TRAIN FOR THE REAL FIGHT</div><h3>Pick a company. See how ready you are. Beat its boss.</h3><p>Readiness shows how much of each company's most-asked topics you've completed. A boss fight gives you a real 45-minute round with two questions people reported from that company's interviews.</p></div>
+  <div class="co-chips" id="coChips"></div>
+  <div class="arena-grid">
+   <div class="card" id="readyCard"></div>
+   <div class="card boss-card" id="bossCard"></div>
+  </div>
+  <div class="section-title"><div><h3>Readiness across companies</h3><p>Weighted by each company's frequent topics and filled by your completed questions.</p></div></div>
+  <div class="ready-all" id="readyAll"></div>
+  <div class="section-title"><div><h3>Guess the pattern</h3><p>Build the instinct interviews test: spot the technique from the problem alone. Keys 1–4 answer, Enter goes on.</p></div></div>
+  <div class="card quiz-card" id="quizCard"></div>
+  <div class="section-title"><div><h3>Boss fight history</h3><p>Your last 10 fights.</p></div></div>
+  <div class="card" id="bossHistory"></div>
+  <p class="mini" style="margin-top:14px">Company questions and their links come from Interview Prep DB, which collects questions people reported from interviews (via Lodely). They show what has come up, not what will. Topic tags on them are a best guess from each title.</p>
  </section>
 
  <section class="view" id="patterns">
@@ -676,10 +763,10 @@ function update(id,key,value){
   // Keep today's unfinished assignments in place; refill the remaining slots from tomorrow.
   rescheduleOutstanding(data,now,true);
   localStorage.setItem(KEY+'_schedule_date',dateStamp(now));
- }else q[key]=value;
+ }else{q[key]=value;if(key==='save'&&gameReady)revStartIfSaved(q);}
  persist();
 }
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',patterns:'Pattern Notes',systemdesign:'System Design',usaco:'USACO Guide'})[view];}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',patterns:'Pattern Notes',systemdesign:'System Design',usaco:'USACO Guide',arena:'Arena'})[view];}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.goto)));
 
@@ -817,7 +904,7 @@ function renderBank(){
 function renderRevision(){
  let s=document.getElementById('revSearch').value.toLowerCase(),status=document.getElementById('revStatus').value;
  let arr=data.filter(q=>q.save==='Yes'&&(!s||[q.question,q.module,q.pattern].join(' ').toLowerCase().includes(s))&&(!status||q.status===status));
- document.getElementById('revisionList').innerHTML=arr.length?arr.map(q=>`<div class="revision-card"><div><h4>${questionLink(q)}</h4><p>${esc(q.module)} · ${esc(q.pattern)} · ${esc(q.level)} · ${esc(statusLabel(q.status))}</p><p style="margin-top:5px">${q.revisionDue?'Due: '+esc(q.revisionDue):'No revision date set'}${q.notes?' · '+esc(q.notes):''}</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${selectStatus(q)}${selectSave(q)}</div></div>`).join(''):'<div class="empty">No saved questions yet. Set “Save for Revision” to Yes in Daily Plan or Question Bank.</div>';
+ document.getElementById('revisionList').innerHTML=arr.length?arr.map(q=>`<div class="revision-card"><div><h4>${questionLink(q)}</h4><p>${esc(q.module)} · ${esc(q.pattern)} · ${esc(q.level)} · ${esc(statusLabel(q.status))}</p><p style="margin-top:5px">${revisionText(q)}${q.notes?' · '+esc(q.notes):''}</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${selectStatus(q)}${selectSave(q)}</div></div>`).join(''):'<div class="empty">No saved questions yet. Set “Save for Revision” to Yes in Daily Plan or Question Bank.</div>';
 }
 function renderPatterns(){
  document.getElementById('patternGrid').innerHTML=patterns.map((p,i)=>`<div class="pattern-item"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--cyan)">PATTERN ${String(i+1).padStart(2,'0')}</b><button class="btn ghost" onclick="removePattern(${i})">Remove</button></div>
@@ -829,8 +916,12 @@ function renderPatterns(){
  </div>`).join('')||'<div class="empty">No pattern notes yet. Add one when you discover a reusable technique.</div>';
 }
 function renderAll(){
+ if(gameReady&&revisionMigrate())localStorage.setItem(KEY,JSON.stringify({questions:data}));
  renderDashboard();renderDaily();renderBank();renderRevision();renderPatterns();
+ if(gameReady)renderGame();
 }
+// Plain values only here: renderRevision can run before the Arena block has loaded.
+function revisionText(q){if(q.revStage>=4)return `Mastered ✓ · <button class="btn ghost" type="button" onclick="revRestart('${q.id}')">Revise again</button>`;const step=Number.isInteger(q.revStage)?`Step ${q.revStage+1} of 4 · `:'';return q.revisionDue?step+'Next revision '+esc(dLabel(q.revisionDue)):'No revision date set';}
 function editPattern(i,k,v){patterns[i][k]=v;localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));toast('Pattern note saved')}
 function removePattern(i){patterns.splice(i,1);persistPatterns()}
 document.getElementById('addPattern').addEventListener('click',()=>{patterns.unshift({title:'New pattern',pattern:'',when:'',approach:'',mistakes:'',complexity:''});persistPatterns()});
@@ -881,15 +972,15 @@ document.getElementById('targetPlus').addEventListener('click',()=>setDailyTarge
 
 
 document.getElementById('resetBtn').addEventListener('click',()=>{
- if(!confirm('Reset all progress in THIS browser? This clears completed statuses, notes, revision flags, pattern notes and the daily schedule. Export a backup first if you may need it.'))return;
- localStorage.removeItem(KEY);localStorage.removeItem(KEY+'_patterns');localStorage.removeItem(KEY+'_extra_today');localStorage.removeItem(KEY+'_schedule_date');
+ if(!confirm('Reset all progress in THIS browser? This clears completed statuses, notes, revision flags, pattern notes, Arena history (boss fights, quiz, revision log) and the daily schedule. System design and USACO checkmarks stay. Export a backup first if you may need it.'))return;
+ localStorage.removeItem(KEY);localStorage.removeItem(KEY+'_patterns');localStorage.removeItem(KEY+'_extra_today');localStorage.removeItem(KEY+'_schedule_date');localStorage.removeItem(KEY+'_game');game=gameBlank();bossFlash=null;
  data=clone(seed.questions);patterns=clone(seed.patterns).map((r,i)=>({title:r[0]||'Pattern note '+(i+1),pattern:r[1]||'',when:r[2]||'',approach:r[3]||'',mistakes:r[4]||'',complexity:r[5]||''}));
  rescheduleOutstanding(data,new Date(),0);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));
  calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);calendarSelected=dateStamp(new Date());renderAll();toast('Progress reset for this browser');
 });
-document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,dailyTarget:dailyTarget(),backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
+document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,game,dailyTarget:dailyTarget(),backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
-document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(Number(x.dailyTarget)>=TARGET_MIN&&Number(x.dailyTarget)<=TARGET_MAX){localStorage.setItem(TARGET_KEY,String(Math.round(x.dailyTarget)));document.getElementById('targetInput').value=dailyTarget();}if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.usaco&&typeof x.usaco==='object'){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();renderUsaco();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(Number(x.dailyTarget)>=TARGET_MIN&&Number(x.dailyTarget)<=TARGET_MAX){localStorage.setItem(TARGET_KEY,String(Math.round(x.dailyTarget)));document.getElementById('targetInput').value=dailyTarget();}if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.usaco&&typeof x.usaco==='object'){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();renderUsaco();}if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);gameSave();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
 window.addEventListener('focus',()=>{if(ensureScheduleDate())renderAll()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ensureScheduleDate())renderAll()});
 
@@ -1067,6 +1158,452 @@ function renderUsaco(){
 })();
 renderUsaco();
 
+/* ===== Arena: XP, streaks, smart revision, company boss fights, guess the pattern ===== */
+// All game state lives in one stored object (dsa_dojo_progress_v2_game) that backups and Gist sync carry.
+// Revision dates live on each question (revisionDue, revStage, revLast, revCount), so they travel with the questions.
+const GAME_KEY=KEY+'_game';
+var gameReady=false;
+function gameBlank(){return{v:1,co:'google',log:[],boss:{active:null,history:[]},quiz:{best:0,rounds:0,answered:0,correct:0,byPattern:{}}}}
+function gameNorm(x){
+ const b=gameBlank();if(!x||typeof x!=='object')return b;
+ const quiz=Object.assign(b.quiz,x.quiz&&typeof x.quiz==='object'?x.quiz:{});if(!quiz.byPattern||typeof quiz.byPattern!=='object')quiz.byPattern={};
+ return{v:1,co:typeof x.co==='string'?x.co:b.co,log:Array.isArray(x.log)?x.log.filter(e=>e&&typeof e.d==='string'):[],boss:{active:x.boss&&x.boss.active&&typeof x.boss.active==='object'&&Array.isArray(x.boss.active.qs)?x.boss.active:null,history:x.boss&&Array.isArray(x.boss.history)?x.boss.history:[]},quiz};
+}
+var game=(()=>{try{return gameNorm(JSON.parse(localStorage.getItem(GAME_KEY)||'null'))}catch(e){return gameBlank()}})();
+function gameSave(){if(game.log.length>1500)game.log=game.log.slice(-1500);if(game.boss.history.length>60)game.boss.history=game.boss.history.slice(-60);localStorage.setItem(GAME_KEY,JSON.stringify(game));}
+function gameLog(e){game.log.push(Object.assign({d:dateStamp(new Date())},e));}
+const isStamp=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}/.test(v);
+function dAdd(s,n){const p=String(s).slice(0,10).split('-').map(Number);return dateStamp(new Date(p[0],p[1]-1,p[2]+n));}
+function dLabel(s){const p=String(s).slice(0,10).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+/* ---- Smart revision: saved questions come back after 1, 3, 7 and 14 days ---- */
+const REV_STEPS=[1,3,7,14],REV_DONE=4,REV_CAP=5;
+// Saved questions from before this feature get a first date: the day after they were solved,
+// spread so no day starts with more than 5 old ones.
+function revisionMigrate(){
+ const today=dateStamp(new Date());
+ const todo=data.filter(q=>q.save==='Yes'&&!Number.isInteger(q.revStage));
+ if(!todo.length)return false;
+ const load={};
+ data.forEach(q=>{if(q.save==='Yes'&&Number.isInteger(q.revStage)&&q.revStage<REV_DONE&&isStamp(q.revisionDue)){const k=q.revisionDue.slice(0,10);load[k]=(load[k]||0)+1;}});
+ // A date you already picked for later is kept as it is.
+ todo.filter(q=>isStamp(q.revisionDue)&&q.revisionDue.slice(0,10)>=today).forEach(q=>{const k=q.revisionDue.slice(0,10);q.revStage=0;q.revisionDue=k;load[k]=(load[k]||0)+1;});
+ todo.filter(q=>!Number.isInteger(q.revStage)).map(q=>{const orig=isStamp(q.revisionDue)?q.revisionDue.slice(0,10):isStamp(q.completedAt)?dAdd(q.completedAt,1):dAdd(today,1);return{q,orig,base:orig<today?today:orig};})
+  .sort((a,b)=>a.orig<b.orig?-1:a.orig>b.orig?1:Number(a.q.id)-Number(b.q.id))
+  .forEach(({q,base})=>{let k=base;while((load[k]||0)>=REV_CAP)k=dAdd(k,1);load[k]=(load[k]||0)+1;q.revStage=0;q.revisionDue=k;});
+ return true;
+}
+function revStartIfSaved(q){if(q.save==='Yes'&&!Number.isInteger(q.revStage)){q.revStage=0;q.revisionDue=dAdd(dateStamp(new Date()),1);}}
+function revNextDays(q,r){const s=Number.isInteger(q.revStage)?q.revStage:0;if(r==='again')return 1;const n=Math.min(REV_DONE,s+(r==='easy'?2:1));return n>=REV_DONE?0:REV_STEPS[n];}
+function reviseAnswer(id,r){
+ const q=data.find(x=>String(x.id)===String(id));if(!q)return;
+ const today=dateStamp(new Date());let s=Number.isInteger(q.revStage)?q.revStage:0;
+ if(r==='again'){s=0;q.revisionDue=dAdd(today,1);}
+ else{s=Math.min(REV_DONE,s+(r==='easy'?2:1));q.revisionDue=s>=REV_DONE?'':dAdd(today,REV_STEPS[s]);}
+ q.revStage=s;q.revLast=today;q.revCount=(Number(q.revCount)||0)+1;
+ gameLog({t:'rev',xp:8,id:q.id,r});gameSave();
+ localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();
+ toast(s>=REV_DONE?`Mastered: ${q.question} (+8 XP)`:`Next revision ${dLabel(q.revisionDue)} (+8 XP)`);
+}
+function revRestart(id){const q=data.find(x=>String(x.id)===String(id));if(!q)return;q.revStage=0;q.revisionDue=dateStamp(new Date());localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();toast('Back in today’s revision list');}
+function revStepLabel(q){const s=Number.isInteger(q.revStage)?q.revStage:0;return s>=REV_DONE?'Mastered':`Step ${s+1} of 4`;}
+function renderReviseToday(){
+ const box=document.getElementById('revTodayList');if(!box)return;
+ const today=dateStamp(new Date()),saved=data.filter(q=>q.save==='Yes');
+ const due=saved.filter(q=>Number.isInteger(q.revStage)&&q.revStage<REV_DONE&&isStamp(q.revisionDue)&&q.revisionDue.slice(0,10)<=today).sort((a,b)=>a.revisionDue<b.revisionDue?-1:a.revisionDue>b.revisionDue?1:0);
+ const mastered=saved.filter(q=>q.revStage>=REV_DONE).length,revisedToday=game.log.filter(e=>e.t==='rev'&&e.d===today).length;
+ document.getElementById('revTodaySub').textContent=`${due.length} due · ${revisedToday} revised today · ${mastered} mastered · ${saved.length} saved`;
+ const btn=(q,r,label)=>{const n=revNextDays(q,r);return `<button class="btn ${r==='good'?'primary':'ghost'} rev-btn" type="button" onclick="reviseAnswer('${q.id}','${r}')">${label}<small>${n?n+'d':'mastered'}</small></button>`;};
+ box.innerHTML=due.length?due.map(q=>{const late=q.revisionDue.slice(0,10)<today;return `<div class="rev-row"><div><h4>${questionLink(q)}</h4><p>${esc(q.module)} · ${esc(q.pattern)} · ${esc(q.level)} · ${revStepLabel(q)}${late?` · <span class="rev-late">due ${esc(dLabel(q.revisionDue))}</span>`:''}</p>${q.notes?`<p class="rev-note">${esc(q.notes)}</p>`:''}</div><div class="rev-actions">${btn(q,'again','Again')}${btn(q,'good','Good')}${btn(q,'easy','Easy')}</div></div>`;}).join(''):`<div class="empty">${saved.length?'Nothing due today. Your next revisions are below.':'Save a question for revision (Save? = Yes) and it comes back here the next day.'}</div>`;
+ const week=[];for(let i=1;i<=7;i++){const k=dAdd(today,i);week.push([k,saved.filter(q=>q.revStage<REV_DONE&&isStamp(q.revisionDue)&&q.revisionDue.slice(0,10)===k).length]);}
+ document.getElementById('revWeek').innerHTML=week.map(([k,n])=>`<span title="${esc(dLabel(k))}: ${n} due"><b>${n}</b><small>${esc(dLabel(k).split(' ')[0])}</small></span>`).join('');
+}
+
+/* ---- XP, rank and streaks ---- */
+const XP_LEVEL={Basic:10,Core:20,Pro:35},XP_LESSON=25,XP_USACO=15;
+const RANKS=[[0,'Academy Student'],[400,'Genin'],[1200,'Chunin'],[2500,'Jonin'],[4000,'ANBU Captain'],[6000,'Kage'],[9000,'Legendary Sannin']];
+function xpEvents(){
+ const ev=[];
+ data.forEach(q=>{if(q.status==='Done')ev.push({d:isStamp(q.completedAt)?q.completedAt.slice(0,10):'',xp:XP_LEVEL[q.level]||20,t:'q',level:q.level,module:q.module});});
+ Object.values(hiState.done||{}).forEach(v=>ev.push({d:isStamp(v)?v.slice(0,10):'',xp:XP_LESSON,t:'lesson'}));
+ Object.values(usState.done||{}).forEach(v=>ev.push({d:isStamp(v)?v.slice(0,10):'',xp:XP_USACO,t:'usaco'}));
+ game.log.forEach(e=>ev.push({d:e.d.slice(0,10),xp:Number(e.xp)||0,t:e.t,e}));
+ return ev;
+}
+function streakInfo(days){
+ const today=dateStamp(new Date());let cur=0,k=days.has(today)?today:dAdd(today,-1);
+ while(days.has(k)){cur++;k=dAdd(k,-1);}
+ let best=0,run=0,prev='';[...days].sort().forEach(s=>{run=prev&&dAdd(prev,1)===s?run+1:1;best=Math.max(best,run);prev=s;});
+ return{cur,best:Math.max(best,cur),activeToday:days.has(today)};
+}
+function renderXpCard(ev){
+ const total=ev.reduce((a,e)=>a+e.xp,0),today=dateStamp(new Date());
+ let ri=0;RANKS.forEach((r,i)=>{if(total>=r[0])ri=i;});
+ const cur=RANKS[ri],next=RANKS[ri+1];
+ document.getElementById('xpRank').textContent=cur[1];
+ document.getElementById('xpTotal').textContent=total.toLocaleString();
+ document.getElementById('xpBar').style.width=(next?Math.round((total-cur[0])/(next[0]-cur[0])*100):100)+'%';
+ const todayXp=ev.filter(e=>e.d===today).reduce((a,e)=>a+e.xp,0);
+ document.getElementById('xpNext').textContent=(next?`${(next[0]-total).toLocaleString()} XP to ${next[1]}`:'Top rank reached')+` · ${todayXp} XP today`;
+ const st=streakInfo(new Set(ev.filter(e=>e.d&&e.xp>0).map(e=>e.d)));
+ document.getElementById('streakCur').textContent=st.cur;
+ document.getElementById('streakBest').textContent=`Best ${st.best}`;
+ document.getElementById('streakBadge').textContent=`🔥 ${st.cur}`;
+ document.getElementById('streakHint').textContent=st.activeToday?'Today counts. Keep it going tomorrow.':st.cur?'Solve, revise or play once today to keep your streak.':'Solve, revise or play once today to start a streak.';
+}
+function renderRecap(ev){
+ const today=dateStamp(new Date()),from=dAdd(today,-6),pfrom=dAdd(today,-13);
+ const wk=ev.filter(e=>e.d&&e.d>=from&&e.d<=today),prev=ev.filter(e=>e.d&&e.d>=pfrom&&e.d<from);
+ const xp=wk.reduce((a,e)=>a+e.xp,0),pxp=prev.reduce((a,e)=>a+e.xp,0);
+ document.getElementById('recapRange').textContent=`${dLabel(from).toUpperCase()} – ${dLabel(today).toUpperCase()}`;
+ const delta=document.getElementById('recapDelta');
+ delta.textContent=pxp?`${xp>=pxp?'▲':'▼'} ${Math.abs(Math.round((xp-pxp)/pxp*100))}% vs last week`:xp?'First active week':'No activity yet';
+ delta.className='pill '+(xp>=pxp?'done':'todo');
+ const days=[];for(let i=6;i>=0;i--){const k=dAdd(today,-i);days.push([k,wk.filter(e=>e.d===k).reduce((a,e)=>a+e.xp,0)]);}
+ const max=Math.max(1,...days.map(x=>x[1]));
+ document.getElementById('recapBars').innerHTML=days.map(([k,v])=>`<div class="recap-day${k===today?' today':''}" title="${esc(dLabel(k))}: ${v} XP"><i style="height:${Math.max(v?8:2,Math.round(v/max*100))}%"></i><small>${esc(dLabel(k).split(' ')[0].slice(0,2))}</small></div>`).join('');
+ const qs=wk.filter(e=>e.t==='q'),lvl=l=>qs.filter(e=>e.level===l).length;
+ const quizRight=wk.filter(e=>e.t==='quiz').reduce((a,e)=>a+(Number(e.e.correct)||0),0);
+ const stats=[[xp,'XP earned'],[qs.length,`Questions (${lvl('Basic')}B · ${lvl('Core')}C · ${lvl('Pro')}P)`],[wk.filter(e=>e.t==='lesson').length,'Design lessons'],[wk.filter(e=>e.t==='rev').length,'Revisions'],[quizRight,'Patterns guessed'],[wk.filter(e=>e.t==='boss'&&e.e.res==='win').length,'Bosses beaten']];
+ document.getElementById('recapStats').innerHTML=stats.map(([n,l])=>`<div><b>${n}</b><small>${esc(l)}</small></div>`).join('');
+ const mods={};qs.forEach(e=>{mods[e.module]=(mods[e.module]||0)+1;});const top=Object.entries(mods).sort((a,b)=>b[1]-a[1])[0];
+ const activeDays=days.filter(x=>x[1]>0).length;
+ document.getElementById('recapLine').textContent=xp?`Active ${activeDays} of 7 days${top?` · most work on ${top[0]} (${top[1]})`:''}.`:'Your week will show here once you solve, revise or play.';
+}
+
+/* ---- Companies: questions reported at each company (Interview Prep DB, sourced from Lodely) ---- */
+// [title, topic group (a best guess from the title), difficulty, Lodely link, matching question id in this bank or 0]
+const CQ={
+ '08G34CLsBGt3fkk4cBXt':['A* Maze Shortest Path','graphs','Easy','https://app.lodely.com/questions/08G34CLsBGt3fkk4cBXt?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '09Js2cXy32MJ2x7R3utH':['Calculate the height of a binary tree.','trees','Medium','https://app.lodely.com/questions/09Js2cXy32MJ2x7R3utH?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '38pJMaHnZ08UoIg3lmPA':['Given a matrix with a rat, bread, cat, and obstacles, find a path from the rat to the bread that maximizes the minimum distance from cat.','graphs','Medium','https://app.lodely.com/questions/38pJMaHnZ08UoIg3lmPA?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '72Ddh9xKag6qgchexhNr':['Subtract Two Numeric Strings (Big Integer)','strings','Easy','https://app.lodely.com/questions/72Ddh9xKag6qgchexhNr?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '7V4Z9DuaBYpVBIwHrVR0':['Cheapest Common Ancestor in Tree','trees','Medium','https://app.lodely.com/questions/7V4Z9DuaBYpVBIwHrVR0?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '7WjiWfoiwKFeMNaLIC1G':['Message Broadcast','graphs','Medium','https://app.lodely.com/questions/7WjiWfoiwKFeMNaLIC1G?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '7Wlq1otsQohlibJWJajv':['Largest Rectangle in Histogram','stack','Hard','https://app.lodely.com/questions/7Wlq1otsQohlibJWJajv?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',73],
+ '8EIfwNzgqxBb7qT7GUye':['Morse Code Decoding (DP + Backtracking)','dp','Hard','https://app.lodely.com/questions/8EIfwNzgqxBb7qT7GUye?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '8fEu90ofK23SJrxGpZEe':['Breadth-First Search','graphs','Easy','https://app.lodely.com/questions/8fEu90ofK23SJrxGpZEe?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '8gTzxGIDe75a1UY2mve8':['Longest Consecutive Sequence','arrays','Medium','https://app.lodely.com/questions/8gTzxGIDe75a1UY2mve8?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',14],
+ '9GX015SiujZadRAhtdgr':['Edit distance','dp','Hard','https://app.lodely.com/questions/9GX015SiujZadRAhtdgr?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',162],
+ 'bsDSZty9SrN4boyJK9uD':['Sort a nearly sorted (or K sorted) array.','heaps','Medium','https://app.lodely.com/questions/bsDSZty9SrN4boyJK9uD?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'c383rMX7mTvwZrGsBqvn':['Return all unique substrings of a given string.','strings','Medium','https://app.lodely.com/questions/c383rMX7mTvwZrGsBqvn?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',168],
+ 'CtdrZU9gcOPCGUYdmVK4':['Given the root of a binary tree, return the length of the diameter of the tree.','trees','Medium','https://app.lodely.com/questions/CtdrZU9gcOPCGUYdmVK4?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',101],
+ 'DNnNuMgvW4xUo0A9oaAU':['Degrees of Friendship','graphs','Easy','https://app.lodely.com/questions/DNnNuMgvW4xUo0A9oaAU?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '2zAjmuxqiWJQSv3BfZo6':['Connect Tree Nodes','trees','Medium','https://app.lodely.com/questions/2zAjmuxqiWJQSv3BfZo6?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '6khGDpDpZsom4ZtLoC82':['Reorder linked list.','ll','Medium','https://app.lodely.com/questions/6khGDpDpZsom4ZtLoC82?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '7BsTKghwl0DlNCsIt1Qz':['Top k frequent elements','heaps','Medium','https://app.lodely.com/questions/7BsTKghwl0DlNCsIt1Qz?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '7cOrrUA1ywtJglsVSg2o':["Implement wildcard pattern matching for a string (s) and a pattern (p) with '?' and '*' in a way that covers the entire input string.",'dp','Medium','https://app.lodely.com/questions/7cOrrUA1ywtJglsVSg2o?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',163],
+ '7LRWpbvNQasYkfufAspL':['Given an array of integers, return the pairs with the minimum absolute difference between them.','arrays','Medium','https://app.lodely.com/questions/7LRWpbvNQasYkfufAspL?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'aK21VD9sBqGsDxwra1Np':['Max Products Within Budget (Binary Search)','bsearch','Medium','https://app.lodely.com/questions/aK21VD9sBqGsDxwra1Np?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'AkfjTwYSSJwLgrowINAy':['Given a list of transactions between friends, return the minimum number of transactions required to settle the debts. For e.g. Alice gave $5 to Bob and Bob gave $5 to Bill. Answer will be 1.','backtrack','Medium','https://app.lodely.com/questions/AkfjTwYSSJwLgrowINAy?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '0Dk2tdYKdo8m4DbaqxYV':['Valid Parentheses','stack','Easy','https://app.lodely.com/questions/0Dk2tdYKdo8m4DbaqxYV?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',81],
+ '0n3T3IGtfdeoyfsqdT0f':['Solve John Conway\'s "Game of Life".','arrays','Medium','https://app.lodely.com/questions/0n3T3IGtfdeoyfsqdT0f?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '1eaDnUaghpFctSVtHR5M':['Given an array, find the two sum.','arrays','Easy','https://app.lodely.com/questions/1eaDnUaghpFctSVtHR5M?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',13],
+ '2IEAduQ0HnW9Kfra9Efw':['Shortest Distance Between Two Islands','graphs','Hard','https://app.lodely.com/questions/2IEAduQ0HnW9Kfra9Efw?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '5FEitsB9MHP6YSdwoj5H':['Uniform Random Pick from IP List','bits','Easy','https://app.lodely.com/questions/5FEitsB9MHP6YSdwoj5H?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '6u0RxzTPHtYjqaLVH2ad':['Linked List Cycle','ll','Easy','https://app.lodely.com/questions/6u0RxzTPHtYjqaLVH2ad?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',53],
+ '7287qvw6xAhD9RmEdQVl':['Move all zeros to the end of an array.','arrays','Easy','https://app.lodely.com/questions/7287qvw6xAhD9RmEdQVl?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '9BYbL9P115XCQqRMDsP4':['Given n houses in a line with money in each, find the maximum amount a robber can steal, without stealing from two adjacent houses.','dp','Medium','https://app.lodely.com/questions/9BYbL9P115XCQqRMDsP4?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',148],
+ '49HWU9bFC7nXJ4qvMTYJ':['Unit Circle Optimization','bits','Easy','https://app.lodely.com/questions/49HWU9bFC7nXJ4qvMTYJ?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '5CH0duplQJliE0OUwViE':['Dice Roll','dp','Medium','https://app.lodely.com/questions/5CH0duplQJliE0OUwViE?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '5S1Tc35LTGuqHdl21BKc':['Encyclopedia Removal from Grid','graphs','Hard','https://app.lodely.com/questions/5S1Tc35LTGuqHdl21BKc?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '6NkX9O4YlSx9mm2lmvLk':['Highest Average Score','arrays','Easy','https://app.lodely.com/questions/6NkX9O4YlSx9mm2lmvLk?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '7vnFXvRhBiNqOQSs9dhc':['12-Sided Dice - Expected Tosses to See All Faces','bits','Medium','https://app.lodely.com/questions/7vnFXvRhBiNqOQSs9dhc?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '8tfr7YK8M1oCc5RpMrLJ':['Efficient Tasks - Module Distribution','greedy','Hard','https://app.lodely.com/questions/8tfr7YK8M1oCc5RpMrLJ?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'bKPh5d4CbNeroO9fDliX':['Ballot Processing','arrays','Medium','https://app.lodely.com/questions/bKPh5d4CbNeroO9fDliX?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'eTSPlnRFQU5qKsjtorTW':['Highest Price','arrays','Medium','https://app.lodely.com/questions/eTSPlnRFQU5qKsjtorTW?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'L0QQvognYWt5KBkDzYKl':['Company Heirachy','trees','Medium','https://app.lodely.com/questions/L0QQvognYWt5KBkDzYKl?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'MAKJMI29jD5HaphNDyw3':['CICD Jobs','graphs','Easy','https://app.lodely.com/questions/MAKJMI29jD5HaphNDyw3?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'maKuYPx3NKHtOpRqAy5P':['Customer satisfaction','arrays','Easy','https://app.lodely.com/questions/maKuYPx3NKHtOpRqAy5P?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'OCjcniEKMlDdvyiFMXhI':['File System','strings','Medium','https://app.lodely.com/questions/OCjcniEKMlDdvyiFMXhI?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'qqsfc81cF12JU8JgPhhJ':['Tennis club','heaps','Hard','https://app.lodely.com/questions/qqsfc81cF12JU8JgPhhJ?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'qusxoeOY23ZgHqTyNiRs':['Middleware Router','strings','Hard','https://app.lodely.com/questions/qusxoeOY23ZgHqTyNiRs?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'zzm93lSIsJtMJFBurl1a':['Content Popularity Tracker','stack','Medium','https://app.lodely.com/questions/zzm93lSIsJtMJFBurl1a?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '2N76t8QE2OjKxss2Ze2T':['Optimal Strategy for Game - DP Game Theory','dp','Hard','https://app.lodely.com/questions/2N76t8QE2OjKxss2Ze2T?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '37OMeU7Hec6EdTkL5HIn':['9-Digit Phone Keypad Combinations','backtrack','Easy','https://app.lodely.com/questions/37OMeU7Hec6EdTkL5HIn?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',42],
+ '39qOLpEh32xpgkrcRNlk':['Given an array of integers and a number N, find the length of the longest contiguous subarray such that the difference between any two elements in the subarray is less than N.','window','Medium','https://app.lodely.com/questions/39qOLpEh32xpgkrcRNlk?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '9J6U3a7wSU5Y275hAydM':['First One Time Visitor','arrays','Medium','https://app.lodely.com/questions/9J6U3a7wSU5Y275hAydM?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '9xGaFKnd5LnynjjBSeM5':['Land and Water','graphs','Hard','https://app.lodely.com/questions/9xGaFKnd5LnynjjBSeM5?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'AF6ZkFn9HDPG9B6LOrYa':['Room Reservation','greedy','Medium','https://app.lodely.com/questions/AF6ZkFn9HDPG9B6LOrYa?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'b8j62f0947oRddKDPs2M':['Linux File System Commands Implementation','strings','Medium','https://app.lodely.com/questions/b8j62f0947oRddKDPs2M?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'BxtDHZZ3gWy0G6Jus2eP':['Uber Zone Clusters (Prime Factor Union)','graphs','Hard','https://app.lodely.com/questions/BxtDHZZ3gWy0G6Jus2eP?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ '2686kJPOKN7vSmUPrnNg':['Knapsack Variation','dp','Medium','https://app.lodely.com/questions/2686kJPOKN7vSmUPrnNg?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',153],
+ '8M1GWtlBzKtekKktNeGj':['Linux File System Commands Simulation','strings','Medium','https://app.lodely.com/questions/8M1GWtlBzKtekKktNeGj?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'Ah8JeRzsR7wQEdFJmgMq':['Given an array of meeting time intervals where intervals[i] = [start_i, end_i], determine if a person could attend all meetings.','greedy','Easy','https://app.lodely.com/questions/Ah8JeRzsR7wQEdFJmgMq?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'anNP7SyJh3ZAtnrZhmd8':['App Installation','graphs','Medium','https://app.lodely.com/questions/anNP7SyJh3ZAtnrZhmd8?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'fe8e5Aq6Y8F6pQXbIvTQ':['Smallest Difference','window','Hard','https://app.lodely.com/questions/fe8e5Aq6Y8F6pQXbIvTQ?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'iAjg8X3r4ZrQUvrm6k4s':['Game Ranking','graphs','Hard','https://app.lodely.com/questions/iAjg8X3r4ZrQUvrm6k4s?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'jquerT2gyqGt1eQB6T0m':['Snapshot Key Value Store','bsearch','Medium','https://app.lodely.com/questions/jquerT2gyqGt1eQB6T0m?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'ygispFSOkk4LP3n7Zeue':['Variable Expansion','backtrack','Medium','https://app.lodely.com/questions/ygispFSOkk4LP3n7Zeue?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0],
+ 'zyojExMGuvT3k8KE35uo':['Buffer Queue','stack','Easy','https://app.lodely.com/questions/zyojExMGuvT3k8KE35uo?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin',0]
+};
+const READY_GROUPS=[['arrays','Arrays & Hashing',['Arrays','Hashing']],['window','Two Pointers & Windows',['Sliding Window and Two Pointers']],['bsearch','Binary Search',['Binary Search']],['ll','Linked Lists',['Linked List']],['stack','Stacks & Queues',['Stack and Queues']],['trees','Trees & BSTs',['Binary Trees','Binary Search Trees']],['graphs','Graphs',['Graphs']],['dp','Dynamic Programming',['Dynamic Programming']],['greedy','Greedy & Intervals',['Greedy Algorithms']],['heaps','Heaps',['Heaps']],['backtrack','Recursion & Backtracking',['Recursion and Backtracking']],['strings','Tries & Strings',['Tries','Strings']],['bits','Bits & Math',['Bit Manipulation','Mathematics']]];
+const GROUP_NAME=Object.fromEntries(READY_GROUPS.map(g=>[g[0],g[1]]));
+// prior = topics commonly reported for the company; each reported question above adds 2 more to its topic.
+const COMPANIES=[
+ {id:'google',name:'Google',mark:'G',prior:{graphs:3,dp:3,trees:2,arrays:2,strings:2,stack:1,heaps:1,bsearch:1,window:1},qs:['08G34CLsBGt3fkk4cBXt','09Js2cXy32MJ2x7R3utH','38pJMaHnZ08UoIg3lmPA','72Ddh9xKag6qgchexhNr','7V4Z9DuaBYpVBIwHrVR0','7WjiWfoiwKFeMNaLIC1G','7Wlq1otsQohlibJWJajv','8EIfwNzgqxBb7qT7GUye','8fEu90ofK23SJrxGpZEe','8gTzxGIDe75a1UY2mve8','9GX015SiujZadRAhtdgr','bsDSZty9SrN4boyJK9uD','c383rMX7mTvwZrGsBqvn','CtdrZU9gcOPCGUYdmVK4','DNnNuMgvW4xUo0A9oaAU']},
+ {id:'microsoft',name:'Microsoft',mark:'M',prior:{trees:3,ll:3,arrays:2,dp:2,strings:1,stack:1,heaps:1,bsearch:1,backtrack:1},qs:['2zAjmuxqiWJQSv3BfZo6','6khGDpDpZsom4ZtLoC82','7BsTKghwl0DlNCsIt1Qz','7cOrrUA1ywtJglsVSg2o','7LRWpbvNQasYkfufAspL','aK21VD9sBqGsDxwra1Np','AkfjTwYSSJwLgrowINAy']},
+ {id:'rubrik',name:'Rubrik',mark:'R',prior:{graphs:2,stack:2,bsearch:2,window:1,backtrack:1,arrays:1,trees:1},qs:['anNP7SyJh3ZAtnrZhmd8','fe8e5Aq6Y8F6pQXbIvTQ','iAjg8X3r4ZrQUvrm6k4s','jquerT2gyqGt1eQB6T0m','ygispFSOkk4LP3n7Zeue','zyojExMGuvT3k8KE35uo']},
+ {id:'apple',name:'Apple',mark:'A',prior:{arrays:3,ll:2,trees:2,stack:2,dp:2,graphs:1,heaps:1,strings:1},qs:['09Js2cXy32MJ2x7R3utH','0Dk2tdYKdo8m4DbaqxYV','0n3T3IGtfdeoyfsqdT0f','1eaDnUaghpFctSVtHR5M','2IEAduQ0HnW9Kfra9Efw','5FEitsB9MHP6YSdwoj5H','6u0RxzTPHtYjqaLVH2ad','7287qvw6xAhD9RmEdQVl','7BsTKghwl0DlNCsIt1Qz','7Wlq1otsQohlibJWJajv','9GX015SiujZadRAhtdgr','8gTzxGIDe75a1UY2mve8','9BYbL9P115XCQqRMDsP4']},
+ {id:'goldman-sachs',name:'Goldman Sachs',mark:'GS',prior:{arrays:3,dp:3,bits:2,graphs:1,stack:1,ll:1,greedy:1,heaps:1},qs:['0Dk2tdYKdo8m4DbaqxYV','1eaDnUaghpFctSVtHR5M','49HWU9bFC7nXJ4qvMTYJ','5CH0duplQJliE0OUwViE','5S1Tc35LTGuqHdl21BKc','6NkX9O4YlSx9mm2lmvLk','6u0RxzTPHtYjqaLVH2ad','7vnFXvRhBiNqOQSs9dhc','8tfr7YK8M1oCc5RpMrLJ','9BYbL9P115XCQqRMDsP4']},
+ {id:'atlassian',name:'Atlassian',mark:'At',prior:{arrays:2,heaps:2,strings:2,graphs:2,stack:2,trees:1},qs:['bKPh5d4CbNeroO9fDliX','eTSPlnRFQU5qKsjtorTW','L0QQvognYWt5KBkDzYKl','MAKJMI29jD5HaphNDyw3','maKuYPx3NKHtOpRqAy5P','OCjcniEKMlDdvyiFMXhI','qqsfc81cF12JU8JgPhhJ','qusxoeOY23ZgHqTyNiRs','zzm93lSIsJtMJFBurl1a']},
+ {id:'uber',name:'Uber',mark:'U',prior:{graphs:3,dp:2,arrays:2,window:2,greedy:2,heaps:1,strings:1,backtrack:1},qs:['2N76t8QE2OjKxss2Ze2T','37OMeU7Hec6EdTkL5HIn','39qOLpEh32xpgkrcRNlk','9J6U3a7wSU5Y275hAydM','9xGaFKnd5LnynjjBSeM5','AF6ZkFn9HDPG9B6LOrYa','b8j62f0947oRddKDPs2M','BxtDHZZ3gWy0G6Jus2eP','OCjcniEKMlDdvyiFMXhI']},
+ {id:'adobe',name:'Adobe',mark:'Ad',prior:{arrays:3,dp:3,trees:2,strings:1,ll:1,heaps:1,greedy:1},qs:['0n3T3IGtfdeoyfsqdT0f','1eaDnUaghpFctSVtHR5M','2686kJPOKN7vSmUPrnNg','7287qvw6xAhD9RmEdQVl','7BsTKghwl0DlNCsIt1Qz','8M1GWtlBzKtekKktNeGj','9BYbL9P115XCQqRMDsP4','9GX015SiujZadRAhtdgr','Ah8JeRzsR7wQEdFJmgMq']}
+];
+const coById=id=>COMPANIES.find(c=>c.id===id)||COMPANIES[0];
+function groupStats(){const m={};READY_GROUPS.forEach(([id,,mods])=>{const arr=data.filter(q=>mods.includes(q.module));m[id]={total:arr.length,done:arr.filter(q=>q.status==='Done').length};});return m;}
+function companyReadiness(co,gs){
+ const w=Object.assign({},co.prior);co.qs.forEach(id=>{const g=CQ[id]&&CQ[id][1];if(g)w[g]=(w[g]||0)+2;});
+ let sw=0,s=0;const rows=Object.entries(w).filter(([g])=>gs[g]&&gs[g].total).map(([g,wt])=>{const p=gs[g].done/gs[g].total;sw+=wt;s+=wt*p;return{g,wt,p,done:gs[g].done,total:gs[g].total};}).sort((a,b)=>b.wt-a.wt||a.p-b.p);
+ const totalW=rows.reduce((a,r)=>a+r.wt,0);rows.forEach(r=>r.share=Math.round(r.wt/totalW*100));
+ return{pct:sw?Math.round(s/sw*100):0,rows};
+}
+function bossRecord(co){const h=game.boss.history.filter(x=>x.co===co);return{wins:h.filter(x=>x.res==='win').length,fights:h.length};}
+function renderReadiness(){
+ const gs=groupStats(),sel=coById(game.co);
+ document.getElementById('coChips').innerHTML=COMPANIES.map(c=>`<button type="button" class="co-chip${c.id===sel.id?' active':''}" onclick="arenaPick('${c.id}')"><span>${esc(c.mark)}</span>${esc(c.name)}</button>`).join('');
+ const r=companyReadiness(sel,gs),rec=bossRecord(sel.id);
+ const weakest=r.rows.slice(0,6).slice().sort((a,b)=>a.p-b.p)[0];
+ document.getElementById('readyCard').innerHTML=`<div class="card-head"><div><h3>${esc(sel.name)} readiness</h3><div class="sub">HOW MUCH OF ${esc(sel.name.toUpperCase())}'S FREQUENT TOPICS YOU'VE COVERED</div></div><div class="ready-ring" style="--p:${r.pct}"><b>${r.pct}%</b></div></div>`+
+  r.rows.slice(0,6).map(x=>`<div class="ready-row"><div class="legend-line"><span>${esc(GROUP_NAME[x.g])} <small>· ${x.share}% of ${esc(sel.name)}'s mix</small></span><b>${Math.round(x.p*100)}% <small>(${x.done}/${x.total})</small></b></div><div class="bar"><span style="width:${Math.round(x.p*100)}%;background:${x.p>=.7?'var(--green)':x.p>=.4?'var(--gold)':'var(--red)'}"></span></div></div>`).join('')+
+  `<p class="mini ready-tip">${weakest&&weakest.p<1?`Biggest gap: <b>${esc(GROUP_NAME[weakest.g])}</b>, ${weakest.total-weakest.done} left in your bank.`:'Every top topic is covered.'} Boss fights won here: ${rec.wins} of ${rec.fights}.</p>`;
+ document.getElementById('readyAll').innerHTML=COMPANIES.map(c=>{const x=companyReadiness(c,gs),b=bossRecord(c.id);return `<button type="button" class="ready-mini${c.id===sel.id?' active':''}" onclick="arenaPick('${c.id}')"><div class="legend-line"><span><b>${esc(c.name)}</b></span><b>${x.pct}%</b></div><div class="bar"><span style="width:${x.pct}%"></span></div><small>${esc(x.rows.slice(0,3).map(y=>GROUP_NAME[y.g]).join(' · '))}${b.wins?` · ${b.wins} boss win${b.wins>1?'s':''}`:''}</small></button>`;}).join('');
+}
+function arenaPick(id){if(game.co===id)return;game.co=id;gameSave();bossFlash=null;renderArena();}
+
+/* ---- Company boss fights: 45 minutes, 2 reported questions ---- */
+const BOSS_MIN=45;let bossFlash=null;
+function bossPick(co){
+ const recent=new Set(game.boss.history.filter(x=>x.co===co.id).slice(-3).flatMap(x=>x.qs||[]));
+ let pool=co.qs.filter(id=>!recent.has(id));if(pool.length<2)pool=co.qs.slice();
+ const easier=shuffle(pool.filter(id=>CQ[id][2]!=='Hard')),harder=shuffle(pool.filter(id=>CQ[id][2]!=='Easy'));
+ let a=easier[0]||shuffle(pool)[0],b=harder.find(id=>id!==a)||shuffle(pool).find(id=>id!==a);
+ return[a,b].filter(Boolean);
+}
+function bossStart(){
+ if(game.boss.active)return;const co=coById(game.co),qs=bossPick(co),now=Date.now();
+ game.boss.active={co:co.id,qs,solved:[],start:now,end:now+BOSS_MIN*60000};bossFlash=null;gameSave();renderArena();toast(`Boss fight started: ${co.name}, 45 minutes`);
+}
+function bossToggle(id){const a=game.boss.active;if(!a)return;const i=a.solved.indexOf(id);if(i>=0)a.solved.splice(i,1);else a.solved.push(id);gameSave();if(a.solved.length>=a.qs.length)bossEnd('win');else renderArena();}
+function bossEnd(how){
+ const a=game.boss.active;if(!a)return;const co=coById(a.co),now=Math.min(Date.now(),a.end),secs=Math.min(BOSS_MIN*60,Math.round((now-a.start)/1000)),solved=a.solved.length;
+ const res=how==='win'&&solved>=a.qs.length?'win':how==='time'?'time':'retreat';
+ const xp=res==='win'?150+(secs<=30*60?50:0):solved?25:0;
+ const rec={d:dateStamp(new Date(a.start)),co:a.co,qs:a.qs,res,secs,solved,xp};
+ game.boss.history.push(rec);gameLog({t:'boss',xp,co:a.co,res,secs,solved});game.boss.active=null;gameSave();
+ bossFlash=rec;renderAll();
+ toast(res==='win'?`${co.name} boss defeated! +${xp} XP`:res==='time'?`Time's up. ${solved} of 2 solved${xp?` (+${xp} XP)`:''}`:'You retreated. Try again when ready.');
+}
+const mmss=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function bossQHtml(id,a){
+ const q=CQ[id],bank=q[4]?data.find(x=>Number(x.id)===q[4]):null,done=a&&a.solved.includes(id);
+ return `<div class="boss-q${done?' done':''}"><div><span class="pill level">${esc(q[2])}</span> <span class="pill">${esc(GROUP_NAME[q[1]])}</span><h4>${esc(q[0])}</h4><p class="mini"><a href="${esc(q[3])}" target="_blank" rel="noopener">Open on Lodely ↗</a>${bank?` · In your bank: ${questionLink(bank)}`:''}</p></div>${a?`<button class="btn ${done?'ghost':'primary'}" type="button" onclick="bossToggle('${id}')">${done?'Undo':'✓ Solved'}</button>`:''}</div>`;
+}
+function renderBoss(){
+ const box=document.getElementById('bossCard'),a=game.boss.active;
+ if(a){
+  const co=coById(a.co),left=Math.max(0,Math.round((a.end-Date.now())/1000)),hp=Math.round((1-a.solved.length/a.qs.length)*100);
+  box.innerHTML=`<div class="card-head"><div><h3>⚔ ${esc(co.name)} boss fight</h3><div class="sub">SOLVE BOTH BEFORE THE CLOCK RUNS OUT</div></div><div class="boss-clock${left<300?' low':''}" id="bossClock">${mmss(left)}</div></div><div class="boss-hp"><span>BOSS HP</span><div class="bar"><span style="width:${hp}%;background:var(--red)"></span></div><b>${hp}%</b></div>${a.qs.map(id=>bossQHtml(id,a)).join('')}<div class="boss-actions"><button class="btn ghost" type="button" onclick="if(confirm('Retreat from this fight? It counts as a loss.'))bossEnd('retreat')">Retreat</button><span class="mini">Solve each one on paper or in an editor with no hints, then press Solved. Under 30 minutes earns a bonus.</span></div>`;
+  return;
+ }
+ const co=coById(game.co),f=bossFlash;
+ box.innerHTML=(f?`<div class="boss-result ${f.res}"><b>${f.res==='win'?'VICTORY':f.res==='time'?"TIME'S UP":'RETREATED'}</b><span>${esc(coById(f.co).name)} · ${f.solved}/2 solved · ${mmss(f.secs)}${f.xp?` · +${f.xp} XP`:''}</span></div>`:'')+
+  `<div class="card-head"><div><h3>⚔ ${esc(co.name)} boss fight</h3><div class="sub">45-MINUTE ROUND · 2 QUESTIONS REPORTED AT ${esc(co.name.toUpperCase())}</div></div><div class="boss-clock idle">45:00</div></div><p class="boss-intro">You get two questions people reported from ${esc(co.name)} interviews: usually one warm-up and one harder one, the same shape as a real round. The clock keeps running if you switch pages or close the tab.</p><div class="boss-actions"><button class="btn primary" type="button" onclick="bossStart()">⚔ Start boss fight</button><span class="mini">${co.qs.length} reported questions in the pool · win 150 XP, +50 under 30 minutes</span></div>`;
+}
+function renderBossHistory(){
+ const h=game.boss.history.slice(-10).reverse();
+ document.getElementById('bossHistory').innerHTML=h.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Company</th><th>Result</th><th>Time</th><th>Questions</th></tr></thead><tbody>${h.map(x=>`<tr><td>${esc(dLabel(x.d))}</td><td>${esc(coById(x.co).name)}</td><td><span class="pill ${x.res==='win'?'done':'todo'}">${x.res==='win'?'Won':x.res==='time'?"Time's up":'Retreated'}</span></td><td>${mmss(x.secs||0)}</td><td class="mini">${(x.qs||[]).map(id=>CQ[id]?`<a href="${esc(CQ[id][3])}" target="_blank" rel="noopener">${esc(CQ[id][0].length>60?CQ[id][0].slice(0,57)+'…':CQ[id][0])}</a>`:'').join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No boss fights yet. Pick a company above and start one.</div>';
+}
+function bossTick(){
+ const a=game.boss.active;if(!a||!gameReady)return;
+ const left=Math.round((a.end-Date.now())/1000);
+ if(left<=0){bossEnd('time');return;}
+ const el=document.getElementById('bossClock');if(el){el.textContent=mmss(left);el.classList.toggle('low',left<300);}
+}
+
+/* ---- Guess the pattern: 10 rounds, 10 seconds each ---- */
+// [question id in this bank, the problem in a sentence, its pattern]
+const QUIZ=[
+ [2,'Find the contiguous run of numbers with the largest total.','Kadane / Running State'],
+ [4,'Find the largest product of a contiguous slice; negative numbers can flip the sign.','Kadane / Running State'],
+ [5,'Sort an array that holds only three distinct values, in one pass and in place.','Two Pointers'],
+ [6,'Find all unique triplets in an array that add up to zero.','Two Pointers'],
+ [10,'Given bar heights, work out how much rain water stays trapped between the bars.','Two Pointers'],
+ [11,'Count the pairs i < j where a[i] > a[j], faster than n².','Divide & Conquer'],
+ [12,'Count the pairs i < j where a[i] is more than twice a[j].','Divide & Conquer'],
+ [13,'Return the positions of two numbers that add up to a target, in one pass.','Hashing / Prefix Sum'],
+ [14,'Find the longest run of consecutive integers in an unsorted array in O(n).','Hashing / Prefix Sum'],
+ [16,'Count the subarrays whose sum is exactly k; values can be negative.','Hashing / Prefix Sum'],
+ [17,'Count the subarrays whose XOR is exactly k.','Hashing / Prefix Sum'],
+ [18,'Find any element that is bigger than both of its neighbours, in log n time.','Binary Search'],
+ [19,'A sorted array was rotated at an unknown point. Find its smallest value in log n.','Binary Search'],
+ [21,'In a sorted array every value appears twice except one. Find it in log n.','Binary Search'],
+ [29,'Find the k-th smallest element across two sorted arrays without merging them.','Binary Search'],
+ [30,'Find the median of two sorted arrays in log(min(n, m)) time.','Binary Search'],
+ [24,'Find the integer n-th root of m without using a power function.','Binary Search on Answer'],
+ [25,'Find the slowest eating speed that still finishes every pile within h hours.','Binary Search on Answer'],
+ [26,'Place k cows in stalls so the closest two are as far apart as possible.','Binary Search on Answer'],
+ [27,'Give each student a contiguous block of books so the most pages anyone reads is as small as possible.','Binary Search on Answer'],
+ [28,'Find the median of a matrix whose rows are each sorted.','Binary Search on Answer'],
+ [31,'Find the longest substring with no repeated characters.','Sliding Window'],
+ [32,'Take k cards from either end of a row to get the biggest total.','Sliding Window'],
+ [33,'Find the longest run of 1s if you may flip at most k zeros.','Sliding Window'],
+ [34,'Find the longest substring you can turn into one repeated letter with at most k changes.','Sliding Window'],
+ [35,'Find the longest substring that uses at most k different characters.','Sliding Window'],
+ [36,'Find the shortest substring of s that contains every character of t.','Sliding Window'],
+ [37,'Count the substrings that contain at least one a, one b and one c.','Sliding Window'],
+ [40,'List every subset of a set of distinct numbers.','Backtracking'],
+ [41,'Produce every well-formed string of n pairs of brackets.','Backtracking'],
+ [42,'List every letter string that a phone keypad number could spell.','Backtracking'],
+ [43,'Find every way to pick numbers (each usable many times) that add up to a target.','Backtracking'],
+ [46,'List every way to cut a string into pieces that each read the same backwards.','Backtracking'],
+ [47,'Can a word be traced through neighbouring grid cells without reusing a cell?','Backtracking'],
+ [48,'Place n pieces on an n×n board so that no two attack each other; list every board.','Backtracking'],
+ [49,'Fill a 9×9 grid so every row, column and box holds 1 to 9.','Backtracking'],
+ [50,'Return the middle node of a singly linked list in a single pass.','Fast & Slow Pointers'],
+ [52,'Decide whether a singly linked list reads the same both ways, with O(1) extra memory.','Fast & Slow Pointers'],
+ [53,'Tell whether a singly linked list loops back on itself, with O(1) memory.','Fast & Slow Pointers'],
+ [55,'Return the node where a linked list’s loop begins.','Fast & Slow Pointers'],
+ [54,'Delete the n-th node from the end of a list in one pass.','Fast & Slow Pointers'],
+ [57,'Flip the direction of every link in a singly linked list.','Linked List Rewiring'],
+ [58,'Combine two sorted linked lists into one sorted list by relinking their nodes.','Linked List Rewiring'],
+ [61,'Move the last k nodes of a linked list to its front.','Linked List Rewiring'],
+ [64,'Reverse a linked list in chunks of k nodes, leaving a short tail as it is.','Linked List Rewiring'],
+ [66,'For each element, find the first larger element to its right.','Stack / Monotonic Stack'],
+ [68,'For each day’s price, count the consecutive days up to today with a price no higher than today’s.','Stack / Monotonic Stack'],
+ [69,'Add up the minimum of every contiguous subarray.','Stack / Monotonic Stack'],
+ [71,'Remove k digits from a number string to make the smallest possible number.','Stack / Monotonic Stack'],
+ [72,'For every window of size k, report its maximum, in O(n) total.','Stack / Monotonic Stack'],
+ [73,'Find the largest rectangle that fits under a bar chart.','Stack / Monotonic Stack'],
+ [76,'Rocks move left or right along a line and the smaller one breaks when two meet. Which survive?','Stack / Monotonic Stack'],
+ [81,'Check that every bracket in a string is closed in the right order.','Stack / Monotonic Stack'],
+ [75,'Build a stack that can also return its smallest element in O(1).','Design (Hash Map + List)'],
+ [78,'Build a fixed-size cache that throws out the least recently used key, every operation in O(1).','Design (Hash Map + List)'],
+ [79,'Build a cache that throws out the least often used key, breaking ties by age.','Design (Hash Map + List)'],
+ [80,'Each value is the longest jump allowed from that spot. Can you reach the last index?','Greedy / Intervals'],
+ [82,'Hand out candies so a child rated higher than a neighbour gets more, using as few as possible.','Greedy / Intervals'],
+ [83,'Fit as many meetings as possible into one room.','Greedy / Intervals'],
+ [84,'Add a new interval to a sorted list of non-overlapping intervals, merging where needed.','Greedy / Intervals'],
+ [85,'Remove the fewest intervals so that none of the rest overlap.','Greedy / Intervals'],
+ [86,'Given arrival and departure times, find the fewest platforms so no train waits.','Greedy / Intervals'],
+ [87,'Each job has a deadline and a profit and takes one time slot. Earn the most profit.','Greedy / Intervals'],
+ [91,'Find the k-th largest value in an array without fully sorting it.','Heap / Priority Queue'],
+ [92,'Numbers arrive one by one; report the running median after each one.','Heap / Priority Queue'],
+ [93,'Return a binary tree’s values row by row, from the top down.','BFS (levels / fewest steps)'],
+ [94,'Find the widest row of a binary tree, counting the gaps between its end nodes.','BFS (levels / fewest steps)'],
+ [95,'List the nodes you would see standing to the right of a binary tree.','BFS (levels / fewest steps)'],
+ [98,'Fire spreads one edge per second from one node. How long until the whole tree burns?','BFS (levels / fewest steps)'],
+ [140,'Find the fewest one-letter changes that turn one word into another, using only dictionary words.','BFS (levels / fewest steps)'],
+ [101,'Find the longest path between any two nodes of a binary tree.','Tree DFS / Recursion'],
+ [102,'Find the lowest node that has both given nodes below it, in a plain binary tree.','Tree DFS / Recursion'],
+ [104,'Rebuild a binary tree from two of its traversal orders.','Tree DFS / Recursion'],
+ [106,'Find the largest sum along any path between two nodes of a binary tree.','Tree DFS / Recursion'],
+ [109,'Find the lowest common ancestor of two nodes when the tree is a search tree.','BST Property / Inorder'],
+ [112,'Find the k-th smallest value in a binary search tree.','BST Property / Inorder'],
+ [113,'Decide whether a binary tree follows the search-tree ordering everywhere.','BST Property / Inorder'],
+ [116,'Two nodes of a search tree were swapped by mistake. Fix it without changing its shape.','BST Property / Inorder'],
+ [118,'Repaint a cell and every same-coloured cell connected to it.','Graph Traversal (BFS/DFS)'],
+ [119,'Count the separate groups of connected land cells in a grid.','Graph Traversal (BFS/DFS)'],
+ [122,'Capture every region of O cells that does not touch the border.','Graph Traversal (BFS/DFS)'],
+ [125,'Can the nodes be split into two groups so every edge goes between the groups?','Graph Traversal (BFS/DFS)'],
+ [124,'Tell whether an undirected graph contains a cycle.','Graph Traversal (BFS/DFS)'],
+ [120,'Each minute, rot spreads to neighbouring fresh fruit. When is every fruit rotten?','Multi-source BFS'],
+ [121,'For every cell of a grid, find the distance to the nearest cell holding a 1.','Multi-source BFS'],
+ [126,'Tell whether a directed graph contains a cycle.','Topological Sort'],
+ [128,'Return an order to take courses given prerequisite pairs, or say it can’t be done.','Topological Sort'],
+ [129,'Given words sorted in an unknown alphabet, work out the order of its letters.','Topological Sort'],
+ [135,'Find the shortest distance from one node to all others when edge weights are never negative.','Shortest Path'],
+ [136,'Cross a grid of heights so the biggest single climb on your route is as small as possible.','Shortest Path'],
+ [137,'Find the cheapest trip between two cities with at most k stops on the way.','Shortest Path'],
+ [138,'Find shortest paths when some edges are negative, and spot negative cycles.','Shortest Path'],
+ [139,'Find the shortest distance between every pair of nodes.','Shortest Path'],
+ [142,'Support “join these two groups” and “are these in the same group?” almost instantly.','Union-Find / MST'],
+ [143,'Connect every city with roads for the lowest total cost.','Union-Find / MST'],
+ [144,'Find the fewest cables to move so every computer is connected.','Union-Find / MST'],
+ [146,'Flip at most one 0 to 1 to make the biggest island possible.','Union-Find / MST'],
+ [148,'Take the most money from houses in a row without taking from two neighbours.','Dynamic Programming'],
+ [150,'Count the routes from the top-left to the bottom-right of a grid with blocked cells, moving right or down.','Dynamic Programming'],
+ [151,'Make the most profit from unlimited trades when every sale costs a fee.','Dynamic Programming'],
+ [153,'Pick items with weights and values to get the most value within a capacity.','Dynamic Programming'],
+ [154,'Split numbers into two groups whose sums differ as little as possible.','Dynamic Programming'],
+ [155,'Count the ways to put + or − before each number to reach a target.','Dynamic Programming'],
+ [156,'Count the ways to make an amount from coins you can use any number of times.','Dynamic Programming'],
+ [157,'Find the length of the longest sequence two strings share, not necessarily contiguous.','Dynamic Programming'],
+ [159,'Find the length of the longest subsequence of a string that reads the same backwards.','Dynamic Programming'],
+ [160,'Find the length of the longest strictly increasing subsequence.','Dynamic Programming'],
+ [162,'Find the fewest inserts, deletes and replaces that turn one word into another.','Dynamic Programming'],
+ [163,'Does a pattern with ? and * match the whole string?','Dynamic Programming'],
+ [164,'Choose the order to multiply a chain of matrices that needs the fewest multiplications.','Dynamic Programming'],
+ [165,'Make the fewest cuts so every piece of a string reads the same backwards.','Dynamic Programming'],
+ [166,'Store words and answer “is this word stored?” and “does any word start with this?”','Trie'],
+ [167,'Find the longest word whose every prefix is also in the list.','Trie'],
+ [168,'Count the distinct substrings of a string.','Trie'],
+ [169,'Find the largest XOR of any two numbers in an array.','Trie'],
+ [173,'Find every place a pattern appears in a text, in linear time.','String Matching'],
+ [174,'Add the fewest characters to the front of a string to make it read the same backwards.','String Matching'],
+ [176,'Every value appears three times except one. Find it with O(1) extra space.','Bit Manipulation'],
+ [177,'Exactly two values appear once and all the others appear twice. Find both.','Bit Manipulation'],
+ [179,'List every prime number up to N efficiently.','Math / Sieve']
+];
+const QUIZ_PATTERNS=[...new Set(QUIZ.map(x=>x[2]))];
+const QUIZ_ROUNDS=10,QUIZ_SECS=10;
+let quiz=null;
+function quizStart(){
+ const items=shuffle(QUIZ).slice(0,QUIZ_ROUNDS).map(([id,text,p])=>({id,text,p,opts:shuffle([p,...shuffle(QUIZ_PATTERNS.filter(x=>x!==p)).slice(0,3)])}));
+ quiz={items,i:0,score:0,correct:0,answered:false,pick:null,deadline:0,timer:null};quizAsk();
+}
+function quizAsk(){
+ clearInterval(quiz.timer);clearTimeout(quiz.next);quiz.answered=false;quiz.pick=null;quiz.deadline=Date.now()+QUIZ_SECS*1000;
+ renderQuiz();quiz.timer=setInterval(()=>{const left=quiz.deadline-Date.now(),bar=document.getElementById('quizTime'),num=document.getElementById('quizSecs');
+  if(bar)bar.style.width=Math.max(0,left/(QUIZ_SECS*10))+'%';if(num)num.textContent=Math.max(0,Math.ceil(left/1000));
+  if(left<=0)quizAnswer(null);},100);
+}
+function quizAnswer(i){
+ if(!quiz||quiz.answered)return;clearInterval(quiz.timer);
+ const it=quiz.items[quiz.i],pick=i===null?null:it.opts[i],ok=pick===it.p,left=Math.max(0,Math.ceil((quiz.deadline-Date.now())/1000));
+ quiz.answered=true;quiz.pick=pick;if(ok){quiz.correct++;quiz.score+=10+left;}
+ const bp=game.quiz.byPattern[it.p]||[0,0];bp[1]++;if(ok)bp[0]++;game.quiz.byPattern[it.p]=bp;game.quiz.answered++;if(ok)game.quiz.correct++;
+ renderQuiz();quiz.next=setTimeout(quizNext,ok?1400:3200);
+}
+function quizNext(){
+ if(!quiz)return;clearTimeout(quiz.next);
+ if(quiz.i<quiz.items.length-1){quiz.i++;quizAsk();return;}
+ const xp=quiz.correct*3,best=quiz.score>(game.quiz.best||0);
+ game.quiz.rounds++;if(best)game.quiz.best=quiz.score;gameLog({t:'quiz',xp,score:quiz.score,correct:quiz.correct,total:quiz.items.length});gameSave();
+ quiz.done={xp,best};renderQuiz();renderXpCard(xpEvents());renderRecap(xpEvents());
+}
+function quizQuit(){if(!quiz)return;clearInterval(quiz.timer);clearTimeout(quiz.next);if(quiz.i>0||quiz.answered)gameSave();quiz=null;renderQuiz();}
+function renderQuiz(){
+ const box=document.getElementById('quizCard');if(!box)return;const g=game.quiz;
+ const weak=Object.entries(g.byPattern).filter(([,v])=>v[1]>=2).map(([p,v])=>[p,v[0]/v[1],v]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+ if(!quiz){
+  box.innerHTML=`<div class="quiz-idle"><div><h3>Guess the pattern</h3><p>You see a problem in one sentence and get 10 seconds to name the technique, the way you need to in the first minute of an interview. 10 points per right answer plus 1 for each second left.</p><button class="btn primary" type="button" onclick="quizStart()">▶ Play 10 rounds</button></div><div class="quiz-stats"><div><b>${g.best||0}</b><small>Best score</small></div><div><b>${g.answered?Math.round(g.correct/g.answered*100):0}%</b><small>Accuracy</small></div><div><b>${g.rounds||0}</b><small>Games played</small></div></div></div>${weak.length?`<p class="mini">Patterns you miss most: ${weak.map(([p,r,v])=>`<b>${esc(p)}</b> ${v[0]}/${v[1]}`).join(' · ')}</p>`:''}`;
+  return;
+ }
+ if(quiz.done){
+  box.innerHTML=`<div class="quiz-idle"><div><h3>${quiz.done.best?'New best score!':'Round complete'}</h3><p>You scored <b>${quiz.score}</b> with ${quiz.correct} of ${quiz.items.length} right (+${quiz.done.xp} XP).</p><button class="btn primary" type="button" onclick="quizStart()">▶ Play again</button> <button class="btn ghost" type="button" onclick="quizQuit()">Done</button></div><div class="quiz-stats"><div><b>${quiz.score}</b><small>Score</small></div><div><b>${quiz.correct}/${quiz.items.length}</b><small>Right</small></div><div><b>${g.best}</b><small>Best</small></div></div></div>`;
+  return;
+ }
+ const it=quiz.items[quiz.i],bank=data.find(x=>Number(x.id)===it.id);
+ box.innerHTML=`<div class="quiz-top"><span class="sub">ROUND ${quiz.i+1} / ${quiz.items.length} · SCORE ${quiz.score}</span><span class="quiz-secs" id="quizSecs">${quiz.answered?'':QUIZ_SECS}</span><button class="btn ghost" type="button" onclick="quizQuit()">Quit</button></div><div class="bar quiz-bar"><span id="quizTime" style="width:${quiz.answered?0:100}%"></span></div><p class="quiz-q">${esc(it.text)}</p><div class="quiz-opts">${it.opts.map((o,i)=>{let c='';if(quiz.answered){if(o===it.p)c=' right';else if(o===quiz.pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${quiz.answered?'disabled':''} onclick="quizAnswer(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>${quiz.answered?`<div class="quiz-feedback ${quiz.pick===it.p?'ok':'bad'}"><b>${quiz.pick===it.p?'Correct!':quiz.pick?'Not quite.':"Time's up."}</b> It's <b>${esc(it.p)}</b>${bank?` · ${questionLink(bank)}`:''} <button class="btn ghost" type="button" onclick="quizNext()">Next ›</button></div>`:''}`;
+}
+document.addEventListener('keydown',e=>{if(!quiz||quiz.done||!document.getElementById('arena').classList.contains('active'))return;if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const n=Number(e.key);if(n>=1&&n<=4&&!quiz.answered){e.preventDefault();quizAnswer(n-1);}else if((e.key==='Enter'||e.key===' ')&&quiz.answered){e.preventDefault();quizNext();}});
+
+/* ---- Render everything game-related ---- */
+function renderArena(){renderReadiness();renderBoss();renderBossHistory();if(!quiz)renderQuiz();}
+function renderGame(){
+ if(!gameReady)return;const ev=xpEvents();
+ renderXpCard(ev);renderRecap(ev);renderReviseToday();renderArena();
+}
+document.getElementById('hiGroups').addEventListener('change',()=>{if(gameReady)renderGame();});
+document.getElementById('usGroups').addEventListener('change',()=>{if(gameReady)renderGame();});
+gameReady=true;
+if(game.boss.active&&Date.now()>=game.boss.active.end)bossEnd('time');
+if(revisionMigrate())localStorage.setItem(KEY,JSON.stringify({questions:data}));
+renderAll();
+setInterval(bossTick,1000);
+
 /* ===== GitHub Gist sync ===== */
 const SYNC_TOKEN_KEY=KEY+'_sync_token',SYNC_GIST_KEY=KEY+'_sync_gist',SYNC_UPDATED_KEY=KEY+'_updated_at',SYNC_LAST_KEY=KEY+'_sync_last',SYNC_SEEN_KEY=KEY+'_sync_seen';
 const SYNC_FILE='dsa-dojo-progress.json',SYNC_DESC='DSA Dojo progress (auto-sync)';
@@ -1078,7 +1615,7 @@ Storage.prototype.setItem=function(k,v){_origSetItem.call(this,k,v);if(this===lo
 const syncToken=()=>localStorage.getItem(SYNC_TOKEN_KEY)||'';
 function syncSetStatus(msg,kind){const el=document.getElementById('syncStatus');el.textContent=msg;el.className='sync-status'+(kind?' '+kind:'');document.getElementById('syncBtn').classList.toggle('on',!!syncToken());document.getElementById('syncBtn').textContent=syncToken()?'☁ Synced':'☁ Sync';}
 async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{'Authorization':'Bearer '+syncToken(),'Accept':'application/vnd.github+json','Content-Type':'application/json',...(opt.headers||{})}});if(!r.ok){let m=r.status+'';try{m+=' '+(await r.json()).message}catch(e){}throw Error(r.status===401?'Token not accepted (401). Make a new token with the gist box ticked.':'GitHub said: '+m);}return r.status===204?null:r.json();}
-function syncCollect(){return{app:'dsa-dojo',version:1,updatedAt:localStorage.getItem(SYNC_UPDATED_KEY)||new Date().toISOString(),questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,scheduleDate:localStorage.getItem(KEY+'_schedule_date'),scheduleVersion:localStorage.getItem(KEY+'_schedule_version'),hiLocalFolder:localStorage.getItem(HI_LOCAL_KEY),dailyTarget:dailyTarget()};}
+function syncCollect(){return{app:'dsa-dojo',version:1,updatedAt:localStorage.getItem(SYNC_UPDATED_KEY)||new Date().toISOString(),questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,game,scheduleDate:localStorage.getItem(KEY+'_schedule_date'),scheduleVersion:localStorage.getItem(KEY+'_schedule_version'),hiLocalFolder:localStorage.getItem(HI_LOCAL_KEY),dailyTarget:dailyTarget()};}
 function syncApply(x){
  syncApplying=true;
  try{
@@ -1086,6 +1623,7 @@ function syncApply(x){
   if(Array.isArray(x.patterns)){patterns=x.patterns;localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));}
   if(x.helloInterview){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();}
   if(x.usaco){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();}
+  if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);localStorage.setItem(GAME_KEY,JSON.stringify(game));}
   if(x.systemDesign){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};localStorage.setItem(SD_KEY,JSON.stringify(sdState));document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;updateSystemDesignProgress();}
   if(x.scheduleDate)localStorage.setItem(KEY+'_schedule_date',x.scheduleDate);
   if(x.scheduleVersion)localStorage.setItem(KEY+'_schedule_version',x.scheduleVersion);
