@@ -440,6 +440,28 @@ body.learn-open{overflow:hidden}
 .role-focus{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .role-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:end;margin:10px 0}.role-row .legend-line{grid-column:1}.role-row .bar{grid-column:1;margin-top:4px}.role-row .btn,.role-row .pill{grid-column:2;grid-row:1/3;align-self:center}
 .role-row small{color:var(--muted);font-weight:500}
+/* ===== Level animations ===== */
+.lp-card.lp-anim{padding:12px}
+.an-box .sub{margin-bottom:6px}
+.an-stage{background:radial-gradient(ellipse at 50% 0%,#1d2b47,#0b1322);border:1px solid #26385a;border-radius:12px;overflow:hidden}
+.an-svg{display:block;width:100%;height:auto}
+.an-edge{stroke:#3a4d73;stroke-width:1.4;stroke-dasharray:3 3;transition:opacity .3s}
+.an-edge.gone,.an-node.gone{opacity:0}
+.an-node{transition:opacity .35s}
+.an-node rect:first-child{fill:#17243b;stroke:#4b5f88;stroke-width:1;transition:fill .3s,stroke .3s}
+.an-node text{fill:#e9efff;font:600 8.5px Inter,system-ui,sans-serif;text-anchor:middle}
+.an-node.hi rect:first-child{stroke:#f4c96b;stroke-width:2;fill:#2b2a2e}
+.an-node.ok rect:first-child{stroke:#6de0ae;stroke-width:2;fill:#163329}
+.an-node.bad rect:first-child{stroke:#ff8296;stroke-width:2;fill:#3a1d27}
+.an-bar-bg{fill:#2a3854}.an-bar{fill:#65e7e8;transition:width .5s}
+.an-tok circle{fill:#65e7e8;stroke:#0b1322;stroke-width:1.5}
+.an-tok.g circle{fill:#6de0ae}.an-tok.r circle{fill:#ff8296}
+.an-tok text{fill:#f4c96b;font:700 7.5px Inter,system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#0b1322;stroke-width:2.5px}
+.an-prog{height:3px;background:#26324a;border-radius:2px;margin-top:8px;overflow:hidden}.an-prog i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.an-cap{min-height:42px;margin:8px 2px 4px;font-size:14px;line-height:1.5}.an-cap b{color:var(--gold);margin-right:6px}
+.an-ctrl{display:flex;justify-content:center;gap:8px}.an-ctrl .btn{min-width:44px;min-height:36px;font-size:14px}
+.lp-rewatch{margin:10px auto;max-width:560px;text-align:left}.lp-rewatch summary{cursor:pointer;color:var(--gold);font-weight:700;text-align:center;margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){.an-node,.an-edge,.an-bar,.an-prog i{transition:none}}
 </style>
 </head>
 <body>
@@ -461,7 +483,7 @@ body.learn-open{overflow:hidden}
   <button class="nav-btn" data-view="resume"><span class="ico">📄</span> My Resume</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 15 · My Resume, Docker, Kubernetes</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 16 · animations for every level</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -2529,12 +2551,259 @@ const RS_LESSONS=[
   ['>','Order a STAR answer',['Situation','Task','Action','Result'],'Keep each part short; spend most time on Action and Result.']]}
 ];
 
+/* ===== Level animations: a tiny step player drawn in SVG =====
+   Spec: {n:'id=Label@x,y;id2=Label@x,y*' (* = hidden at start), e:'a>b;b>c', s:[[caption,'ops'],...]}
+   Ops (separated by ;): go a b label · gog (green) · gor (red) · hi a · ok a · bad a · on a · off a · lab a=Text · bar a 60
+   Token labels use _ for spaces. Canvas is 320 × 180. */
+const ANIM_W=320,ANIM_H=180,ANIM_STEP_MS=2000,ANIM_MOVE_MS=1100;
+function animChain(items){
+ const n=items.length,gap=(ANIM_W-110)/Math.max(1,n-1);
+ const nodes=items.map((it,i)=>`c${i}=${it[0]}@${Math.round(n===1?160:55+gap*i)},${i%2?115:60}`).join(';');
+ const edges=items.slice(1).map((_,i)=>`c${i}>c${i+1}`).join(';');
+ const steps=items.map((it,i)=>[it[1],i?`go c${i-1} c${i};hi c${i}`:'hi c0']);
+ return{n:nodes,e:edges,s:steps};
+}
+function animParse(spec){
+ if(spec.chain)spec=animChain(spec.chain);
+ const nodes={},order=[];
+ String(spec.n||'').split(';').filter(Boolean).forEach(t=>{const m=t.trim().match(/^([\w-]+)=(.*)@(\d+),(\d+)(\*?)$/);if(!m)return;nodes[m[1]]={id:m[1],label:m[2],x:+m[3],y:+m[4],hidden:!!m[5]};order.push(m[1]);});
+ const edges=String(spec.e||'').split(';').filter(Boolean).map(t=>t.trim().split('>')).filter(p=>nodes[p[0]]&&nodes[p[1]]);
+ const steps=(spec.s||[]).map(([cap,ops])=>({cap,ops:String(ops||'').split(';').map(o=>o.trim()).filter(Boolean)}));
+ return{nodes,order,edges,steps};
+}
+function animStateAt(A,k){
+ const st={};A.order.forEach(id=>{const n=A.nodes[id];st[id]={vis:!n.hidden,label:n.label,bar:null,mark:''};});
+ const moves=[];
+ for(let i=0;i<=k&&i<A.steps.length;i++){
+  A.steps[i].ops.forEach(op=>{
+   const sp=op.indexOf('='),head=sp>=0?op.slice(0,sp):op,[cmd,a,b,c]=head.split(/\s+/);const s=st[a];
+   if(cmd==='lab'&&s)s.label=op.slice(sp+1);
+   else if(cmd==='on'&&s)s.vis=true;else if(cmd==='off'&&s)s.vis=false;
+   else if(cmd==='bar'&&s)s.bar=Math.max(0,Math.min(100,Number(b)||0));
+   else if(i===k&&s&&(cmd==='hi'||cmd==='ok'||cmd==='bad'))s.mark=cmd;
+   else if(i===k&&/^go[gr]?$/.test(cmd)&&st[a]&&st[b])moves.push({from:a,to:b,label:(c||'').replace(/_/g,' '),color:cmd==='gog'?'g':cmd==='gor'?'r':'c'});
+  });
+ }
+ return{st,moves};
+}
+const animBoxW=l=>Math.max(46,Math.min(150,String(l).length*5.1+16));
+function animSvg(A,k){
+ const {st}=animStateAt(A,k);
+ const lines=A.edges.map(([a,b])=>{const na=A.nodes[a],nb=A.nodes[b],v=st[a].vis&&st[b].vis;return `<line x1="${na.x}" y1="${na.y}" x2="${nb.x}" y2="${nb.y}" class="an-edge${v?'':' gone'}"/>`;}).join('');
+ const boxes=A.order.map(id=>{const n=A.nodes[id],s=st[id],w=animBoxW(s.label);
+  return `<g class="an-node ${s.mark}${s.vis?'':' gone'}" transform="translate(${n.x},${n.y})"><rect x="${-w/2}" y="-13" width="${w}" height="26" rx="7"/>${s.bar!==null?`<rect class="an-bar-bg" x="${-w/2+5}" y="8" width="${w-10}" height="3" rx="1.5"/><rect class="an-bar" x="${-w/2+5}" y="8" width="${(w-10)*s.bar/100}" height="3" rx="1.5"/>`:''}<text y="${s.bar!==null?1:3}">${esc(s.label)}</text></g>`;}).join('');
+ return `<svg viewBox="0 0 ${ANIM_W} ${ANIM_H}" class="an-svg" role="img" aria-label="Animation"><g class="an-lines">${lines}</g><g class="an-nodes">${boxes}</g><g class="an-tokens"></g></svg>`;
+}
+let animCtl=null;
+function animStop(){if(animCtl){clearTimeout(animCtl.timer);cancelAnimationFrame(animCtl.raf);animCtl=null;}}
+function animMount(box,spec){
+ animStop();
+ const A=animParse(spec),reduce=reduceMotion();
+ const ctl={A,k:0,playing:!reduce,timer:null,raf:0,box};animCtl=ctl;
+ const draw=()=>{
+  const total=A.steps.length;
+  box.querySelector('.an-stage').innerHTML=animSvg(A,ctl.k);
+  box.querySelector('.an-cap').innerHTML=`<b>${ctl.k+1}/${total}</b> ${mdLite(A.steps[ctl.k]?A.steps[ctl.k].cap:'')}`;
+  box.querySelector('[data-an="play"]').textContent=ctl.playing?'❚❚':(ctl.k>=total-1?'⟲':'▶');
+  box.querySelector('[data-an="play"]').setAttribute('aria-label',ctl.playing?'Pause':'Play');
+  box.querySelector('[data-an="prev"]').disabled=ctl.k<=0;box.querySelector('[data-an="next"]').disabled=ctl.k>=total-1;
+  box.querySelector('.an-prog i').style.width=Math.round((ctl.k+1)/total*100)+'%';
+  const {moves}=animStateAt(A,ctl.k),layer=box.querySelector('.an-tokens');
+  const toks=moves.map(m=>{const a=A.nodes[m.from],b=A.nodes[m.to];const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','an-tok '+m.color);g.innerHTML=`<circle r="5.5"/>${m.label?`<text y="-9">${esc(m.label)}</text>`:''}`;layer.appendChild(g);return{g,a,b};});
+  const place=t=>toks.forEach(o=>o.g.setAttribute('transform',`translate(${o.a.x+(o.b.x-o.a.x)*t},${o.a.y+(o.b.y-o.a.y)*t})`));
+  cancelAnimationFrame(ctl.raf);
+  if(reduce||!toks.length){place(1);}
+  else{const t0=performance.now();const tick=now=>{if(animCtl!==ctl)return;const p=Math.min(1,(now-t0)/ANIM_MOVE_MS),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;place(e);if(p<1)ctl.raf=requestAnimationFrame(tick);};place(0);ctl.raf=requestAnimationFrame(tick);}
+  clearTimeout(ctl.timer);
+  if(ctl.playing){ctl.timer=setTimeout(()=>{if(animCtl!==ctl)return;if(ctl.k<total-1){ctl.k++;draw();}else{ctl.playing=false;draw();}},ANIM_STEP_MS);}
+ };
+ box.querySelector('[data-an="play"]').onclick=()=>{if(ctl.playing){ctl.playing=false;}else{if(ctl.k>=A.steps.length-1)ctl.k=0;ctl.playing=true;}draw();};
+ box.querySelector('[data-an="prev"]').onclick=()=>{ctl.playing=false;ctl.k=Math.max(0,ctl.k-1);draw();};
+ box.querySelector('[data-an="next"]').onclick=()=>{ctl.playing=false;ctl.k=Math.min(A.steps.length-1,ctl.k+1);draw();};
+ box.querySelector('[data-an="restart"]').onclick=()=>{ctl.k=0;ctl.playing=true;draw();};
+ draw();
+ return ctl;
+}
+const ANIM_PLAYER_HTML='<div class="an-box"><div class="sub">WATCH IT · ABOUT 15 SECONDS</div><div class="an-stage"></div><div class="an-prog"><i></i></div><p class="an-cap"></p><div class="an-ctrl"><button class="btn ghost" type="button" data-an="restart" aria-label="Replay from start">⏮</button><button class="btn ghost" type="button" data-an="prev" aria-label="Previous step">◀</button><button class="btn primary" type="button" data-an="play" aria-label="Play">▶</button><button class="btn ghost" type="button" data-an="next" aria-label="Next step">▶|</button></div></div>';
+// Cards for a level: the first text card, then the animation, then the rest, then the code card.
+function learnCards(lesson){
+ const out=lesson.c.map((_,i)=>({t:'text',i}));
+ if(lesson.a)out.splice(Math.min(1,out.length),0,{t:'anim'});
+ if(lesson.code)out.push({t:'code'});
+ return out;
+}
+
+/* ===== Animations for each level (written for this dojo) ===== */
+const ANIMS={
+/* --- SD Quest --- */
+'sd:framework':{chain:[['Reqs','**Requirements:** ask what it must do, for how many users, how fast'],['Entities','**Entities:** name the nouns, like User, Post, Follow'],['API','**API:** sketch the endpoints that use them'],['Design','**High-level design:** boxes and arrows for the main flow'],['Deep dive','**Deep dives:** scale it and handle failures']]},
+'sd:network':{n:'app=📱 App@50,110;dns=DNS@160,35;srv=Server@270,110',e:'app>dns;app>srv',s:[
+ ['The app wants **api.myapp.com**','hi app'],['It asks **DNS** for the IP address','go app dns name?'],['DNS answers with the IP','gog dns app 1.2.3.4'],['The app sends an **HTTP GET** to that IP','go app srv GET'],['The server replies **200 OK**','gog srv app 200'],['Too many requests? It replies **429** (slow down)','gor srv app 429;bad srv']]},
+'sd:api':{n:'c=Client@50,90;api=API@160,90;db=Database@270,90',e:'c>api;api>db',s:[
+ ['**POST /posts** creates a post','go c api POST'],['The API saves it','go api db insert'],['It answers **201 Created**','gog api c 201'],['**GET /feed?cursor=981** asks for items after 981','go c api GET'],['A timeout, so the client **retries the POST with the same idempotency key**','go c api retry_key_42;hi api;lab api=API: seen key 42'],['The API returns the saved result: **no duplicate post**','gog api c same_201;ok api']]},
+'sd:numbers':{chain:[['100M / day','Start from the traffic: **100 million requests a day**'],['÷ 100,000 s','A day is about **86,400 ≈ 10⁵ seconds**'],['≈ 1,000 / s','So about **1,000 requests a second**'],['1 server','One app server handles **thousands** of simple requests a second'],['2-3 servers','Add a few for safety and failures. **Estimate, then move on.**']]},
+'sd:scale':{n:'u=Users@45,90;big=Big server@175,90;lb=Load balancer@150,90*;s1=Server 1@265,30*;s2=Server 2@265,90*;s3=Server 3@265,150*;r=Sessions (Redis)@150,155*',e:'u>big;u>lb;lb>s1;lb>s2;lb>s3;s1>r;s2>r;s3>r',s:[
+ ['All traffic hits **one server**','go u big;bar big 60'],['It runs hot. A bigger machine has a **ceiling**','go u big;bar big 98;bad big'],['**Scale out:** a load balancer and more servers','off big;on lb;on s1;on s2;on s3'],['Requests spread across servers','go u lb;go lb s1;go lb s2;go lb s3'],['Sessions live in a shared store, so servers are **stateless**','on r;hi r'],['Server 2 dies; the others keep serving','bad s2;lab s2=Server 2 ✕;go lb s1;go lb s3']]},
+'sd:lb':{n:'u=Users@45,90;lb=Load balancer@150,90;s1=Server 1@265,30;s2=Server 2@265,90;s3=Server 3@265,150',e:'u>lb;lb>s1;lb>s2;lb>s3',s:[
+ ['**Round robin:** take turns','go u lb;go lb s1'],['Next request, next server','go lb s2'],['And the next','go lb s3'],['**Least connections:** server 2 is the least busy','bar s1 85;bar s2 20;bar s3 60;hi s2'],['So it gets the request','go lb s2'],['**Health check** fails on server 3; it is taken out','bad s3;lab s3=Server 3 ✕;go lb s1;go lb s2']]},
+'sd:cache':{n:'app=App@50,90;cache=Cache (Redis)@165,35;db=Database@270,90',e:'app>cache;app>db',s:[
+ ['Read user 42: check the **cache** first','go app cache get_42'],['**Miss:** not in the cache','bad cache'],['Read the **database** (slow)','go app db;gog db app row'],['Store it in the cache with a **TTL**','go app cache set_42;lab cache=Cache: user 42'],['Next read: **cache hit**, fast','go app cache get_42;gog cache app;ok cache'],['On update: write the DB, **delete the cache key**','go app db update;lab cache=Cache (key deleted)']]},
+'sd:db':{n:'app=App@45,90;sql=SQL (ACID)@225,25;kv=Key-value@225,70;wc=Wide-column@225,115;gr=Graph DB@225,160',e:'app>sql;app>kv;app>wc;app>gr',s:[
+ ['Order + payment must be **all or nothing** → SQL','go app sql order;hi sql'],['Look up a short URL by its code → **key-value**','go app kv get;hi kv'],['Billions of chat messages, written nonstop → **wide-column**','go app wc msg;go app wc msg;hi wc'],['Friends of friends who like hiking → **graph**','go app gr;hi gr'],['Default: start with **SQL** unless there is a clear reason','ok sql']]},
+'sd:index':{n:'app=App@45,90;ld=Leader DB@160,90;f1=Replica 1@270,40;f2=Replica 2@270,140',e:'app>ld;ld>f1;ld>f2;app>f1;app>f2',s:[
+ ['All **writes** go to the leader','go app ld write'],['The leader copies them to **replicas**','go ld f1;go ld f2'],['**Reads** spread across replicas','go app f1 read;go app f2 read'],['A user updates their bio…','go app ld new_bio'],['…and reads a replica before it caught up: **replication lag**','go app f1 read;gor f1 app old_bio;bad f1'],['Fix: read your **own** recent writes from the leader','go app ld read;gog ld app new_bio;ok ld']]},
+'sd:shard':{n:'r=Router@60,90;a=Shard 1@230,30;b=Shard 2@230,90;c=Shard 3@230,150;d=Shard 4@140,160*',e:'r>a;r>b;r>c;c>d',s:[
+ ['Split data by **shard key** (user id)','go r a user_7'],['Another user, another shard','go r c user_42'],['A celebrity\'s data all lands on one shard: **hot shard**','go r b star;go r b star;bar b 95;bad b'],['Add a shard with **consistent hashing**','on d;hi d'],['Only about **1/4 of the keys move**; the rest stay put','go c d some_keys;ok a;ok b']]},
+'sd:queue':{n:'p=Producer@45,90;q=Queue@160,90;w1=Worker 1@255,40;w2=Worker 2@255,140;dl=Dead-letter@160,160*',e:'p>q;q>w1;q>w2;q>dl',s:[
+ ['A traffic **spike** arrives','go p q job;go p q job;bar q 80'],['Work waits in the **queue**; the producer moves on','hi q;ok p'],['Workers drain it at their own pace','go q w1;go q w2;bar q 45'],['The same message arrives twice; the worker is **idempotent**','go q w1 job_7;ok w1;lab w1=Worker 1: seen 7'],['A message keeps failing → **dead-letter queue**','on dl;go q dl bad;bad dl;bar q 10']]},
+'sd:cap':{n:'ca=Client A@60,30;a=Node A@60,110;cut=✂ partition@160,110*;b=Node B@260,110;cb=Client B@260,30',e:'ca>a;a>b;cb>b',s:[
+ ['Write **x = 1** to node A','go ca a x=1;lab a=Node A: x=1'],['A copies it to B','go a b;lab b=Node B: x=1'],['Write **x = 2**, then the network **splits**','go ca a x=2;lab a=Node A: x=2;on cut;bad cut'],['**Consistent (CP):** B refuses rather than answer stale','go cb b read?;gor b cb error;bad b'],['**Available (AP):** B answers, but with the **old** value','go cb b read?;gor b cb x=1;hi b'],['Choose per feature: **strong for payments, eventual for likes**','off cut;go a b x=2;lab b=Node B: x=2;ok b']]},
+'sd:realtime':{n:'a=User A@45,50;s1=Server 1@125,50;ps=Pub/sub@160,140;s7=Server 7@200,50;b=User B@280,50',e:'a>s1;s1>ps;ps>s7;s7>b',s:[
+ ['**Polling:** "anything new?" … "no" … wasteful','go b s7 new?;gor s7 b no'],['**WebSocket:** each user keeps one open connection','hi a;hi b;lab a=User A 🔌;lab b=User B 🔌'],['A sends a message to its server','go a s1 hi!'],['Server 1 publishes it to **pub/sub**','go s1 ps'],['Server 7 holds B\'s connection and gets it','go ps s7'],['B receives it instantly','gog s7 b hi!;ok b']]},
+'sd:blob':{n:'c=Client@45,90;api=API@150,30;s3=Blob store@270,90;db=Metadata DB@150,155;cdn=CDN@150,90*',e:'c>api;api>db;c>s3;s3>cdn;cdn>c',s:[
+ ['The client asks the API to upload a video','go c api upload?'],['The API returns a **presigned URL**','gog api c URL'],['The client uploads **chunks** straight to blob storage','go c s3 chunk_1;go c s3 chunk_2'],['A chunk fails on the train; only that chunk is **retried**','gor c s3 chunk_3;go c s3 chunk_3'],['The API saves **metadata** (owner, size, location)','go api db metadata'],['Viewers download through a **CDN**','on cdn;go s3 cdn;gog cdn c video']]},
+'sd:reads':{n:'u=Readers@45,90;cache=Cache@160,40;db=Database@270,90;rep=Read replica@160,150',e:'u>cache;u>rep;cache>db;rep>db',s:[
+ ['Reads are 100× writes','go u cache;go u cache;go u cache'],['Most hit the **cache**','ok cache;gog cache u'],['The rest go to **read replicas**','go u rep;gog rep u'],['A hot key **expires**: thousands of requests rush the DB','lab cache=Cache (expired);go u db;go u db;go u db;bad db'],['That is a **cache stampede**. Let one request refill it','go cache db refill;lab cache=Cache (refilled);ok cache']]},
+'sd:contention':{n:'u1=User 1@50,40;u2=User 2@50,140;seat=Seat 12A v1@220,90',e:'u1>seat;u2>seat',s:[
+ ['Two people click **buy** on the last seat','go u1 seat buy;go u2 seat buy'],['**Optimistic locking:** update only if still version 1','hi seat'],['User 1 wins; the seat becomes **version 2**','lab seat=Seat 12A v2 (User 1);ok u1'],['User 2\'s update fails: **version changed**','gor seat u2 sold;bad u2'],['Checkout **holds** expire, so abandoned seats come back','lab seat=Seat 12B: held 10 min;hi seat'],['Hold expired → free again','lab seat=Seat 12B: free;ok seat']]},
+'sd:search':{n:'d1=Doc 1: red car@60,30;d2=Doc 2: red bus@60,90;ix=Index: red→1,2@200,60;q=Search "red"@200,150*;t=Trie: "ip"→iphone@60,155*',e:'d1>ix;d2>ix;q>ix',s:[
+ ['Documents are added','hi d1;hi d2'],['An **inverted index** maps each word to documents','go d1 ix red;go d2 ix red;hi ix'],['A search for "red" reads the index, no scanning','on q;go q ix;gog ix q 1,2'],['**Typeahead** uses a trie with top suggestions per prefix','on t;hi t'],['Typing "ip" returns its precomputed top-k instantly','go q t ip;gog t q iphone']]},
+'sd:boss-bitly':{n:'c=Client@45,90;api=API@150,90;ctr=Counter@150,25;kv=Key-value store@265,40;ca=Cache@265,140',e:'c>api;api>ctr;api>kv;api>ca;ca>kv',s:[
+ ['Create: POST a long URL','go c api long_URL'],['A **counter** gives the next id','go api ctr;lab ctr=id 125 → "21"'],['Save **code → long URL**','go api kv 21→URL'],['Return the short link','gog api c sho.rt/21'],['Redirect: GET /21 checks the **cache** first','go c api GET_/21;go api ca;ok ca'],['Reply **302** to the long URL (counts every click)','gog api c 302']]},
+'sd:boss-ratelimit':{n:'c=Client@45,90;gw=API gateway@150,90;tb=Token bucket@150,25;svc=Service@265,90',e:'c>gw;gw>tb;gw>svc',s:[
+ ['The bucket holds **4 tokens**','bar tb 100;hi tb'],['Each request spends one','go c gw;go gw svc;bar tb 75'],['A burst spends more','go c gw;go c gw;go gw svc;bar tb 25'],['Bucket empty → **429 Too Many Requests**','bar tb 0;gor gw c 429;bad tb'],['Tokens **refill** at a steady rate','bar tb 50;ok tb'],['Requests are allowed again','go c gw;go gw svc;bar tb 25']]},
+'sd:boss-kv':{n:'c=Client@45,90;co=Coordinator@140,90;n1=Node 1@260,30;n2=Node 2@260,90;n3=Node 3@260,150',e:'c>co;co>n1;co>n2;co>n3',s:[
+ ['put(k, v) with **N = 3** replicas','go c co put'],['Send to all three replicas','go co n1;go co n2;go co n3'],['**W = 2** acks are enough, so the write succeeds','ok n1;ok n2;gog co c ok'],['get(k) with **R = 2**','go c co get;go co n2;go co n3'],['R + W > N, so at least one has the latest value','ok n2;gog co c v'],['Node 3 dies; the key is still safe on two nodes','bad n3;lab n3=Node 3 ✕']]},
+'sd:boss-crawler':{n:'fr=URL frontier@60,40;f=Fetcher@160,40;web=Website@270,40;bs=Blob store@270,140;p=Parser@160,140;seen=Seen set@60,140',e:'fr>f;f>web;f>bs;f>p;p>seen;seen>fr',s:[
+ ['Take a URL from the **frontier**','go fr f url'],['Fetch the page (politely: per-domain limits)','go f web GET;gog web f HTML'],['Store the HTML','go f bs'],['Parse out links','go f p;go p seen links'],['Already seen? **Skip** it','gor seen p dup;bad seen'],['New links go back to the frontier','gog seen fr new;ok fr']]},
+'sd:boss-feed':{n:'au=Author@45,90;fo=Fan-out worker@150,90;f1=Feed: Ana@270,30;f2=Feed: Ben@270,90;f3=Feed: Cy@270,150;cel=Celebrity@150,160*',e:'au>fo;fo>f1;fo>f2;fo>f3;cel>f2',s:[
+ ['The author posts','go au fo post'],['**Fan-out on write:** add the post id to each follower\'s feed','go fo f1;go fo f2;go fo f3'],['Followers read a precomputed feed: instant','ok f1;ok f2;ok f3'],['A celebrity with 50M followers posts','on cel;hi cel'],['Too many writes, so **pull** their posts at read time instead','go f2 cel read;gog cel f2 posts'],['That mix is the **hybrid** approach','ok f2']]},
+'sd:boss-chat':{n:'a=User A@45,40;s1=Chat server 1@150,40;db=Messages DB@150,150;s2=Chat server 2@260,40;b=User B@260,140;pn=Push service@45,150*',e:'a>s1;s1>db;s1>s2;s2>b;s1>pn',s:[
+ ['A sends over its **WebSocket**','go a s1 hi'],['Save the message first','go s1 db'],['Route to B\'s chat server','go s1 s2'],['B gets it and sends **delivered**','go s2 b hi;gog b s2 ✓✓;ok b'],['B is offline next time','lab b=User B (offline);bad b'],['Keep it and send a **push notification**','on pn;go s1 pn;hi pn']]},
+'sd:boss-dropbox':{n:'lap=Laptop@75,40;api=API@175,40;s3=Blob store@265,40;meta=Metadata DB@150,140;ph=Phone@265,140',e:'lap>api;api>meta;lap>s3;meta>ph;s3>ph',s:[
+ ['A 1 GB file is split into **chunks** by hash','hi lap'],['You edit one line: only **chunk 2** changed','lab lap=Laptop: chunk 2'],['Upload just that chunk','go lap s3 chunk_2'],['Record the new version in metadata','go lap api;go api meta v2'],['The phone is **notified**','go meta ph changed'],['It pulls only chunk 2','go s3 ph chunk_2;ok ph']]},
+'sd:boss-insta':{n:'ph=Phone@45,40;api=API@150,40;s3=Blob store@265,40;q=Queue@150,140;w=Resize worker@265,140;cdn=CDN@45,140',e:'ph>api;ph>s3;api>q;q>w;w>s3;s3>cdn',s:[
+ ['Get a presigned URL from the API','go ph api;gog api ph URL'],['Upload the photo straight to blob storage','go ph s3 photo'],['Post saved; a **resize job** goes on a queue','go api q job'],['A worker makes thumbnails in the background','go q w;go w s3 sizes'],['Viewers load images from the **CDN**','go s3 cdn;gog cdn ph image;ok cdn']]},
+'sd:boss-youtube':{n:'cr=Creator@45,40;raw=Raw video@150,40;q=Queue@265,40;tx=Transcoders@245,140;cdn=CDN@150,140;v=Viewer@45,140',e:'cr>raw;raw>q;q>tx;tx>cdn;cdn>v',s:[
+ ['Upload the raw video (in chunks)','go cr raw video'],['A **transcoding job** is queued','go raw q job'],['Workers make 1080p, 720p and 480p segments','go q tx;lab tx=1080/720/480p'],['Segments go out through the **CDN**','go tx cdn segments'],['The viewer streams 1080p','gog cdn v 1080p'],['Bandwidth drops → next segment at **480p**: adaptive bitrate','gor cdn v 480p;hi v;lab v=Viewer: 480p']]},
+'sd:boss-typeahead':{n:'u=User types@45,90;c=Prefix cache@160,40;t=Trie (top-k)@160,140;log=Search logs@270,140;job=Batch job@270,40',e:'u>c;u>t;log>job;job>t',s:[
+ ['Typing "ip": the client waits ~100 ms (**debounce**)','hi u'],['Popular prefix? Answer from the **cache**','go u c ip;gog c u top_5;ok c'],['Otherwise walk the **trie**; each node stores its top-k','go u t iph;gog t u iphone_15'],['Search **logs** pile up all day','hi log'],['A **batch job** rebuilds the rankings','go log job;go job t new_top-k;ok t']]},
+'sd:boss-parking':{n:'u1=User 1@45,40;u2=User 2@45,140;api=API@150,90;spot=Spot 12 · 9-10am@265,40;pay=Payments@265,140',e:'u1>api;u2>api;api>spot;api>pay',s:[
+ ['Both try spot 12 for 9-10 am','go u1 api;go u2 api'],['An **atomic** insert lets only one win','go api spot hold;lab spot=Spot 12: held'],['User 2 gets "taken"','gor api u2 taken;bad u2'],['User 1 pays with an **idempotency key**','go api pay key_7;ok pay'],['Payment ok → **confirm** the reservation','lab spot=Spot 12: confirmed;ok spot'],['If User 1 had left, the **hold would expire**','hi spot']]},
+'sd:boss-notify':{n:'ev=Event@45,90;ns=Notification svc@150,90;pr=Preferences@150,25;qp=Push queue@265,30;qe=Email queue@265,90;qs=SMS queue@265,150;dl=Dead-letter@150,155*',e:'ev>ns;ns>pr;ns>qp;ns>qe;ns>qs;qe>dl',s:[
+ ['"Order shipped" event arrives','go ev ns'],['Check the user\'s **preferences**','go ns pr;gog pr ns push+email'],['One job per channel, on **separate queues**','go ns qp;go ns qe'],['Email provider down → **retry with backoff**','gor qe qe retry;hi qe'],['Still failing → **dead-letter queue**','on dl;go qe dl;bad dl'],['Push still went out: channels don\'t block each other','ok qp']]},
+'sd:k-containers':{n:'host=Host OS + kernel@160,160;vm=VM: guest OS + app@75,60;c1=App + JDK@205,60;c2=App + JDK@275,60;lap=Laptop@75,120*;srv=Server@245,120*',e:'vm>host;c1>host;c2>host',s:[
+ ['A **VM** carries its own whole OS (GBs, slow boot)','hi vm;bar vm 30'],['…still booting','bar vm 70'],['**Containers** share the host kernel: small and fast','hi c1;hi c2;ok c1;ok c2'],['One image runs the same on your laptop…','on lap;on srv;hi lap'],['…and on the server: no more "works on my machine"','go lap srv image;ok srv']]},
+'sd:k-images':{n:'l1=Layer: base OS@80,155*;l2=Layer: JDK@80,115*;l3=Layer: your JAR@80,75*;reg=Registry@250,60;srv=Server@250,150',e:'l3>reg;reg>srv',s:[
+ ['Build layer 1: base OS','on l1'],['Layer 2: the JDK','on l2'],['Layer 3: your JAR','on l3'],['Change one line: only the top layer rebuilds','lab l3=Layer: your JAR v2;ok l1;ok l2;lab l1=base OS (cached);lab l2=JDK (cached)'],['**docker push** to a registry','go l3 reg myapp:1.4.2'],['The server **pulls** it and runs it','go reg srv pull;ok srv']]},
+'sd:k-dockerfile':{chain:[['FROM maven','**Stage 1:** start from a Maven + JDK image'],['COPY pom','Copy **pom.xml** first, download dependencies (cached layer)'],['COPY src','Copy the source code'],['RUN package','Build the JAR'],['FROM jre','**Stage 2:** a small JRE-only image'],['COPY jar','Copy just the JAR in; ENTRYPOINT starts it']]},
+'sd:k-compose':{n:'up=docker compose up@60,40;app=app (Spring)@200,40;db=db (Postgres)@200,130;vol=Volume pgdata@60,130',e:'up>app;up>db;app>db;db>vol',s:[
+ ['One command starts every service','go up app;go up db'],['The app reaches the DB **by name**: db:5432','go app db jdbc;ok db'],['Postgres writes its files to a **volume**','go db vol data'],['Remove the DB container…','off db;bad vol'],['Start it again: data is still there','on db;go vol db data;ok db']]},
+'sd:k-pods':{n:'you=kubectl apply@55,30;cp=Control plane@200,30;n1=Node 1@90,110;n2=Node 2@240,110;p1=Pod A@90,160*;p2=Pod A (new)@240,160*',e:'you>cp;cp>n1;cp>n2;n1>p1;n2>p2',s:[
+ ['You send YAML: "run 1 pod of my app"','go you cp YAML'],['The **control plane** schedules it on Node 1','go cp n1;on p1;ok p1'],['The pod crashes','bad p1;lab p1=Pod A ✕'],['Pods aren\'t repaired, they are **replaced**','off p1;go cp n2;on p2;ok p2'],['Reality matches what you declared again','ok cp']]},
+'sd:k-deploy':{n:'d=Deployment: 3 replicas@160,30;p1=Pod 1@60,105;p2=Pod 2@160,105;p3=Pod 3@260,105;p4=Pod 4 (new)@160,160*',e:'d>p1;d>p2;d>p3;d>p4',s:[
+ ['A **Deployment** wants 3 replicas','hi d'],['Three pods run','ok p1;ok p2;ok p3'],['A node dies, taking Pod 2 with it','bad p2;lab p2=Pod 2 ✕'],['The ReplicaSet notices: 2 of 3','off p2;hi d'],['**Self-healing:** a new pod starts elsewhere','on p4;go d p4;ok p4']]},
+'sd:k-service':{n:'u=User@45,90;ing=Ingress@140,90;so=orders service@245,40;su=users service@245,140;pa=orders pod a@140,160*;pb=orders pod b@255,160*',e:'u>ing;ing>so;ing>su;so>pa;so>pb',s:[
+ ['/orders comes in through the **Ingress**','go u ing /orders'],['It routes by path to the **orders service**','go ing so'],['The service load balances across pods','on pa;on pb;go so pa'],['Next request, other pod','go so pb'],['Pod a restarts with a **new IP**; the service name stays the same','lab pa=orders pod a (new IP);go so pa;ok so'],['/users goes to the users service','go u ing /users;go ing su']]},
+'sd:k-scale':{n:'hpa=Autoscaler (HPA)@160,25;p1=Pod v1@60,100;p2=Pod v1@160,100;p3=Pod v1@260,100;p4=Pod v1@110,155*;p5=Pod v1@210,155*',e:'hpa>p1;hpa>p2;hpa>p3',s:[
+ ['Evening traffic: CPU climbs','bar p1 90;bar p2 90;bar p3 90;hi hpa'],['The **HPA** adds pods','on p4;on p5;bar p1 55;bar p2 55;bar p3 55'],['**Rolling update** to v2, one pod at a time','lab p1=Pod v2 (starting)'],['Readiness probe passes → it takes traffic','lab p1=Pod v2 ✓;ok p1'],['Next one…','lab p2=Pod v2 ✓;ok p2'],['A bug? **kubectl rollout undo** goes back to v1','lab p1=Pod v1;lab p2=Pod v1;hi hpa']]},
+'sd:k-config':{n:'img=Same image@60,90;cm=ConfigMap (prod)@200,30;sec=Secret: DB password@200,150;pod=Pod (prod)@270,90',e:'img>pod;cm>pod;sec>pod',s:[
+ ['One image for dev, staging and prod','hi img'],['Settings come from a **ConfigMap**','go cm pod DB_URL'],['The password comes from a **Secret**','go sec pod password'],['They arrive as **environment variables**','go img pod;ok pod'],['Secrets are only base64 by default: **lock down who can read them**','bad sec']]},
+/* --- Design Patterns --- */
+'dp:oop':{n:'loop=for (Shape s : shapes)@160,25;c=Circle@70,110;sq=Square@250,110;bal=BankAccount@160,160*',e:'loop>c;loop>sq',s:[
+ ['One loop calls **s.area()** on every shape','hi loop'],['A Circle answers its own way','go loop c area();lab c=Circle: πr² = 12.6;ok c'],['A Square answers its own way: **polymorphism**','go loop sq area();lab sq=Square: s² = 9;ok sq'],['**Encapsulation:** balance is private, changed only through deposit()','on bal;hi bal;lab bal=BankAccount (balance private)'],['deposit(-50) is refused by the method\'s own check','go loop bal deposit(-50);bad bal']]},
+'dp:compose':{n:'car=Car@80,90;eng=PetrolEngine@240,90',e:'car>eng',s:[
+ ['A Car **has an** Engine (composition)','hi car'],['drive() calls engine.start()','go car eng start();ok eng'],['Swap the part: pass in an **ElectricEngine**','lab eng=ElectricEngine;hi eng'],['Same Car code, new behaviour. No subclass needed','go car eng start();ok eng']]},
+'dp:solid1':{n:'co=Checkout@60,90;di=Discount (interface)@175,90;f=Festive -20%@262,30;s=Student -₹50@262,90;m=Mega sale (new)@262,150*',e:'co>di;di>f;di>s;di>m',s:[
+ ['Checkout only knows the **Discount interface**','hi di'],['Festive discount applies','go co di;go di f;ok f'],['Student discount applies','go co di;go di s;ok s'],['A new **Mega sale** discount: add a class…','on m;hi m'],['…and Checkout is **unchanged** (Open/Closed)','go di m;ok co;ok m']]},
+'dp:solid2':{n:'sp=Spring container@65,30;os=OrderService@210,30;pg=PaymentGateway (interface)@160,100;st=StripeGateway@65,160;fk=FakeGateway (test)@245,160*',e:'sp>os;os>pg;st>pg;fk>pg',s:[
+ ['OrderService depends on an **interface**, not a class','hi pg'],['In production Spring injects **StripeGateway**','go sp os inject;go st pg;ok st'],['In tests you inject a **fake**','on fk;go fk pg;ok fk'],['No code changes in OrderService: **Dependency Inversion**','ok os']]},
+'dp:singleton':{n:'a=Service A@60,30;b=Service B@60,90;c=Service C@60,150;cfg=Config (1 instance)@230,90',e:'a>cfg;b>cfg;c>cfg',s:[
+ ['A asks for the config','go a cfg INSTANCE;ok cfg'],['B gets the **same** object','go b cfg INSTANCE;ok cfg'],['C too','go c cfg INSTANCE;ok cfg'],['Still exactly **one instance**','hi cfg;lab cfg=Config (still 1)']]},
+'dp:factory':{n:'cl=Caller@50,90;f=NotificationFactory@165,90;sms=SmsNotification@255,40*;em=EmailNotification@255,140*',e:'cl>f;f>sms;f>em',s:[
+ ['The caller asks for "sms"','go cl f create("sms")'],['The factory decides which class to build','hi f;on sms;go f sms;ok sms'],['Now "email"','go cl f create("email")'],['Another class, **same interface** for the caller','on em;go f em;ok em']]},
+'dp:absfactory':{n:'app=App@50,90;fac=DarkFactory@160,90;btn=DarkButton@270,40;chk=DarkCheckbox@270,140',e:'app>fac;fac>btn;fac>chk',s:[
+ ['The app gets one factory','go app fac'],['It makes a button and a checkbox that **match**','go fac btn;go fac chk;ok btn;ok chk'],['Switch to LightFactory…','lab fac=LightFactory;hi fac'],['…the **whole family** changes together','lab btn=LightButton;lab chk=LightCheckbox;go fac btn;go fac chk;ok btn;ok chk']]},
+'dp:builder':{n:'b=Request.Builder@80,90;r=HttpRequest@250,90*',e:'b>r',s:[
+ ['Start a builder','hi b;bar b 0'],['.uri(...)','lab b=builder · uri;bar b 33'],['.header(...)','lab b=builder · uri · header;bar b 66'],['.timeout(5s)','lab b=… · header · timeout;bar b 100'],['.build() → one finished, **immutable** object','on r;go b r build();ok r']]},
+'dp:prototype':{n:'og=Level (2 s to load)@70,90;c1=Copy 1@240,40*;c2=Copy 2@240,140*;ls=shared list@160,160*',e:'og>c1;og>c2',s:[
+ ['Load the original level once (slow)','hi og;bar og 100'],['**Copy** it instead of loading again','on c1;go og c1 copy;ok c1'],['And again: fast','on c2;go og c2 copy;ok c2'],['Careful: a **shallow** copy shares inner lists','on ls;bad ls'],['Deep-copy the list so copies are independent','lab ls=each has its own list;ok ls']]},
+'dp:adapter':{n:'app=App: pay(rupees)@75,40;ad=RazorpayAdapter@160,100;sdk=SDK: makePayment(paise)@215,160',e:'app>ad;ad>sdk',s:[
+ ['Your code calls the interface it expects','go app ad pay(500)'],['The adapter **translates** the call','hi ad'],['…into the SDK\'s shape','go ad sdk 50000_paise,INR'],['The SDK works; your code never changed','ok sdk;ok app']]},
+'dp:decorator':{n:'c=write("hi")@50,90;z=Compressed@140,90;e=Encrypted@220,90;f=File@290,90',e:'c>z;z>e;e>f',s:[
+ ['Call write() on the outer wrapper','go c z hi'],['**Compressed** adds compression, same interface','hi z;go z e zip(hi)'],['**Encrypted** adds encryption','hi e;go e f enc(zip)'],['The real File writes the result','ok f'],['Stack wrappers in any order you need','ok z;ok e']]},
+'dp:facade':{n:'ctl=Controller@50,90;fa=OrderFacade@150,90;inv=Inventory@270,25;pay=Payment@270,70;shp=Shipping@270,115;em=Email@270,160',e:'ctl>fa;fa>inv;fa>pay;fa>shp;fa>em',s:[
+ ['The controller makes **one** call','go ctl fa placeOrder()'],['The facade reserves stock','go fa inv;ok inv'],['Charges','go fa pay;ok pay'],['Schedules shipping','go fa shp;ok shp'],['Sends the email. Simple front, complex back','go fa em;ok em']]},
+'dp:proxy':{n:'cl=Client@50,90;px=Caching proxy@165,90;real=Real VideoService@255,90',e:'cl>px;px>real',s:[
+ ['First call for video 7','go cl px get(7)'],['Not cached: the proxy calls the real service','bad px;go px real;gog real px video'],['Store and return it','lab px=Proxy (has 7);gog px cl video'],['Second call: the **proxy** answers itself','go cl px get(7);gog px cl video;ok px'],['Same interface; the proxy **controls access**','hi real']]},
+'dp:composite':{n:'root=Folder: size()?@160,25;f1=File 10 KB@60,100;sub=Folder@200,100;f2=File 5 KB@150,160;f3=File 3 KB@260,160',e:'root>f1;root>sub;sub>f2;sub>f3',s:[
+ ['Ask the top folder for size()','hi root'],['Files answer directly','go root f1;ok f1'],['A sub-folder asks **its** children, the same way','go root sub;go sub f2;go sub f3'],['Sub-folder: 8 KB','lab sub=Folder: 8 KB;ok sub'],['Total bubbles up: 18 KB','gog sub root 8;lab root=Folder: 18 KB;ok root']]},
+'dp:strategy':{n:'ride=Ride@60,90;slot=PricingStrategy@170,90;n=NormalPricing@262,40;s=SurgePricing@262,140',e:'ride>slot;slot>n;slot>s',s:[
+ ['The ride holds a **pricing strategy**','hi slot'],['Normal hours: plug in NormalPricing','go slot n;lab ride=Ride: ₹100;ok n'],['Peak hours: **swap** in SurgePricing','go slot s;hi s'],['Same Ride code, new price','lab ride=Ride: ₹180;ok s']]},
+'dp:observer':{n:'o=Order@60,90;em=Email listener@240,25;an=Analytics@240,90;inv=Inventory@240,155',e:'o>em;o>an;o>inv',s:[
+ ['Listeners **subscribe** to the order','hi em;hi an;hi inv'],['The order is paid','lab o=Order: PAID;hi o'],['Everyone is **notified**','go o em paid;go o an paid;go o inv paid'],['Each reacts in its own way','ok em;ok an;ok inv'],['The order never knew who was listening','ok o']]},
+'dp:command':{n:'ed=Editor@60,90;h=History stack@175,90;doc=Document@280,90',e:'ed>h;h>doc',s:[
+ ['Typing creates a **TypeText command**','go ed h TypeText'],['execute() changes the document','go h doc execute;lab doc=Doc: "Hello"'],['Another command','go ed h DeleteWord;go h doc execute;lab doc=Doc: "Hel"'],['**Ctrl+Z** pops the last command and calls undo()','go h doc undo;lab doc=Doc: "Hello";ok doc']]},
+'dp:template':{chain:[['open()','run() is **final**: the steps never change order'],['parse()','parse() is the step **subclasses fill in** (CSV or JSON)'],['validate()','validate() is shared'],['save()','save() is shared. Only one step varied']]},
+'dp:state':{n:'idle=Idle@60,40;coin=HasCoin@250,40;disp=Dispensing@250,150;sold=SoldOut@60,150*',e:'idle>coin;coin>disp;disp>idle;idle>sold',s:[
+ ['The machine is **Idle**','hi idle'],['insertCoin() → **HasCoin**','go idle coin coin;hi coin'],['choose() → **Dispensing**','go coin disp choose;hi disp'],['Drop the item → back to **Idle**','go disp idle;hi idle'],['Empty → **SoldOut**: insertCoin() now refunds','on sold;go idle sold;bad sold']]},
+'dp:chain':{n:'rq=Request@40,90;au=Auth@120,90;rl=Rate limit@200,90;va=Validate@280,90;ct=Controller@200,160*',e:'rq>au;au>rl;rl>va;va>ct',s:[
+ ['A request enters the chain','go rq au'],['Auth passes it on','ok au;go au rl'],['Rate limit passes it on','ok rl;go rl va'],['Validate passes it on','ok va;on ct;go va ct;ok ct'],['A request with no login **stops at Auth**','go rq au no_token;bad au']]},
+'dp:iterator':{n:'it=Iterator@160,40;a=Song 1@70,130;b=Song 2@160,130;c=Song 3@250,130',e:'it>a;it>b;it>c',s:[
+ ['for (Song s : playlist) asks an **Iterator**','hi it'],['next() → Song 1','go it a next();ok a'],['next() → Song 2','go it b next();ok b'],['next() → Song 3; hasNext() is now false','go it c next();ok c'],['You never saw how the playlist stores songs','hi it']]},
+'dp:spot':{n:'q=BufferedReader(FileReader)@160,50;ans=?@160,135',e:'q>ans',s:[
+ ['Name the pattern…','hi q'],['**Decorator**: wraps a Reader, same interface','lab ans=Decorator;ok ans'],['Runtime.getRuntime()','lab q=Runtime.getRuntime();lab ans=?'],['**Singleton**: one per JVM','lab ans=Singleton;ok ans'],['@Transactional on a Spring bean','lab q=@Transactional;lab ans=?'],['**Proxy**: Spring wraps your bean','lab ans=Proxy;ok ans'],['Comparator passed to sort()','lab q=list.sort(comparator);lab ans=?'],['**Strategy**','lab ans=Strategy;ok ans']]},
+'dp:lld-parking':{n:'car=Car arrives@50,90;lot=ParkingLot@160,90;st=Spot strategy@160,25;sp=Spot M-12@258,90;bd=Display board@160,160',e:'car>lot;lot>st;lot>sp;lot>bd',s:[
+ ['A car arrives at the gate','go car lot'],['A **Strategy** picks the spot (nearest free)','go lot st;gog st lot M-12'],['Mark it taken and issue a ticket','go lot sp;lab sp=Spot M-12: taken;ok sp'],['The board is an **Observer**: free count updates','go lot bd;lab bd=Free spots: 41;ok bd']]},
+'dp:lld-vending':{n:'idle=Idle@60,40;money=HasMoney@250,40;disp=Dispensing@250,150;sold=SoldOut@60,150',e:'idle>money;money>disp;disp>idle;idle>sold',s:[
+ ['Idle: insert money','go idle money ₹20;hi money'],['Choose an item → Dispensing','go money disp B2;hi disp'],['Drop item and change → Idle','go disp idle;hi idle'],['Out of stock → SoldOut state','go idle sold;hi sold'],['Each state decides what a button does: **State pattern**','bad sold']]},
+/* --- My Resume (general concepts only) --- */
+'rs:r-wero':{chain:[['Checkout','The customer picks **Wero** at checkout'],['Payment service','Your service creates the payment'],['Processor','A **payment processor** sends it to the network'],['Wero network','SEPA Instant: euros move bank to bank'],['Bank ✓','Confirmed in **seconds**, any time of day']]},
+'rs:r-aof':{n:'cu=Customer@50,40;md=Mandate: active@175,40;job=Renewal (off-session)@175,110;rk=Risk check@175,165*;st=Processor@285,110',e:'cu>md;md>job;job>rk;job>st',s:[
+ ['The customer **consents**: a mandate is created','go cu md consent;ok md'],['Next month, a renewal runs with **nobody at the screen**','hi job'],['Check the mandate is still active','go job md;ok md'],['Low risk → charge with an **idempotency key**','go job st key_88;ok st'],['High risk → **step up**: ask the customer to approve','on rk;go job rk;go rk cu approve?;hi cu'],['Mandate revoked → **no charge**','lab md=Mandate: revoked;bad md;gor md job stop']]},
+'rs:r-webhooks':{n:'pr=Processor@45,90;ep=Webhook endpoint@150,90;q=Queue@260,40;w=Worker@260,140;kms=KMS@150,165*',e:'pr>ep;ep>q;q>w;w>kms',s:[
+ ['The processor sends **"dispute opened"**','go pr ep event_e1'],['Verify the **signature** before trusting it','ok ep'],['Queue it and reply **200** fast','go ep q e1;gog ep pr 200'],['A worker processes it','go q w e1;ok w'],['The same event arrives again: **skip it** (seen e1)','go pr ep event_e1;go ep q;go q w;lab w=Worker: skip e1'],['Dispute evidence is **signed with KMS** before upload','on kms;go w kms sign;gog kms w signed;ok kms']]},
+'rs:r-checkout':{n:'web=Web@50,30;mw=Mobile web@50,90;app=App@50,150;api=One backend API@180,90;fl=Feature flag@280,90',e:'web>api;mw>api;app>api;api>fl',s:[
+ ['Three surfaces show the payment option','hi web;hi mw;hi app'],['All call **one backend API**, so they behave the same','go web api;go mw api;go app api;ok api'],['A **feature flag** can switch it on per surface','go api fl on;ok fl'],['Errors rise on one surface? Turn it **off** without a deploy','lab fl=Flag: off;bad fl']]},
+'rs:r-throttle':{n:'q=Query@45,90;s1=Segment 1@160,30;s2=Segment 2@160,90;s3=Segment 3@160,150;ok=Result@275,90',e:'q>s1;s1>s2;s2>s3;s2>ok',s:[
+ ['A query is sent to segment 1','go q s1;bar s1 100'],['Segment 1 is at capacity: **throttled**','bad s1'],['Instead of waiting, **step down** to the next free segment','go s1 s2 retry;bar s2 40'],['Segment 2 has room and answers','gog s2 ok result;ok s2'],['A good design **caps the depth** so retries can\'t pile up; a flag can switch it off','hi s3;lab s3=Segment 3 (cap)']]},
+'rs:r-warmpool':{n:'tr=Traffic@75,40;re=Reactive pool@75,130;pr=Predictive pool@245,130;fc=Forecast@245,40',e:'tr>re;fc>pr',s:[
+ ['Morning: traffic is low','bar tr 20;bar re 20;bar pr 20'],['A spike starts. **Reactive** scaling lags behind: cold starts','bar tr 80;bar re 30;bad re'],['**Predictive:** the forecast saw it coming from past patterns','go fc pr;bar pr 80;ok pr'],['Traffic drops. Reactive is stuck with idle capacity','bar tr 30;bar re 80;bad re'],['Predictive shrinks in time: about **half the compute**','bar pr 30;ok pr']]},
+'rs:r-cicd':{n:'b=Test@45,40;g=Pre-prod@125,40;p1=Prod stage 1@210,40;p2=Prod stage 2@255,110*;al=Alarm@195,160;ag=Aggregator: 1 ticket@80,150*',e:'b>g;g>p1;p1>p2;p1>al',s:[
+ ['A change moves through **stages**','go b g;ok b'],['Pre-prod looks healthy','go g p1;ok g'],['Errors climb in the first prod stage: **alarm**','bad p1;go p1 al;bad al'],['**Auto-rollback** in minutes, no human needed','lab p1=Prod stage 1 (rolled back);ok p1'],['**Promotion blocker:** the change never reaches the next stage','on p2;lab p2=Stage 2: blocked;hi p2'],['Many noisy alarms become **one** ticket','on ag;go al ag;ok ag']]},
+'rs:r-async':{n:'api=API@45,90;sns=SNS topic@140,90;q1=SQS queue@245,40;q2=SQS queue@245,140;l=Lambda workers@245,90*;dl=Dead-letter@140,160*',e:'api>sns;sns>q1;sns>q2;q1>l;q2>l;q1>dl',s:[
+ ['A download request is **accepted right away**','go api sns event;gog sns api 202'],['**SNS fans out** to queues','go sns q1;go sns q2'],['**Lambda** workers pull and build the policies','on l;go q1 l;go q2 l;ok l'],['17,000 policies spread over many workers','bar l 80'],['A message that keeps failing → **dead-letter**','on dl;go q1 dl;bad dl']]},
+'rs:r-pool':{n:'rq=Requests@45,90;pool=Pool: 10 connections@165,90;db=Database@275,90',e:'rq>pool;pool>db',s:[
+ ['Requests borrow a connection from the **pool**','go rq pool;bar pool 50'],['Queries run on open connections (no slow connect)','go pool db;ok db'],['A burst: all 10 busy','go rq pool;go rq pool;bar pool 100'],['Extra requests **wait briefly** instead of opening more','hi pool;go rq pool wait'],['The database stays healthy: fewer overloads','ok db']]},
+'rs:r-bulk':{n:'csv=CSV upload@45,90;s3=S3@140,90;val=Validation Lambda@245,90;ok=Valid rows → process@175,30;bad=Error report@175,155',e:'csv>s3;s3>val;val>ok;val>bad',s:[
+ ['A 50,000-row CSV lands in **S3**','go csv s3 file'],['The upload event **triggers** validation','go s3 val;hi val'],['Valid rows go on for processing','go val ok 49,999_rows;ok ok'],['One bad row is reported, **not** the whole file rejected','go val bad row_812;bad bad'],['Huge files are split into chunks and run in parallel','bar val 100']]},
+'rs:r-intern':{chain:[['Request','A request comes into the API'],['Step 1','**Step Functions** runs the first step'],['Step 2','The next step runs, with **automatic retries** if it fails'],['Branch','A **branch** picks the path from the result'],['Done','Every run and step is visible in the diagram']]},
+'rs:r-yolo':{chain:[['Scanned page','A document image comes in'],['YOLOv8','One pass finds and boxes suspicious marks'],['Box: whitener 0.91','Each box has a label and a confidence'],['Flag','Above the threshold → flag for a human check'],['Verified','Tune for **recall**: missing a forgery costs more']]},
+'rs:s-java':{n:'k=key "apple"@50,40;hc=hashCode() → 3@165,40;bk=Bucket 3@258,40;sp=Spring container@60,140;svc=OrderService@190,140;rp=OrderRepository@190,90*',e:'k>hc;hc>bk;sp>svc;sp>rp',s:[
+ ['**HashMap.put("apple", 5)**: hash the key','go k hc'],['It lands in bucket 3: O(1) on average','go hc bk;lab bk=Bucket 3: apple=5;ok bk'],['equals() and hashCode() must agree, or lookups miss','hi hc'],['**Spring** creates the repository bean','on rp;go sp rp'],['…and **injects** it into the service','go rp svc inject;ok svc']]},
+'rs:s-aws-compute':{n:'ev=Event@45,90;lam=Lambda (≤15 min)@165,30;ecs=ECS task / service@165,90;sf=Step Functions@165,155;done=Done@280,90',e:'ev>lam;ev>ecs;ev>sf;lam>done;ecs>done;sf>done',s:[
+ ['A short event → **Lambda**','go ev lam;go lam done;ok lam'],['A 40-minute job → **ECS** (runs containers)','go ev ecs;bar ecs 100;go ecs done;ok ecs'],['A multi-step flow with retries → **Step Functions**','go ev sf;go sf done;ok sf'],['Pick by duration and shape of the work','hi done']]},
+'rs:s-aws-data':{n:'ev=Order placed@45,90;sns=SNS@140,90;qb=SQS: billing@255,30;qe=SQS: email@255,90;qa=SQS: analytics@255,150;s3=S3: files@45,30;dy=DynamoDB: by key@62,150',e:'ev>sns;sns>qb;sns>qe;sns>qa',s:[
+ ['One event published to **SNS**','go ev sns'],['Each consumer has its **own SQS queue**','go sns qb;go sns qe;go sns qa'],['Consumers work at their own pace','ok qb;ok qe;ok qa'],['Files go to **S3**; quick lookups by key to **DynamoDB**','hi s3;hi dy']]},
+'rs:s-aws-ops':{n:'dep=Deploy@45,90;cw=CloudWatch metric@155,40;al=Alarm@265,40;ac=AppConfig flag@265,140;cdk=CDK (infra as code)@100,155',e:'dep>cw;cw>al;al>ac;cdk>dep',s:[
+ ['Infrastructure is defined in **CDK** and reviewed like code','go cdk dep;ok cdk'],['A new flag rolls out gradually','go dep ac on;bar ac 30'],['Errors climb in **CloudWatch**','go dep cw;bar cw 90;bad cw'],['The **alarm** fires','go cw al;bad al'],['AppConfig **rolls the flag back** automatically','go al ac;lab ac=Flag: off;ok ac']]},
+'rs:s-bigdata':{n:'s3=Logs in S3@50,40;ath=Athena (SQL)@170,40;os=OpenSearch@280,40;af=Airflow DAG@50,140;sp=Spark on EMR@170,140;out=Results@280,140',e:'s3>ath;s3>os;af>sp;sp>out;s3>sp',s:[
+ ['Query raw logs in S3 with **SQL**, no database','go s3 ath;ok ath'],['Full-text search? Index them in **OpenSearch**','go s3 os;ok os'],['**Airflow** runs the nightly pipeline in order','hi af'],['It starts a **Spark** job on EMR (in memory, in parallel)','go af sp;go s3 sp;bar sp 100'],['Aggregated results land','go sp out;ok out']]},
+'rs:s-db':{n:'tx=BEGIN transaction@160,25;a=Account A ₹500@70,100;b=Account B ₹0@250,100;cm=COMMIT@160,160*',e:'tx>a;tx>b;a>cm;b>cm',s:[
+ ['Move ₹100 from A to B inside **one transaction**','hi tx'],['Debit A','go tx a -100;lab a=Account A ₹400'],['Credit B','go tx b +100;lab b=Account B ₹100'],['**COMMIT**: both changes saved together','on cm;ok cm;ok a;ok b'],['If the credit failed, **both** would roll back: atomic','hi tx']]},
+'rs:s-concepts':{n:'ord=Order service@60,90;bus=Event bus@165,90;bil=Billing@258,40;shp=Shipping@258,140',e:'ord>bus;bus>bil;bus>shp',s:[
+ ['**Microservices** own their data and talk by events','hi ord'],['"Order placed" is published','go ord bus event'],['Billing and Shipping react on their own','go bus bil;go bus shp;ok bil;ok shp'],['A call times out → **retry** with backoff','gor bus bil timeout;go bus bil retry'],['Billing is **idempotent**, so the retry doesn\'t double charge','ok bil;lab bil=Billing: skip dup']]},
+'rs:r-story':{chain:[['Situation','**S:** set the scene in one line'],['Task','**T:** what you were responsible for'],['Action','**A:** what **you** did. Spend most time here'],['Result','**R:** the number, and what you learned']]},
+};
+
 /* ===== Learning paths: game engine (Fun with System Design, Design Patterns) ===== */
 const TRACKS={
  sd:{name:'Fun with System Design',short:'SD Quest',lessons:SD_LESSONS,worlds:SD_WORLDS,box:'sdPath',view:'sdquest',open:[4]},
  dp:{name:'Design Patterns',short:'Patterns',lessons:DP_LESSONS,worlds:DP_WORLDS,box:'dpPath',view:'dpquest'},
  rs:{name:'My Resume',short:'Resume',lessons:RS_LESSONS,worlds:RS_WORLDS,box:'rsPath',view:'resume',open:[0,1,2,3,4]}
 };
+// Attach each level's animation (ANIMS is keyed 'track:levelId').
+Object.entries(TRACKS).forEach(([tk,T])=>T.lessons.forEach(l=>{const a=ANIMS[tk+':'+l.id];if(a)l.a=a;}));
 const LEARN_HEARTS=3,LEARN_REVIEW_QS=5;
 function learnRec(tk){if(!game.learn||typeof game.learn!=='object')game.learn={};if(!game.learn[tk]||typeof game.learn[tk]!=='object')game.learn[tk]={};return game.learn[tk];}
 const learnDone=(tk,id)=>{const r=learnRec(tk)[id];return!!(r&&r.first);};
@@ -2583,13 +2852,13 @@ function learnOpen(tk,id,mode){
  lp={tk,lesson,mode,phase:mode==='review'?'q':'cards',ci:0,queue:learnBuildQs(lesson,mode),qi:0,hearts:LEARN_HEARTS,mistakes:0,correct:0,combo:0,best:0,answered:false,pick:null,order:[],retried:new Set()};
  document.getElementById('learnPlay').classList.add('show');document.body.classList.add('learn-open');renderLearn();
 }
-function learnClose(){lp=null;document.getElementById('learnPlay').classList.remove('show');document.body.classList.remove('learn-open');if(gameReady)renderGame();}
+function learnClose(){animStop();lp=null;document.getElementById('learnPlay').classList.remove('show');document.body.classList.remove('learn-open');if(gameReady)renderGame();}
 function openHiLesson(slug){
  learnClose();nav('systemdesign');
  const a=[...document.querySelectorAll('#hiGroups a.hi-title')].find(x=>x.dataset.slug===slug);if(!a)return;
  const d=a.closest('details');if(d)d.open=true;a.scrollIntoView({block:'center'});hiLinkClick({preventDefault(){},stopPropagation(){}},a);
 }
-function learnCardNext(dir){if(!lp)return;const n=lp.lesson.c.length+(lp.lesson.code?1:0);lp.ci+=dir;if(lp.ci<0)lp.ci=0;if(lp.ci>=n){lp.phase='q';lp.ci=n-1;}renderLearn();}
+function learnCardNext(dir){if(!lp)return;const n=learnCards(lp.lesson).length;lp.ci+=dir;if(lp.ci<0)lp.ci=0;if(lp.ci>=n){lp.phase='q';lp.ci=n-1;}renderLearn();}
 function learnPick(i){
  if(!lp||lp.phase!=='q'||lp.answered)return;const q=lp.queue[lp.qi];if(q.type!=='mc'||i<0||i>=q.opts.length)return;
  learnJudge(q.opts[i]===q.right,q.opts[i]);
@@ -2637,9 +2906,9 @@ function renderLearn(){
  const head=`<div class="lp-head"><span class="sub">${esc(T.short.toUpperCase())} · ${esc(T.worlds[lesson.w].split('·')[0].trim().toUpperCase())}${lp.mode==='review'?' · REVIEW':lp.mode==='replay'?' · REPLAY':''}</span><h3>${lesson.i} ${esc(lesson.t)}</h3></div>`;
  let body='';
  if(lp.phase==='cards'){
-  const n=lesson.c.length+(lesson.code?1:0),isCode=lesson.code&&lp.ci===lesson.c.length,last=lp.ci===n-1;
+  const cards=learnCards(lesson),n=cards.length,cur=cards[Math.min(lp.ci,n-1)],isCode=cur.t==='code',isAnim=cur.t==='anim',last=lp.ci===n-1;
   const links=last?`<div class="lp-links">${lesson.hi?`<button class="btn ghost" type="button" onclick="openHiLesson('${esc(lesson.hi)}')">📘 Full Hello Interview lesson</button>`:''}${lesson.lod?`<a class="btn ghost" href="${esc(lesson.lod[1])}" target="_blank" rel="noopener">The real reported question ↗</a>`:''}</div>`:'';
-  body=`<div class="lp-card">${isCode?`<div class="sub">${esc(lesson.codeLabel||'IN CODE (JAVA)')}</div><pre class="lp-code">${esc(lesson.code)}</pre>`:`<p>${mdLite(lesson.c[lp.ci])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
+  body=`<div class="lp-card${isAnim?' lp-anim':''}">${isAnim?ANIM_PLAYER_HTML:isCode?`<div class="sub">${esc(lesson.codeLabel||'IN CODE (JAVA)')}</div><pre class="lp-code">${esc(lesson.code)}</pre>`:`<p>${mdLite(lesson.c[cur.i])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
  }else if(lp.phase==='q'){
   const q=lp.queue[lp.qi];
   if(q.type==='mc'){
@@ -2652,11 +2921,13 @@ function renderLearn(){
   if(lp.answered)body+=`<div class="lp-feedback ${lp.lastOk?'ok':'bad'}"><b>${lp.lastOk?['Nice!','Correct!','Exactly.','Sharp!'][lp.qi%4]:'Not quite.'}</b> ${mdLite(q.why||'')}<button class="btn primary" type="button" onclick="learnContinue()">${lp.hearts<=0?'See result':'Continue ›'}</button></div>`;
  }else if(lp.phase==='done'){
   const r=lp.result,next=learnNext(tk),due=learnDue(tk);
-  body=`<div class="lp-end"><div class="lp-stars">${learnStars(r.stars)}</div><h3>${r.mode==='review'?'Review complete':r.stars===3?'Perfect level!':'Level cleared!'}</h3><p><b>+${r.xp} XP</b> · ${lp.correct} right first try · ${lp.mistakes} mistake${lp.mistakes===1?'':'s'}${lp.best>=3?` · best combo x${lp.best}`:''}</p><p class="mini">${r.mode==='review'?(r.stage>=REV_DONE?'Mastered. This level won\'t come back for review.':`Next review in ${REV_STEPS[r.stage]||1} day${(REV_STEPS[r.stage]||1)>1?'s':''}.`):r.first?'This level comes back tomorrow for a 1-minute review.':'Replays keep your best stars.'}</p><div class="lp-foot">${due.length?`<button class="btn ghost" type="button" onclick="learnOpen('${tk}','${due[0].id}','review')">⟳ Review next (${due.length})</button>`:''}<button class="btn ghost" type="button" onclick="learnClose()">Back to map</button>${next?`<button class="btn primary" type="button" onclick="learnOpen('${tk}','${next.id}')">Next level: ${esc(next.t)} ›</button>`:''}</div></div>`;
+  body=`<div class="lp-end"><div class="lp-stars">${learnStars(r.stars)}</div><h3>${r.mode==='review'?'Review complete':r.stars===3?'Perfect level!':'Level cleared!'}</h3><p><b>+${r.xp} XP</b> · ${lp.correct} right first try · ${lp.mistakes} mistake${lp.mistakes===1?'':'s'}${lp.best>=3?` · best combo x${lp.best}`:''}</p><p class="mini">${r.mode==='review'?(r.stage>=REV_DONE?'Mastered. This level won\'t come back for review.':`Next review in ${REV_STEPS[r.stage]||1} day${(REV_STEPS[r.stage]||1)>1?'s':''}.`):r.first?'This level comes back tomorrow for a 1-minute review.':'Replays keep your best stars.'}</p>${lesson.a?`<details class="lp-rewatch"><summary>🎬 Watch the animation again</summary>${ANIM_PLAYER_HTML}</details>`:''}<div class="lp-foot">${due.length?`<button class="btn ghost" type="button" onclick="learnOpen('${tk}','${due[0].id}','review')">⟳ Review next (${due.length})</button>`:''}<button class="btn ghost" type="button" onclick="learnClose()">Back to map</button>${next?`<button class="btn primary" type="button" onclick="learnOpen('${tk}','${next.id}')">Next level: ${esc(next.t)} ›</button>`:''}</div></div>`;
  }else if(lp.phase==='fail'){
   body=`<div class="lp-end"><div class="lp-stars">💔</div><h3>Out of hearts</h3><p>You got ${lp.correct} right. Read the cards once more and try again; most people clear it on the second go.</p><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnClose()">Back to map</button><button class="btn primary" type="button" onclick="learnOpen('${tk}','${lesson.id}',${lp.mode==='review'?"'review'":'undefined'})">Try again</button></div></div>`;
  }
- box.innerHTML=top+head+body;
+ animStop();box.innerHTML=top+head+body;
+ const ab=box.querySelector('.an-box');if(ab&&lesson.a&&!ab.closest('details'))animMount(ab,lesson.a);
+ const dt=box.querySelector('details.lp-rewatch');if(dt)dt.addEventListener('toggle',()=>{if(dt.open)animMount(dt.querySelector('.an-box'),lesson.a);else animStop();});
 }
 document.addEventListener('keydown',e=>{
  if(!lp)return;if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
