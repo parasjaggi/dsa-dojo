@@ -75,15 +75,11 @@ td textarea{min-width:170px;min-height:42px;resize:vertical}
 .empty{padding:38px;text-align:center;color:var(--muted)}
 .revision-card{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:15px;border-bottom:1px solid var(--line)}
 .revision-card:last-child{border:0}.revision-card h4{margin:0 0 4px;font-size:13px}.revision-card p{margin:0;color:var(--muted);font-size:11px}
-.pattern-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.pattern-item{background:#121d31;border:1px solid var(--line);border-radius:14px;padding:15px}
-.pattern-item input,.pattern-item textarea{width:100%;background:#0b1526;border:1px solid #2b3d5e;color:var(--text);border-radius:8px;padding:8px;margin-top:7px}
-.pattern-item textarea{min-height:74px;resize:vertical}
 .notice{border:1px solid #6955a8;background:#211d3b;color:#d9d1ff;padding:12px 14px;border-radius:12px;font-size:12px;margin-bottom:16px}
 .toast{position:fixed;right:22px;bottom:22px;background:#172b3d;border:1px solid #4b9fa7;color:#c7ffff;padding:11px 15px;border-radius:11px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:20}.toast.show{opacity:1;transform:none}
 .mobile-nav{display:none}
 @media(max-width:950px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;padding:12px 14px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0}.sidebar .nav-label,.side-bottom{display:none}nav{display:flex;overflow:auto}.nav-btn{white-space:nowrap;padding:9px 11px}.main{padding:20px 14px 40px}.grid2{grid-template-columns:1fr}}
-@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{align-items:flex-start;flex-direction:column}.top-actions{width:100%}.hero{padding:19px}.progress-row{align-items:flex-start}.donut{width:115px;height:115px}.pattern-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{align-items:flex-start;flex-direction:column}.top-actions{width:100%}.hero{padding:19px}.progress-row{align-items:flex-start}.donut{width:115px;height:115px}}
 
 /* Calm midnight palette: softer contrast, muted lavender and sage-teal accents */
 :root{
@@ -107,11 +103,10 @@ body{background:radial-gradient(ellipse at 82% -10%,#51476a22,transparent 38%),r
 .donut{background:conic-gradient(var(--cyan) var(--pct),#354153 0)}.donut:before{background:#1a2230}
 .bar{background:#354153}.field,.filter{background:#171f2b}.table-wrap{background:#1a2230}
 th{background:#293346;color:#b8d9d5}td{color:#dce2ea}tbody tr:nth-child(even){background:#202a3888}tbody tr:hover{background:#293548}
-td input,td select,td textarea,.pattern-item input,.pattern-item textarea{background:#171f2b;border-color:#3a4658;color:#e2e7ef}
+td input,td select,td textarea{background:#171f2b;border-color:#3a4658;color:#e2e7ef}
 .qname a{color:#a8d6d2}.pill.done{background:#263f39;color:#a8d9bf}.pill.progress{background:#3a354b;color:#c9c0e2}.pill.todo{background:#303b4d;color:#c1cbd8}.pill.yes{background:#403447;color:#d7b9d0}.pill.level{background:#2c3b4b;color:#b7d0df}
 .notice{border-color:#5a596d;background:#292837;color:#d8d4e5}
 .toast{background:#263b3b;border-color:#668f89;color:#e0f2ed}
-.pattern-item{background:#202a38}
 @media(max-width:650px){.hero-copy{max-width:100%;padding-bottom:130px}.sensei-art{height:58%;max-height:205px;max-width:65%;right:-1%;bottom:-7%;opacity:.82}.hero{min-height:280px}}
 
 
@@ -172,13 +167,12 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
 #recentDone .revision-card p{color:#d1d8df;font-size:11px}
 #recentDone .pill.done{background:#25483d;color:#b9f1d2;border:1px solid #70b99a88;box-shadow:0 0 12px #62c99a22;letter-spacing:.08em}
 #daily .notice{background:linear-gradient(100deg,#292d3b,#26363a);border-color:#9a805c;color:#f3dfbd}
-#bank .section-title h3,#revision .section-title h3,#patterns .section-title h3,#daily .section-title h3{color:#f2dfbd}
+#bank .section-title h3,#revision .section-title h3,#daily .section-title h3{color:#f2dfbd}
 #bank .table-wrap,#daily .table-wrap{border-color:#69717a;box-shadow:0 12px 28px #05070b55}
 #bank th,#daily th{background:#34313a;color:#ffe1a8}
 #bank td .qname a,#daily td .qname a{color:#ffe3ad!important;text-decoration:underline;text-decoration-color:#b99560;text-underline-offset:3px;font-weight:750}
 #bank td .qname a:hover,#daily td .qname a:hover{color:#fff4d7!important}
-.revision-card h4 a{color:#ffedcf}.pattern-item{background:linear-gradient(145deg,#242e39,#202633);border-color:#655d55}
-.pattern-item:focus-within{border-color:#d4ae72;box-shadow:0 0 0 3px #d4ae721c}
+.revision-card h4 a{color:#ffedcf}
 .nav-btn.active{box-shadow:inset 3px 0 #e7bc76,0 8px 20px #0003}.btn.primary{background:linear-gradient(120deg,#d4a765,#e9cc8d);color:#211b16}
 @media(max-width:650px){#recentDone .revision-card{padding-left:42px}#recentDone .revision-card:after{display:none}.hero:before{font-size:7px;right:12px;bottom:10px}}
 
@@ -398,11 +392,10 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <button class="nav-btn" data-view="bank"><span class="ico">⌘</span> Question Bank</button>
   <button class="nav-btn" data-view="revision"><span class="ico">✦</span> Revision Hub</button>
   <button class="nav-btn" data-view="arena"><span class="ico">⚔</span> Arena</button>
-  <button class="nav-btn" data-view="patterns"><span class="ico">✧</span> Pattern Notes</button>
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 10 · arena, XP, smart revision</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 11 · arena, XP, smart revision</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -539,10 +532,6 @@ td input,td select,td textarea,.pattern-item input,.pattern-item textarea{backgr
   <p class="mini" style="margin-top:14px">Company questions and their links come from Interview Prep DB, which collects questions people reported from interviews (via Lodely). They show what has come up, not what will. Topic tags on them are a best guess from each title.</p>
  </section>
 
- <section class="view" id="patterns">
-  <div class="section-title"><div><h3>Pattern notes</h3><p>Keep reusable approaches, edge cases and reminders close.</p></div><button class="btn primary" id="addPattern">＋ Add pattern note</button></div>
-  <div class="pattern-grid" id="patternGrid"></div>
- </section>
 
  <section class="view" id="systemdesign">
   <div class="section-title">
@@ -744,7 +733,6 @@ function ensureScheduleDate(){
 }
 function persist(){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();toast('Progress saved automatically')}
 function loadPatterns(){try{let x=JSON.parse(localStorage.getItem(KEY+'_patterns'));if(Array.isArray(x))return x}catch(e){}return clone(seed.patterns).map((r,i)=>({title:r[0]||'Pattern note '+(i+1),pattern:r[1]||'',when:r[2]||'',approach:r[3]||'',mistakes:r[4]||'',complexity:r[5]||''}))}
-function persistPatterns(){localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));renderPatterns();toast('Pattern note saved')}
 function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._toastT);window._toastT=setTimeout(()=>t.classList.remove('show'),msg.length>40?4500:1500)}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function pct(n){return data.length?Math.round(n/data.length*100):0}
@@ -766,7 +754,7 @@ function update(id,key,value){
  }else{q[key]=value;if(key==='save'&&gameReady)revStartIfSaved(q);}
  persist();
 }
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',patterns:'Pattern Notes',systemdesign:'System Design',usaco:'USACO Guide',arena:'Arena'})[view];}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',systemdesign:'System Design',usaco:'USACO Guide',arena:'Arena'})[view];}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.goto)));
 
@@ -906,25 +894,13 @@ function renderRevision(){
  let arr=data.filter(q=>q.save==='Yes'&&(!s||[q.question,q.module,q.pattern].join(' ').toLowerCase().includes(s))&&(!status||q.status===status));
  document.getElementById('revisionList').innerHTML=arr.length?arr.map(q=>`<div class="revision-card"><div><h4>${questionLink(q)}</h4><p>${esc(q.module)} · ${esc(q.pattern)} · ${esc(q.level)} · ${esc(statusLabel(q.status))}</p><p style="margin-top:5px">${revisionText(q)}${q.notes?' · '+esc(q.notes):''}</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${selectStatus(q)}${selectSave(q)}</div></div>`).join(''):'<div class="empty">No saved questions yet. Set “Save for Revision” to Yes in Daily Plan or Question Bank.</div>';
 }
-function renderPatterns(){
- document.getElementById('patternGrid').innerHTML=patterns.map((p,i)=>`<div class="pattern-item"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--cyan)">PATTERN ${String(i+1).padStart(2,'0')}</b><button class="btn ghost" onclick="removePattern(${i})">Remove</button></div>
- <input value="${esc(p.title)}" placeholder="Pattern name" onchange="editPattern(${i},'title',this.value)">
- <input value="${esc(p.pattern)}" placeholder="When to use it" onchange="editPattern(${i},'pattern',this.value)">
- <textarea placeholder="Approach / key idea" onchange="editPattern(${i},'approach',this.value)">${esc(p.approach)}</textarea>
- <textarea placeholder="Edge cases / mistakes" onchange="editPattern(${i},'mistakes',this.value)">${esc(p.mistakes)}</textarea>
- <input value="${esc(p.complexity)}" placeholder="Time / space complexity" onchange="editPattern(${i},'complexity',this.value)">
- </div>`).join('')||'<div class="empty">No pattern notes yet. Add one when you discover a reusable technique.</div>';
-}
 function renderAll(){
  if(gameReady&&revisionMigrate())localStorage.setItem(KEY,JSON.stringify({questions:data}));
- renderDashboard();renderDaily();renderBank();renderRevision();renderPatterns();
+ renderDashboard();renderDaily();renderBank();renderRevision();
  if(gameReady)renderGame();
 }
 // Plain values only here: renderRevision can run before the Arena block has loaded.
 function revisionText(q){if(q.revStage>=4)return `Mastered ✓ · <button class="btn ghost" type="button" onclick="revRestart('${q.id}')">Revise again</button>`;const step=Number.isInteger(q.revStage)?`Step ${q.revStage+1} of 4 · `:'';return q.revisionDue?step+'Next revision '+esc(dLabel(q.revisionDue)):'No revision date set';}
-function editPattern(i,k,v){patterns[i][k]=v;localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));toast('Pattern note saved')}
-function removePattern(i){patterns.splice(i,1);persistPatterns()}
-document.getElementById('addPattern').addEventListener('click',()=>{patterns.unshift({title:'New pattern',pattern:'',when:'',approach:'',mistakes:'',complexity:''});persistPatterns()});
 ['dailySearch','dailyStatus','dailyLevel','dailyWeek'].forEach(id=>document.getElementById(id).addEventListener('input',renderDaily));
 ['bankSearch','bankStatus','bankSave','bankLevel'].forEach(id=>document.getElementById(id).addEventListener('input',renderBank));
 ['revSearch','revStatus'].forEach(id=>document.getElementById(id).addEventListener('input',renderRevision));
