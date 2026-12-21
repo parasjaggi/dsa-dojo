@@ -437,6 +437,9 @@ body.learn-open{overflow:hidden}
 .lp-end{text-align:center;padding:10px 0}.lp-end h3{margin:6px 0;font-size:22px}.lp-end .lp-foot{justify-content:center}
 .lp-stars{font-size:38px;color:var(--gold);letter-spacing:6px}
 @media(max-width:650px){.learn-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lnode{margin-left:0}}
+.role-focus{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.role-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:end;margin:10px 0}.role-row .legend-line{grid-column:1}.role-row .bar{grid-column:1;margin-top:4px}.role-row .btn,.role-row .pill{grid-column:2;grid-row:1/3;align-self:center}
+.role-row small{color:var(--muted);font-weight:500}
 </style>
 </head>
 <body>
@@ -457,7 +460,7 @@ body.learn-open{overflow:hidden}
   <button class="nav-btn" data-view="dpquest"><span class="ico">🧩</span> Design Patterns</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 13 · SD Quest, Design Patterns</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 14 · Docker, Kubernetes, Rubrik focus</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -682,7 +685,7 @@ body.learn-open{overflow:hidden}
  </section>
 
  <section class="view" id="sdquest">
-  <div class="hero"><div class="eyebrow">FUN WITH SYSTEM DESIGN · FROM ZERO TO BOSS DESIGNS</div><h3>Learn system design by playing, one short level at a time.</h3><p>Each level is a few quick cards, then questions: pick the component, spot the bottleneck, put the steps in order. You have 3 hearts, clean runs earn 3 stars, and every cleared level unlocks the next. World 4 is the designs companies ask about most.</p></div>
+  <div class="hero"><div class="eyebrow">FUN WITH SYSTEM DESIGN · FROM ZERO TO BOSS DESIGNS</div><h3>Learn system design by playing, one short level at a time.</h3><p>Each level is a few quick cards, then questions: pick the component, spot the bottleneck, put the steps in order. You have 3 hearts, clean runs earn 3 stars, and every cleared level unlocks the next. World 4 is the designs companies ask about most. World 5, Docker and Kubernetes, is open from the start, so you can learn it in any order.</p></div>
   <div id="sdPath"></div>
  </section>
 
@@ -1415,7 +1418,7 @@ const GROUP_NAME=Object.fromEntries(READY_GROUPS.map(g=>[g[0],g[1]]));
 const COMPANIES=[
  {id:'google',name:'Google',mark:'G',prior:{graphs:3,dp:3,trees:2,arrays:2,strings:2,stack:1,heaps:1,bsearch:1,window:1},qs:['08G34CLsBGt3fkk4cBXt','09Js2cXy32MJ2x7R3utH','38pJMaHnZ08UoIg3lmPA','72Ddh9xKag6qgchexhNr','7V4Z9DuaBYpVBIwHrVR0','7WjiWfoiwKFeMNaLIC1G','7Wlq1otsQohlibJWJajv','8EIfwNzgqxBb7qT7GUye','8fEu90ofK23SJrxGpZEe','8gTzxGIDe75a1UY2mve8','9GX015SiujZadRAhtdgr','bsDSZty9SrN4boyJK9uD','c383rMX7mTvwZrGsBqvn','CtdrZU9gcOPCGUYdmVK4','DNnNuMgvW4xUo0A9oaAU']},
  {id:'microsoft',name:'Microsoft',mark:'M',prior:{trees:3,ll:3,arrays:2,dp:2,strings:1,stack:1,heaps:1,bsearch:1,backtrack:1},qs:['2zAjmuxqiWJQSv3BfZo6','6khGDpDpZsom4ZtLoC82','7BsTKghwl0DlNCsIt1Qz','7cOrrUA1ywtJglsVSg2o','7LRWpbvNQasYkfufAspL','aK21VD9sBqGsDxwra1Np','AkfjTwYSSJwLgrowINAy']},
- {id:'rubrik',name:'Rubrik',mark:'R',prior:{graphs:2,stack:2,bsearch:2,window:1,backtrack:1,arrays:1,trees:1},qs:['anNP7SyJh3ZAtnrZhmd8','fe8e5Aq6Y8F6pQXbIvTQ','iAjg8X3r4ZrQUvrm6k4s','jquerT2gyqGt1eQB6T0m','ygispFSOkk4LP3n7Zeue','zyojExMGuvT3k8KE35uo']},
+ {id:'rubrik',name:'Rubrik',mark:'R',role:'Software Engineer, Enterprise Apps · Bangalore',focus:[{label:'Docker',track:'sd',ids:['k-containers','k-images','k-dockerfile','k-compose']},{label:'Kubernetes',track:'sd',ids:['k-pods','k-deploy','k-service','k-scale','k-config']},{label:'Design patterns',track:'dp'}],prior:{graphs:2,stack:2,bsearch:2,window:1,backtrack:1,arrays:1,trees:1},qs:['anNP7SyJh3ZAtnrZhmd8','fe8e5Aq6Y8F6pQXbIvTQ','iAjg8X3r4ZrQUvrm6k4s','jquerT2gyqGt1eQB6T0m','ygispFSOkk4LP3n7Zeue','zyojExMGuvT3k8KE35uo']},
  {id:'apple',name:'Apple',mark:'A',prior:{arrays:3,ll:2,trees:2,stack:2,dp:2,graphs:1,heaps:1,strings:1},qs:['09Js2cXy32MJ2x7R3utH','0Dk2tdYKdo8m4DbaqxYV','0n3T3IGtfdeoyfsqdT0f','1eaDnUaghpFctSVtHR5M','2IEAduQ0HnW9Kfra9Efw','5FEitsB9MHP6YSdwoj5H','6u0RxzTPHtYjqaLVH2ad','7287qvw6xAhD9RmEdQVl','7BsTKghwl0DlNCsIt1Qz','7Wlq1otsQohlibJWJajv','9GX015SiujZadRAhtdgr','8gTzxGIDe75a1UY2mve8','9BYbL9P115XCQqRMDsP4']},
  {id:'goldman-sachs',name:'Goldman Sachs',mark:'GS',prior:{arrays:3,dp:3,bits:2,graphs:1,stack:1,ll:1,greedy:1,heaps:1},qs:['0Dk2tdYKdo8m4DbaqxYV','1eaDnUaghpFctSVtHR5M','49HWU9bFC7nXJ4qvMTYJ','5CH0duplQJliE0OUwViE','5S1Tc35LTGuqHdl21BKc','6NkX9O4YlSx9mm2lmvLk','6u0RxzTPHtYjqaLVH2ad','7vnFXvRhBiNqOQSs9dhc','8tfr7YK8M1oCc5RpMrLJ','9BYbL9P115XCQqRMDsP4']},
  {id:'atlassian',name:'Atlassian',mark:'At',prior:{arrays:2,heaps:2,strings:2,graphs:2,stack:2,trees:1},qs:['bKPh5d4CbNeroO9fDliX','eTSPlnRFQU5qKsjtorTW','L0QQvognYWt5KBkDzYKl','MAKJMI29jD5HaphNDyw3','maKuYPx3NKHtOpRqAy5P','OCjcniEKMlDdvyiFMXhI','qqsfc81cF12JU8JgPhhJ','qusxoeOY23ZgHqTyNiRs','zzm93lSIsJtMJFBurl1a']},
@@ -1438,8 +1441,16 @@ function renderReadiness(){
  const weakest=r.rows.slice(0,6).slice().sort((a,b)=>a.p-b.p)[0];
  document.getElementById('readyCard').innerHTML=`<div class="card-head"><div><h3>${esc(sel.name)} readiness</h3><div class="sub">HOW MUCH OF ${esc(sel.name.toUpperCase())}'S FREQUENT TOPICS YOU'VE COVERED</div></div><div class="ready-ring" style="--p:${r.pct}"><b>${r.pct}%</b></div></div>`+
   r.rows.slice(0,6).map(x=>`<div class="ready-row"><div class="legend-line"><span>${esc(GROUP_NAME[x.g])} <small>· ${x.share}% of ${esc(sel.name)}'s mix</small></span><b>${Math.round(x.p*100)}% <small>(${x.done}/${x.total})</small></b></div><div class="bar"><span style="width:${Math.round(x.p*100)}%;background:${x.p>=.7?'var(--green)':x.p>=.4?'var(--gold)':'var(--red)'}"></span></div></div>`).join('')+
-  `<p class="mini ready-tip">${weakest&&weakest.p<1?`Biggest gap: <b>${esc(GROUP_NAME[weakest.g])}</b>, ${weakest.total-weakest.done} left in your bank.`:'Every top topic is covered.'} Boss fights won here: ${rec.wins} of ${rec.fights}.</p>`;
+  roleFocusHtml(sel)+`<p class="mini ready-tip">${weakest&&weakest.p<1?`Biggest gap: <b>${esc(GROUP_NAME[weakest.g])}</b>, ${weakest.total-weakest.done} left in your bank.`:'Every top topic is covered.'} Boss fights won here: ${rec.wins} of ${rec.fights}.</p>`;
  document.getElementById('readyAll').innerHTML=COMPANIES.map(c=>{const x=companyReadiness(c,gs),b=bossRecord(c.id);return `<button type="button" class="ready-mini${c.id===sel.id?' active':''}" onclick="arenaPick('${c.id}')"><div class="legend-line"><span><b>${esc(c.name)}</b></span><b>${x.pct}%</b></div><div class="bar"><span style="width:${x.pct}%"></span></div><small>${esc(x.rows.slice(0,3).map(y=>GROUP_NAME[y.g]).join(' · '))}${b.wins?` · ${b.wins} boss win${b.wins>1?'s':''}`:''}</small></button>`;}).join('');
+}
+// Skills a specific role asks for beyond DSA, linked to the SD Quest and Design Patterns levels that teach them.
+function roleFocusHtml(co){
+ if(!co.focus||typeof TRACKS==='undefined')return '';
+ return `<div class="role-focus"><div class="sub">ROLE FOCUS${co.role?` · ${esc(co.role.toUpperCase())}`:''}</div>${co.focus.map(f=>{
+  const ids=f.ids||TRACKS[f.track].lessons.map(l=>l.id),done=ids.filter(id=>learnDone(f.track,id)).length;
+  const next=f.ids?ids.find(id=>!learnDone(f.track,id)):(learnNext(f.track)||{}).id;
+  return `<div class="role-row"><div class="legend-line"><span><b>${esc(f.label)}</b> <small>· ${esc(TRACKS[f.track].short)}</small></span><b>${done}/${ids.length}</b></div><div class="bar"><span style="width:${Math.round(done/ids.length*100)}%;background:var(--violet)"></span></div>${!next?'<span class="pill done">Done</span>':learnUnlocked(f.track,TRACKS[f.track].lessons.findIndex(l=>l.id===next))?`<button class="btn ghost" type="button" onclick="learnOpen('${f.track}','${next}')">▶ ${done?'Continue':'Start'}</button>`:`<span class="pill" title="Clear the level before it to unlock">Unlocks after ${esc(TRACKS[f.track].lessons[TRACKS[f.track].lessons.findIndex(l=>l.id===next)-1].t)}</span>`}</div>`;}).join('')}</div>`;
 }
 function arenaPick(id){if(game.co===id)return;game.co=id;gameSave();bossFlash=null;renderArena();}
 
@@ -1789,7 +1800,7 @@ function checkRankUp(){
 /* ===== Learning paths: content ===== */
 // Question format: [question, [right answer, wrong, wrong, wrong], why]  (options are shuffled on screen)
 // Ordering format: ['>', question, [steps in the right order], why]
-const SD_WORLDS=['World 1 · Foundations','World 2 · Building blocks','World 3 · Patterns','World 4 · Boss designs (most asked)'];
+const SD_WORLDS=['World 1 · Foundations','World 2 · Building blocks','World 3 · Patterns','World 4 · Boss designs (most asked)','World 5 · Docker and Kubernetes'];
 const SD_LESSONS=[
  {w:0,id:'framework',t:'How the interview works',i:'🗺',hi:'in-a-hurry/delivery',c:[
   'A system design round is 45–60 minutes where **you lead**. The interviewer gives a vague prompt like "Design Instagram" and watches how you think.',
@@ -2050,7 +2061,88 @@ const SD_LESSONS=[
   ['Why a separate queue per channel?',['A slow SMS provider doesn\'t hold up push notifications','Queues are free','To store photos','To make emails faster than light'],'Isolate failures and scale each channel on its own.'],
   ['The email provider is down for 5 minutes. Workers should…',['Retry with backoff, then dead-letter','Drop the email','Crash','Send SMS instead without asking'],'Temporary failures deserve retries.'],
   ['A worker crashes after sending but before marking done, so the job reruns. What stops a duplicate?',['An idempotency check on the notification id','Nothing','A CDN','A bigger worker'],'At-least-once delivery needs idempotent consumers.'],
-  ['A user turned off marketing emails. Where is that respected?',['The notification service checks preferences before queuing','The email provider','The CDN','The user\'s inbox'],'Check before sending.']]}
+  ['A user turned off marketing emails. Where is that respected?',['The notification service checks preferences before queuing','The email provider','The CDN','The user\'s inbox'],'Check before sending.']]},
+ {w:4,id:'k-containers',t:'Containers vs virtual machines',i:'🐳',c:[
+  '"It works on my machine" happens because your laptop and the server have different Java versions, libraries and settings.',
+  'A **container** packages your app **with everything it needs** (JDK, libraries, config) so it runs the same everywhere. **Docker** is the tool that builds and runs containers.',
+  'A **virtual machine** carries a whole guest operating system (GBs, boots in minutes). Containers **share the host\'s kernel**, so they are small (MBs) and start in seconds.',
+  'Containers are **isolated**: each has its own files, processes and network, but they are lighter than VMs.'],q:[
+  ['The app works on your laptop but crashes on the server because of a different Java version. What fixes this for good?',['Ship the app in a container with its own JDK','Install more RAM on the server','Rewrite it in Python','Restart the server'],'The container carries the exact runtime with it.'],
+  ['Why does a container start much faster than a virtual machine?',['It shares the host\'s kernel instead of booting a whole OS','It has more CPU','It skips your code','It runs in the browser'],'No guest OS to boot.'],
+  ['Which tool builds and runs containers?',['Docker','Maven','Git','Postman'],'Maven builds the JAR; Docker packages and runs it.'],
+  ['Compared with a VM, a container is usually…',['Megabytes in size and starts in seconds','Gigabytes in size and starts in minutes','Exactly the same','Only for databases'],'That is why teams run many containers per machine.']]},
+ {w:4,id:'k-images',t:'Images, layers and registries',i:'📦',c:[
+  'An **image** is the read-only recipe and files for a container. A **container** is a running instance of an image, like an object made from a class.',
+  'Images are built in **layers** (base OS, JDK, your JAR). Unchanged layers are **cached**, so rebuilding after a code change is fast.',
+  'Images live in a **registry** (Docker Hub, Amazon ECR, Google Artifact Registry). You **docker push** to share and **docker pull** to download.',
+  'Tag images with a version, like myapp:1.4.2, rather than relying on :latest.'],q:[
+  ['Image vs container is most like…',['Class vs object','Table vs row','Folder vs file','CPU vs RAM'],'One image, many running containers.'],
+  ['You changed one line of Java. Why is the rebuild fast?',['Unchanged layers (base OS, JDK) come from the cache','Docker skips the build','The JAR is not copied','Containers are faster than VMs'],'Only the layers after the change rebuild.'],
+  ['Where do teams store images so servers can download them?',['A registry like Docker Hub or Amazon ECR','In Git','In the database','In the browser cache'],'push to share, pull to run.'],
+  ['Why tag images as myapp:1.4.2 instead of only :latest?',['You know exactly which version runs and can roll back','latest is not allowed','Tags make images smaller','It is faster to type'],':latest changes under your feet.']]},
+ {w:4,id:'k-dockerfile',t:'A Dockerfile for Spring Boot',i:'📝',codeLabel:'DOCKERFILE FOR A SPRING BOOT APP',c:[
+  'A **Dockerfile** is the list of steps to build an image: start FROM a base image, COPY files in, RUN commands, and set the command to start the app.',
+  'A **multi-stage build** compiles in one stage (with Maven and the full JDK) and copies only the JAR into a small runtime stage (JRE only). The final image is much smaller.',
+  'EXPOSE documents the port (8080 for Spring Boot). Run it with docker run -p 8080:8080 myapp:1.0, which maps your laptop\'s port to the container\'s.'],
+  code:'# Stage 1: build the JAR\nFROM maven:3.9-eclipse-temurin-21 AS build\nWORKDIR /app\nCOPY pom.xml .\nRUN mvn -q dependency:go-offline\nCOPY src ./src\nRUN mvn -q package -DskipTests\n\n# Stage 2: small runtime image\nFROM eclipse-temurin:21-jre\nWORKDIR /app\nCOPY --from=build /app/target/*.jar app.jar\nEXPOSE 8080\nENTRYPOINT ["java","-jar","app.jar"]',q:[
+  ['Why copy pom.xml and download dependencies before copying src?',['Dependencies are cached as a layer, so code changes don\'t re-download them','Maven requires that order','It makes the JAR smaller','It hides the source code'],'Layer order is a caching trick.'],
+  ['What does the multi-stage build buy you?',['A small final image with just the JRE and the JAR','Faster Java code','Two running containers','Automatic Kubernetes'],'Build tools stay out of production.'],
+  ['docker run -p 8080:8080 myapp:1.0 means…',['Port 8080 on your machine forwards to port 8080 in the container','Run 8080 copies','Use 8080 MB of RAM','Version 8080'],'host:container port mapping.'],
+  ['>','Put the Dockerfile steps in order',['FROM a base image','COPY the build files in','RUN the build','ENTRYPOINT to start the app'],'Base, copy, build, then how to start.']]},
+ {w:4,id:'k-compose',t:'Several containers with Docker Compose',i:'🧩',codeLabel:'DOCKER-COMPOSE.YML',c:[
+  'Real apps need more than one container: your Spring Boot API, PostgreSQL, maybe Redis.',
+  '**Docker Compose** describes them in one docker-compose.yml and starts them all with **docker compose up**.',
+  'Containers on the same Compose network reach each other **by service name**: the app connects to jdbc:postgresql://db:5432/…, not localhost.',
+  'Database data should live in a **volume**, otherwise it disappears when the container is removed.'],
+  code:'services:\n  app:\n    build: .\n    ports: ["8080:8080"]\n    environment:\n      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/shop\n    depends_on: [db]\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_DB: shop\n      POSTGRES_PASSWORD: example\n    volumes: ["pgdata:/var/lib/postgresql/data"]\nvolumes:\n  pgdata:',q:[
+  ['In Compose, how does the app container reach the database?',['By the service name, e.g. db:5432','localhost:5432','The database\'s public IP','It can\'t'],'Compose gives each service a DNS name.'],
+  ['You remove the Postgres container and all data is gone. What was missing?',['A volume for the database files','A bigger image','A second app container','An EXPOSE line'],'Volumes outlive containers.'],
+  ['Which command starts every service in docker-compose.yml?',['docker compose up','docker build','mvn spring-boot:run','kubectl apply'],'One command for the whole stack.']]},
+ {w:4,id:'k-pods',t:'Kubernetes: clusters, nodes and pods',i:'☸',c:[
+  'Docker runs containers on one machine. **Kubernetes (K8s)** runs them across **many machines** and keeps them healthy.',
+  'A **cluster** has a **control plane** (the brain that decides what runs where) and **worker nodes** (the machines that run your containers).',
+  'The smallest unit is a **pod**: one container (sometimes a few tightly linked ones) with its own IP. Pods are **disposable**; Kubernetes replaces them, it doesn\'t repair them.',
+  'You talk to the cluster with **kubectl**, and you describe what you want in **YAML** files ("3 copies of my app"). Kubernetes works to make reality match.'],q:[
+  ['What is the smallest thing Kubernetes schedules?',['A pod','A node','A cluster','A Dockerfile'],'A pod wraps one or more containers.'],
+  ['Which part decides which node runs a new pod?',['The control plane (its scheduler)','The pod itself','Docker Hub','The load balancer'],'The control plane is the brain.'],
+  ['A pod crashes. What does Kubernetes do?',['Creates a fresh replacement pod','Repairs the same pod in place','Emails you and waits','Deletes the node'],'Pods are cattle, not pets.'],
+  ['You write "I want 3 copies of my app" in YAML. This style is called…',['Declarative: describe the goal and Kubernetes makes it so','Imperative: run each step by hand','Procedural','Random'],'You declare the desired state.']]},
+ {w:4,id:'k-deploy',t:'Deployments and self-healing',i:'🔁',codeLabel:'DEPLOYMENT.YAML',c:[
+  'You rarely create pods by hand. A **Deployment** says "keep N replicas of this image running".',
+  'Under it, a **ReplicaSet** counts pods. If a pod or even a whole node dies, new pods are started elsewhere: **self-healing**.',
+  'Change the image version in the Deployment and apply it, and Kubernetes rolls out the new version (next level covers how).',
+  'kubectl apply -f deployment.yaml creates or updates it; kubectl get pods shows what is running.'],
+  code:'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: orders-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels: { app: orders-api }\n  template:\n    metadata:\n      labels: { app: orders-api }\n    spec:\n      containers:\n        - name: app\n          image: myrepo/orders-api:1.4.2\n          ports: [{ containerPort: 8080 }]',q:[
+  ['You want 3 copies of your API always running. Which object?',['Deployment with replicas: 3','Three hand-made pods','A Dockerfile','A volume'],'The Deployment keeps the count.'],
+  ['A worker node dies and takes 2 pods with it. What happens?',['The Deployment starts 2 new pods on other nodes','Nothing until you notice','The app goes down for good','Kubernetes deletes the Deployment'],'Self-healing keeps replicas at 3.'],
+  ['Which command creates or updates resources from a YAML file?',['kubectl apply -f deployment.yaml','docker run','mvn package','git push'],'apply is declarative and repeatable.'],
+  ['In the YAML, how does the Deployment know which pods are its own?',['By matching labels (selector → app: orders-api)','By pod names','By IP address','It doesn\'t'],'Labels and selectors tie objects together.']]},
+ {w:4,id:'k-service',t:'Services and Ingress',i:'🚪',c:[
+  'Pods come and go and their IPs change. A **Service** gives a group of pods (picked by label) **one stable name and IP**, and load balances across them.',
+  'Types: **ClusterIP** (inside the cluster only, the default), **NodePort** (a port on every node), **LoadBalancer** (a cloud load balancer with a public IP).',
+  'An **Ingress** routes outside HTTP traffic by host or path, like api.myapp.com/orders → orders service, /users → users service.',
+  'Inside the cluster, the orders service calls the users service simply at http://users:8080.'],q:[
+  ['Pods restart and get new IPs. How do other services keep finding them?',['Through a Service with a stable name','By hardcoding pod IPs','By asking the user','Through Docker Hub'],'The Service tracks the current pods.'],
+  ['Which Service type is only reachable from inside the cluster?',['ClusterIP','LoadBalancer','NodePort','Ingress'],'ClusterIP is the internal default.'],
+  ['Send /orders to one service and /users to another under one domain. Use…',['An Ingress','A ConfigMap','A volume','A bigger pod'],'Ingress does HTTP routing by path or host.'],
+  ['Which earlier SD Quest idea is a Service doing for pods?',['Load balancing across replicas','Sharding a database','Caching','Fan-out on write'],'Same idea as World 2\'s load balancers.']]},
+ {w:4,id:'k-scale',t:'Scaling, rolling updates and probes',i:'📈',c:[
+  '**Scale** by changing replicas, or let a **Horizontal Pod Autoscaler (HPA)** add pods when CPU (or another metric) is high.',
+  'A **rolling update** replaces old pods with new ones a few at a time, so users never see downtime. If the new version misbehaves, **kubectl rollout undo** goes back.',
+  '**Readiness probe**: "can this pod take traffic yet?" (Spring Boot may need 20 seconds to start). **Liveness probe**: "is this pod stuck? Restart it." Spring Boot Actuator\'s /actuator/health endpoints are made for this.'],q:[
+  ['Traffic doubles every evening. What adds pods automatically?',['A Horizontal Pod Autoscaler','A bigger Dockerfile','A ConfigMap','An Ingress'],'HPA scales replicas on metrics.'],
+  ['You ship version 1.5 and want zero downtime. Kubernetes does a…',['Rolling update, a few pods at a time','Full stop, then start','Manual SSH to every server','Database migration'],'Old pods keep serving until new ones are ready.'],
+  ['Version 1.5 has a bug in production. Fastest way back?',['kubectl rollout undo','Rebuild 1.4 from scratch','Delete the cluster','Wait for the next release'],'The Deployment keeps previous versions.'],
+  ['A new pod gets traffic before Spring Boot has finished starting, so requests fail. Add a…',['Readiness probe','Liveness probe only','Bigger image','Second Ingress'],'Readiness gates traffic until the app is ready.'],
+  ['>','Order a rolling update',['Apply the Deployment with the new image tag','Kubernetes starts a new pod','Readiness probe passes and it gets traffic','An old pod is stopped, and the cycle repeats'],'Repeat until all pods run the new version.']]},
+ {w:4,id:'k-config',t:'ConfigMaps and Secrets',i:'🔐',c:[
+  'Don\'t bake settings into the image. The same image should run in dev, staging and prod with different config.',
+  'A **ConfigMap** holds plain settings (feature flags, URLs). A **Secret** holds sensitive values (database passwords, API keys).',
+  'Both are given to pods as **environment variables** or **mounted files**. Spring Boot reads env vars like SPRING_DATASOURCE_URL automatically.',
+  'Secrets are only base64-encoded by default, not encrypted: limit who can read them, and turn on encryption at rest or use a vault.'],q:[
+  ['Where should the production database password live?',['A Kubernetes Secret, given to the pod as an env var','Inside the Docker image','In application.properties in Git','In the pod name'],'Keep secrets out of images and Git.'],
+  ['Same image, different URLs in staging and prod. Use…',['A ConfigMap per environment','A different Dockerfile per environment','Hardcoded if/else in Java','A new cluster per URL'],'Config outside the image.'],
+  ['Is a Kubernetes Secret encrypted by default?',['No, only base64-encoded; restrict access and enable encryption at rest','Yes, always with AES','Secrets can\'t be read at all','Only on Tuesdays'],'A classic interview gotcha.']]}
 ];
 
 const DP_WORLDS=['World 1 · OOP and SOLID','World 2 · Creational patterns','World 3 · Structural patterns','World 4 · Behavioral patterns','World 5 · Boss rounds'];
@@ -2256,7 +2348,7 @@ const DP_LESSONS=[
 
 /* ===== Learning paths: game engine (Fun with System Design, Design Patterns) ===== */
 const TRACKS={
- sd:{name:'Fun with System Design',short:'SD Quest',lessons:SD_LESSONS,worlds:SD_WORLDS,box:'sdPath',view:'sdquest'},
+ sd:{name:'Fun with System Design',short:'SD Quest',lessons:SD_LESSONS,worlds:SD_WORLDS,box:'sdPath',view:'sdquest',open:[4]},
  dp:{name:'Design Patterns',short:'Patterns',lessons:DP_LESSONS,worlds:DP_WORLDS,box:'dpPath',view:'dpquest'}
 };
 const LEARN_HEARTS=3,LEARN_REVIEW_QS=5;
@@ -2264,7 +2356,8 @@ function learnRec(tk){if(!game.learn||typeof game.learn!=='object')game.learn={}
 const learnDone=(tk,id)=>{const r=learnRec(tk)[id];return!!(r&&r.first);};
 function learnDue(tk){const today=dateStamp(new Date()),rec=learnRec(tk);return TRACKS[tk].lessons.filter(l=>{const r=rec[l.id];return r&&r.first&&Number(r.stage)<REV_DONE&&isStamp(r.due)&&r.due<=today;});}
 function learnNext(tk){return TRACKS[tk].lessons.find(l=>!learnDone(tk,l.id));}
-function learnUnlocked(tk,i){return i===0||learnDone(tk,TRACKS[tk].lessons[i-1].id);}
+// A world listed in a track's open list can be started right away; inside it, levels still unlock one by one.
+function learnUnlocked(tk,i){const L=TRACKS[tk].lessons,l=L[i];if(i===0||learnDone(tk,L[i-1].id))return true;if((TRACKS[tk].open||[]).includes(l.w)){const prev=L.slice(0,i).reverse().find(x=>x.w===l.w);return!prev||learnDone(tk,prev.id);}return false;}
 function mdLite(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
 function learnStars(n){return '★'.repeat(n||0)+'☆'.repeat(3-(n||0));}
 function learnTrackXp(tk){return game.log.filter(e=>e.t==='learn'&&e.track===tk).reduce((a,e)=>a+(Number(e.xp)||0),0);}
@@ -2362,7 +2455,7 @@ function renderLearn(){
  if(lp.phase==='cards'){
   const n=lesson.c.length+(lesson.code?1:0),isCode=lesson.code&&lp.ci===lesson.c.length,last=lp.ci===n-1;
   const links=last?`<div class="lp-links">${lesson.hi?`<button class="btn ghost" type="button" onclick="openHiLesson('${esc(lesson.hi)}')">📘 Full Hello Interview lesson</button>`:''}${lesson.lod?`<a class="btn ghost" href="${esc(lesson.lod[1])}" target="_blank" rel="noopener">The real reported question ↗</a>`:''}</div>`:'';
-  body=`<div class="lp-card">${isCode?`<div class="sub">IN CODE (JAVA)</div><pre class="lp-code">${esc(lesson.code)}</pre>`:`<p>${mdLite(lesson.c[lp.ci])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
+  body=`<div class="lp-card">${isCode?`<div class="sub">${esc(lesson.codeLabel||'IN CODE (JAVA)')}</div><pre class="lp-code">${esc(lesson.code)}</pre>`:`<p>${mdLite(lesson.c[lp.ci])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
  }else if(lp.phase==='q'){
   const q=lp.queue[lp.qi];
   if(q.type==='mc'){
