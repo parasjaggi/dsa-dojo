@@ -396,6 +396,47 @@ td input,td select,td textarea{background:#171f2b;border-color:#3a4658;color:#e2
 .confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:confettiFall 1.6s cubic-bezier(.25,.6,.4,1) forwards}
 @keyframes confettiFall{to{transform:translate(var(--dx),105vh) rotate(var(--rot));opacity:.2}}
 @media(prefers-reduced-motion:reduce){.celebrate{transition:none}}
+/* ===== Learning paths ===== */
+.learn-dash{margin-bottom:18px}.learn-mini .card-head{margin-bottom:8px}
+.learn-top{margin-bottom:16px}
+.learn-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.learn-stats div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.learn-stats b{display:block;font-size:22px}.learn-stats b span{font-size:13px;color:var(--muted)}.learn-stats small{font-size:10px;color:var(--muted)}
+.learn-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.learn-review{border-color:var(--gold);color:var(--gold)}
+.learn-world{margin-bottom:14px}
+.learn-path{display:flex;flex-direction:column;gap:10px;padding:4px 0}
+.lnode{--off:0;margin-left:calc(var(--off)*14%);width:min(100%,420px);display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);background:#141e30;color:var(--text);border-radius:16px;padding:9px 14px 9px 9px;transition:transform .15s,border-color .15s}
+.lnode:hover{transform:translateY(-2px);border-color:var(--gold)}
+.lnode-i{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;background:#26324a;font-size:21px;border:2px solid #3a4865}
+.lnode-t b{display:block;font-size:13px}.lnode-t small{font-size:11px;color:var(--muted)}
+.lnode.done .lnode-i{background:linear-gradient(135deg,#f4c96b,#d39a44);border-color:var(--gold)}.lnode.done small{color:var(--gold)}
+.lnode.next{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset,0 0 22px #65e7e833}.lnode.next .lnode-i{border-color:var(--cyan);animation:lnodePulse 1.6s infinite}
+@keyframes lnodePulse{50%{box-shadow:0 0 0 6px #65e7e822}}
+.lnode.locked{opacity:.45}.lnode.due{border-color:var(--pink)}
+.learn-play{position:fixed;inset:0;z-index:35;background:#060a14d9;backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto}
+.learn-play.show{display:flex}
+body.learn-open{overflow:hidden}
+.learn-play-box{width:min(720px,100%);background:linear-gradient(150deg,#16233a,#10192a);border:1px solid var(--line);border-radius:20px;padding:18px 20px 22px;box-shadow:var(--shadow)}
+.lp-top{display:flex;align-items:center;gap:12px}.lp-bar{flex:1;margin-top:0}.lp-bar span{background:linear-gradient(90deg,var(--green),var(--cyan))}
+.lp-hearts{color:var(--red);font-size:16px;letter-spacing:2px;white-space:nowrap}.lp-hearts i{font-style:normal;opacity:.2}
+.lp-combo{font-weight:800;color:var(--gold);white-space:nowrap}
+.lp-head{margin:14px 0 6px}.lp-head h3{margin:4px 0 0;font-size:20px}
+.lp-card{min-height:150px;border:1px solid var(--line);border-radius:16px;padding:18px;background:#0f1828;font-size:15px;line-height:1.65}.lp-card p{margin:0}
+.lp-code{margin:8px 0 0;background:#0a111d;border:1px solid #2b3d5e;border-radius:10px;padding:12px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow:auto;color:#cfe3ff}
+.lp-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.lp-dots{display:flex;justify-content:center;gap:6px;margin:12px 0}.lp-dots i{width:7px;height:7px;border-radius:50%;background:#33415c}.lp-dots i.on{background:var(--gold);width:20px;border-radius:5px}
+.lp-foot{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
+.lp-q{font-size:17px;font-weight:650;line-height:1.5;margin:12px 0 14px}
+.lp-opts{display:grid;gap:9px}
+.lp-feedback{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.55}.lp-feedback.ok{border-color:var(--green);background:#6de0ae14}.lp-feedback.bad{border-color:var(--red);background:#ff829612}
+.lp-feedback .btn{display:block;margin:10px 0 0 auto}
+.lp-order-picked{display:flex;flex-direction:column;gap:6px;min-height:44px;border:1px dashed var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.lp-order-pool{display:flex;flex-wrap:wrap;gap:8px}
+.lp-chip{border:1px solid var(--line);background:#17243b;color:var(--text);border-radius:10px;padding:8px 12px;font-weight:600;font-size:13px;text-align:left}
+.lp-chip[disabled]{opacity:.35}.lp-chip.picked{background:#1d2a42}.lp-chip.right{border-color:var(--green)}.lp-chip.wrong{border-color:var(--red)}
+.lp-end{text-align:center;padding:10px 0}.lp-end h3{margin:6px 0;font-size:22px}.lp-end .lp-foot{justify-content:center}
+.lp-stars{font-size:38px;color:var(--gold);letter-spacing:6px}
+@media(max-width:650px){.learn-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lnode{margin-left:0}}
 </style>
 </head>
 <body>
@@ -412,9 +453,11 @@ td input,td select,td textarea{background:#171f2b;border-color:#3a4658;color:#e2
   <button class="nav-btn" data-view="revision"><span class="ico">✦</span> Revision Hub</button>
   <button class="nav-btn" data-view="arena"><span class="ico">⚔</span> Arena</button>
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
+  <button class="nav-btn" data-view="sdquest"><span class="ico">🎮</span> SD Quest</button>
+  <button class="nav-btn" data-view="dpquest"><span class="ico">🧩</span> Design Patterns</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 12 · quests, celebrations, move to later</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 13 · SD Quest, Design Patterns</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -469,13 +512,14 @@ td input,td select,td textarea{background:#171f2b;border-color:#3a4658;color:#e2
    <div class="card xp-card"><div class="card-head"><div><h3>XP &amp; rank</h3><div class="sub">SHINOBI RANK · EVERY SOLVE COUNTS</div></div><span class="xp-flame" id="streakBadge">🔥 0</span></div>
     <div class="xp-top"><div><div class="xp-rank" id="xpRank">Academy Student</div><div class="xp-total"><b id="xpTotal">0</b>XP</div></div><div class="xp-streak"><b id="streakCur">0</b><small>day streak</small><em id="streakBest">Best 0</em></div></div>
     <div class="bar xp-bar"><span id="xpBar" style="width:0%"></span></div><div class="mini" id="xpNext" style="margin-top:6px"></div><div class="mini" id="streakHint" style="margin-top:2px"></div>
-    <div class="xp-rules mini">XP: Basic 10 · Core 20 · Pro 35 · System design lesson 25 · USACO module 15 · Revision 8 · Pattern guessed 3 · Boss win 150 (+50 under 30 min)</div>
+    <div class="xp-rules mini">XP: Basic 10 · Core 20 · Pro 35 · Game level 20+ (5 per right answer) · System design lesson 25 · USACO module 15 · Revision 8 · Pattern guessed 3 · Boss win 150 (+50 under 30 min)</div>
    </div>
    <div class="card recap-card"><div class="card-head"><div><h3>Weekly recap</h3><div class="sub" id="recapRange">LAST 7 DAYS</div></div><span class="pill" id="recapDelta"></span></div>
     <div class="recap-bars" id="recapBars"></div><div class="recap-stats" id="recapStats"></div><p class="mini" id="recapLine" style="margin:10px 0 0"></p>
    </div>
   </div>
   <div class="card quest-card" id="questBox"></div>
+  <div class="grid2 learn-dash" id="learnDash"></div>
   <div class="card finish-line-card">
    <div class="finish-line-top">
     <div><div class="eyebrow">YOUR FINISH LINE</div><h3>Days until DSA Dojo completion</h3><p id="finishLineSubtitle">Your estimated finish date updates as you complete questions.</p></div>
@@ -637,6 +681,16 @@ td input,td select,td textarea{background:#171f2b;border-color:#3a4658;color:#e2
   </details>
  </section>
 
+ <section class="view" id="sdquest">
+  <div class="hero"><div class="eyebrow">FUN WITH SYSTEM DESIGN · FROM ZERO TO BOSS DESIGNS</div><h3>Learn system design by playing, one short level at a time.</h3><p>Each level is a few quick cards, then questions: pick the component, spot the bottleneck, put the steps in order. You have 3 hearts, clean runs earn 3 stars, and every cleared level unlocks the next. World 4 is the designs companies ask about most.</p></div>
+  <div id="sdPath"></div>
+ </section>
+
+ <section class="view" id="dpquest">
+  <div class="hero"><div class="eyebrow">DESIGN PATTERNS · FROM OOP BASICS TO LLD ROUNDS</div><h3>Learn the patterns Java interviews ask about, by playing.</h3><p>Start with OOP and SOLID, then creational, structural and behavioral patterns, each with a small Java example and quick questions. The last world mixes them like a real low-level design round: spot the pattern in Java and Spring, design a parking lot, a vending machine and an elevator.</p></div>
+  <div id="dpPath"></div>
+ </section>
+
  <section class="view" id="usaco">
   <div class="section-title">
    <div><h3>USACO Guide</h3><p>Bronze → Silver → Gold → Platinum → Advanced. Links open the C++ version on usaco.guide.</p></div>
@@ -673,6 +727,7 @@ td input,td select,td textarea{background:#171f2b;border-color:#3a4658;color:#e2
  </div>
 </dialog>
 </div>
+<div class="learn-play" id="learnPlay" role="dialog" aria-modal="true" aria-label="Level"><div class="learn-play-box" id="learnPlayBox"></div></div>
 <div class="toast" id="toast">Saved</div>
 <div class="undo-bar" id="undoBar" role="status"><span></span><button class="btn primary" type="button">Undo</button></div>
 <script>
@@ -792,7 +847,7 @@ function update(id,key,value){
  persist();
  if(solvedNow&&gameReady)onSolved(q);
 }
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',systemdesign:'System Design',usaco:'USACO Guide',arena:'Arena'})[view];}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',systemdesign:'System Design',usaco:'USACO Guide',arena:'Arena',sdquest:'Fun with System Design',dpquest:'Design Patterns'})[view];}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.goto)));
 
@@ -1183,7 +1238,7 @@ function gameBlank(){return{v:1,co:'google',log:[],boss:{active:null,history:[]}
 function gameNorm(x){
  const b=gameBlank();if(!x||typeof x!=='object')return b;
  const quiz=Object.assign(b.quiz,x.quiz&&typeof x.quiz==='object'?x.quiz:{});if(!quiz.byPattern||typeof quiz.byPattern!=='object')quiz.byPattern={};
- return{v:1,rankSeen:Number.isInteger(x.rankSeen)?x.rankSeen:undefined,co:typeof x.co==='string'?x.co:b.co,log:Array.isArray(x.log)?x.log.filter(e=>e&&typeof e.d==='string'):[],boss:{active:x.boss&&x.boss.active&&typeof x.boss.active==='object'&&Array.isArray(x.boss.active.qs)?x.boss.active:null,history:x.boss&&Array.isArray(x.boss.history)?x.boss.history:[]},quiz};
+ return{v:1,learn:x.learn&&typeof x.learn==='object'?x.learn:{},rankSeen:Number.isInteger(x.rankSeen)?x.rankSeen:undefined,co:typeof x.co==='string'?x.co:b.co,log:Array.isArray(x.log)?x.log.filter(e=>e&&typeof e.d==='string'):[],boss:{active:x.boss&&x.boss.active&&typeof x.boss.active==='object'&&Array.isArray(x.boss.active.qs)?x.boss.active:null,history:x.boss&&Array.isArray(x.boss.history)?x.boss.history:[]},quiz};
 }
 var game=(()=>{try{return gameNorm(JSON.parse(localStorage.getItem(GAME_KEY)||'null'))}catch(e){return gameBlank()}})();
 function gameSave(){if(game.log.length>1500)game.log=game.log.slice(-1500);if(game.boss.history.length>60)game.boss.history=game.boss.history.slice(-60);localStorage.setItem(GAME_KEY,JSON.stringify(game));}
@@ -1281,7 +1336,7 @@ function renderRecap(ev){
  document.getElementById('recapBars').innerHTML=days.map(([k,v])=>`<div class="recap-day${k===today?' today':''}" title="${esc(dLabel(k))}: ${v} XP"><i style="height:${Math.max(v?8:2,Math.round(v/max*100))}%"></i><small>${esc(dLabel(k).split(' ')[0].slice(0,2))}</small></div>`).join('');
  const qs=wk.filter(e=>e.t==='q'),lvl=l=>qs.filter(e=>e.level===l).length;
  const quizRight=wk.filter(e=>e.t==='quiz').reduce((a,e)=>a+(Number(e.e.correct)||0),0);
- const stats=[[xp,'XP earned'],[qs.length,`Questions (${lvl('Basic')}B · ${lvl('Core')}C · ${lvl('Pro')}P)`],[wk.filter(e=>e.t==='lesson').length,'Design lessons'],[wk.filter(e=>e.t==='rev').length,'Revisions'],[quizRight,'Patterns guessed'],[wk.filter(e=>e.t==='boss'&&e.e.res==='win').length,'Bosses beaten']];
+ const stats=[[xp,'XP earned'],[qs.length,`Questions (${lvl('Basic')}B · ${lvl('Core')}C · ${lvl('Pro')}P)`],[wk.filter(e=>e.t==='lesson'||e.t==='learn').length,'Lessons & levels'],[wk.filter(e=>e.t==='rev').length,'Revisions'],[quizRight,'Patterns guessed'],[wk.filter(e=>e.t==='boss'&&e.e.res==='win').length,'Bosses beaten']];
  document.getElementById('recapStats').innerHTML=stats.map(([n,l])=>`<div><b>${n}</b><small>${esc(l)}</small></div>`).join('');
  const mods={};qs.forEach(e=>{mods[e.module]=(mods[e.module]||0)+1;});const top=Object.entries(mods).sort((a,b)=>b[1]-a[1])[0];
  const activeDays=days.filter(x=>x[1]>0).length;
@@ -1611,7 +1666,7 @@ document.addEventListener('keydown',e=>{if(!quiz||quiz.done||!document.getElemen
 function renderArena(){renderReadiness();renderBoss();renderBossHistory();if(!quiz)renderQuiz();}
 function renderGame(){
  if(!gameReady)return;const qi=checkQuests(),ev=xpEvents();
- renderXpCard(ev);renderRecap(ev);renderReviseToday();renderArena();renderQuests(qi);checkRankUp();
+ renderXpCard(ev);renderRecap(ev);renderReviseToday();renderArena();renderQuests(qi);renderLearnAll();checkRankUp();
 }
 /* ===== Move a question off today, celebrations, daily quests, rank-ups ===== */
 function moveLater(id,days){
@@ -1689,6 +1744,8 @@ const QUESTS=[
  {id:'quiz7',name:()=>'Get 7 right in one Guess the pattern game',goal:()=>7,val:s=>s.quizRight},
  {id:'boss',name:()=>'Finish a boss fight',goal:()=>1,val:s=>s.boss},
  {id:'lesson',name:()=>'Complete a system design lesson',goal:()=>1,val:s=>s.lesson},
+ {id:'sdl',name:()=>'Clear a Fun with System Design level',goal:()=>1,val:s=>s.sdl},
+ {id:'dpl',name:()=>'Clear a Design Patterns level',goal:()=>1,val:s=>s.dpl},
  {id:'graphdp',name:()=>'Solve a Graphs or DP question',goal:()=>1,val:s=>s.graphdp,ok:()=>data.some(q=>(q.module==='Graphs'||q.module==='Dynamic Programming')&&q.status!=='Done')}
 ];
 function hashStr(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
@@ -1701,6 +1758,7 @@ function questStats(){
  const today=dateStamp(new Date()),solvedQs=data.filter(q=>q.status==='Done'&&q.completedAt===today),log=game.log.filter(e=>e.d===today);
  return{solved:solvedQs.length,pro:solvedQs.filter(q=>q.level==='Pro').length,graphdp:solvedQs.filter(q=>q.module==='Graphs'||q.module==='Dynamic Programming').length,
   rev:log.filter(e=>e.t==='rev').length,quizBest:Math.max(0,...log.filter(e=>e.t==='quiz').map(e=>Number(e.score)||0)),quizRight:Math.max(0,...log.filter(e=>e.t==='quiz').map(e=>Number(e.correct)||0)),
+  sdl:log.filter(e=>e.t==='learn'&&e.track==='sd').length,dpl:log.filter(e=>e.t==='learn'&&e.track==='dp').length,
   boss:log.filter(e=>e.t==='boss').length,lesson:Object.values(hiState.done||{}).filter(v=>isStamp(v)&&v.slice(0,10)===today).length};
 }
 // Called on every render: newly finished quests are paid out once and celebrated.
@@ -1727,6 +1785,611 @@ function checkRankUp(){
  if(!Number.isInteger(game.rankSeen)){game.rankSeen=ri;gameSave();return;}
  if(ri>game.rankSeen){game.rankSeen=ri;gameSave();setTimeout(()=>celebrate({title:`Rank up: ${RANKS[ri][1]}!`,sub:RANKS[ri+1]?`Next rank, ${RANKS[ri+1][1]}, at ${RANKS[ri+1][0].toLocaleString()} XP`:'You reached the top rank',big:true,sound:'rank'}),1600);}
 }
+
+/* ===== Learning paths: content ===== */
+// Question format: [question, [right answer, wrong, wrong, wrong], why]  (options are shuffled on screen)
+// Ordering format: ['>', question, [steps in the right order], why]
+const SD_WORLDS=['World 1 · Foundations','World 2 · Building blocks','World 3 · Patterns','World 4 · Boss designs (most asked)'];
+const SD_LESSONS=[
+ {w:0,id:'framework',t:'How the interview works',i:'🗺',hi:'in-a-hurry/delivery',c:[
+  'A system design round is 45–60 minutes where **you lead**. The interviewer gives a vague prompt like "Design Instagram" and watches how you think.',
+  'Follow the same 5 steps every time: **1. Requirements** (what it must do, how big, how fast) → **2. Core entities** (User, Post…) → **3. API** → **4. High-level design** (boxes and arrows) → **5. Deep dives** (scaling, failures).',
+  '**Functional requirements** are features ("users can post a photo"). **Non-functional** are qualities ("feed loads in under 200 ms", "99.99% available", "100M daily users").',
+  'Never jump straight to "I\'ll use Kafka". Tools come after you know the problem.'],q:[
+  ['The interviewer says "Design Twitter". What do you do first?',['Ask questions to pin down requirements and scale','Draw the database schema','Pick a database','Start writing code'],'Requirements first. Everything else depends on what you are building and how big it is.'],
+  ['>','Put the delivery framework in order',['Requirements','Core entities','API','High-level design','Deep dives'],'Requirements → entities → API → high-level → deep dives. Say it out loud at the start so the interviewer can follow.'],
+  ['Which is a non-functional requirement?',['The timeline loads in under 200 ms','Users can follow other users','Users can like a post','Users can upload a photo'],'Non-functional = a quality like speed, availability or scale. The others are features.'],
+  ['Which is a functional requirement for a chat app?',['Users can send a message to a group','Messages arrive within 1 second','The system stays up 99.99% of the time','It handles 50M daily users'],'A feature the user can do. The others describe how well it must work.'],
+  ['When is the best time to talk about tools like Kafka or Redis?',['After the requirements and high-level design, when a problem needs them','In the first minute','Never','Only if the interviewer names them'],'Bring in a tool when a requirement needs it, and say why.']]},
+ {w:0,id:'network',t:'Clients, DNS and HTTP',i:'🌐',hi:'core-concepts/networking-essentials',c:[
+  'A **client** (app or browser) talks to a **server** over the network. First **DNS** turns a name like api.myapp.com into an IP address.',
+  '**HTTP** requests have a method: **GET** reads, **POST** creates, **PUT** replaces, **DELETE** removes. GET, PUT and DELETE are idempotent: repeating them has the same effect.',
+  'Status codes: **2xx** ok, **4xx** your mistake (404 not found, 401 not logged in, 429 too many requests), **5xx** server broke (500, 503).',
+  '**TCP** is reliable and ordered (web, APIs). **UDP** is fast and may drop packets (video calls, games).'],q:[
+  ['What does DNS do?',['Turns a domain name into an IP address','Encrypts traffic','Balances load between servers','Stores user sessions'],'DNS is the internet\'s phone book.'],
+  ['A client gets status 429. What happened?',['It sent too many requests and is being rate limited','The page does not exist','The server crashed','It is not logged in'],'429 = Too Many Requests. You will use it in the rate limiter design.'],
+  ['Which HTTP method is NOT idempotent?',['POST','GET','PUT','DELETE'],'Sending the same POST twice can create two records. That is why payment APIs add an idempotency key.'],
+  ['A live video call app should send video over…',['UDP, because a late frame is useless anyway','TCP, because every frame must arrive','HTTP polling','Email'],'For live media, speed beats perfect delivery, so UDP.'],
+  ['Status 503 most likely means…',['The server is overloaded or down','The URL is wrong','The user has no permission','The request was fine'],'5xx means the server side failed.']]},
+ {w:0,id:'api',t:'Designing APIs',i:'🔌',hi:'core-concepts/api-design',c:[
+  '**REST** uses nouns for resources: GET /users/42/posts, POST /posts. Keep verbs out of the URL.',
+  'Big lists need **pagination**. A **cursor** ("give me items after id 981") is better than page numbers when new items keep arriving.',
+  'For retries on writes like payments, send an **idempotency key** so the server can spot a duplicate.',
+  '**GraphQL** lets the client ask for exactly the fields it needs. **gRPC** is fast binary calls between internal services.'],q:[
+  ['Which REST endpoint is best for creating a post?',['POST /posts','GET /createPost','POST /createNewPost','PUT /posts/create'],'Nouns in the URL, the action in the method.'],
+  ['A feed gets new posts every second. Best pagination?',['Cursor based: items after the last id you saw','Page numbers: page=2, page=3','Return everything at once','Random order'],'With page numbers, new posts shift every page and you see duplicates. A cursor stays stable.'],
+  ['A phone retries "pay ₹500" after a timeout. How do you avoid charging twice?',['Send an idempotency key the server remembers','Ask the user to check their bank','Use GET instead of POST','Make the timeout longer'],'The server stores the key with the result and returns the same result for a repeat.'],
+  ['Two internal services call each other millions of times a second. Good fit?',['gRPC','Email','Server-sent events','FTP'],'gRPC is compact and fast for service-to-service calls.']]},
+ {w:0,id:'numbers',t:'Numbers to know',i:'🔢',hi:'core-concepts/numbers-to-know',c:[
+  'One day ≈ **86,400 s ≈ 10⁵ s**. So **1M requests a day ≈ 12 per second**, and 100M a day ≈ 1,200 per second.',
+  'Speed ladder: memory **~100 ns** → SSD **~100 µs** → network inside a data centre **~0.5 ms** → across continents **~100 ms**.',
+  'One modern app server handles **thousands** of simple requests a second. One Redis node handles **~100k** ops a second.',
+  'Storage: 1M users × 1 KB = **1 GB**. 1B users × 1 KB = **1 TB**. Estimate, round, move on.'],q:[
+  ['100 million requests a day is roughly how many per second?',['About 1,200','About 12','About 120,000','About 100'],'100M ÷ 10⁵ ≈ 1,000. Round numbers are fine.'],
+  ['Which is fastest?',['Reading from memory','Reading from SSD','A call to another data centre','A call across continents'],'Memory is ~1,000× faster than SSD.'],
+  ['500M users, 2 KB of profile each. Roughly how much storage?',['1 TB','1 GB','1 PB','10 MB'],'500M × 2 KB = 1,000 GB = 1 TB.'],
+  ['Why do these numbers matter in an interview?',['They tell you if one machine is enough or you need to scale out','Interviewers grade arithmetic','They decide the programming language','They don\'t'],'A quick estimate justifies every scaling choice that follows.']]},
+ {w:0,id:'scale',t:'Scaling up vs scaling out',i:'📈',hi:'in-a-hurry/core-concepts',c:[
+  '**Vertical scaling**: buy a bigger machine. Easy, but there is a ceiling and it is one point of failure.',
+  '**Horizontal scaling**: add more machines behind a load balancer. Almost no ceiling, but the servers must be **stateless**.',
+  '**Stateless** means any server can handle any request, because sessions and data live in a shared store (Redis, a database), not in one server\'s memory.',
+  'A **single point of failure (SPOF)** is any box whose death takes everything down. Fix it with copies (redundancy).'],q:[
+  ['Your one big server is maxed out and you need 10× more. Best long-term move?',['Add more servers behind a load balancer','Buy a 10× bigger server forever','Add more RAM every week','Ask users to come back later'],'Scaling out has no hard ceiling.'],
+  ['Users get logged out whenever the load balancer sends them to a different server. Fix?',['Keep sessions in a shared store like Redis','Use a bigger server','Disable the load balancer','Make users log in every time'],'Make the app servers stateless.'],
+  ['What is a single point of failure?',['A component whose failure stops the whole system','A slow database query','A bug in one feature','A user with a bad password'],'Look for any box drawn only once in your diagram.'],
+  ['Which needs stateless servers to work well?',['Horizontal scaling','Vertical scaling','DNS','HTTP 404'],'Any server must be able to answer any request.']]},
+ {w:1,id:'lb',t:'Load balancers',i:'⚖',hi:'deep-dives/api-gateway',c:[
+  'A **load balancer** sits in front of many servers and spreads requests across them.',
+  'Strategies: **round robin** (take turns), **least connections** (send to the least busy), **hashing** (same user → same server).',
+  '**L4** balancers look only at IP and port (very fast). **L7** balancers read the HTTP request and can route /api and /images differently.',
+  '**Health checks** remove dead servers. Run two load balancers so the balancer itself is not a single point of failure.'],q:[
+  ['Some requests are slow uploads and others are tiny. Which strategy avoids piling work on one server?',['Least connections','Round robin','Always the first server','Random by user name'],'Least connections looks at how busy each server is right now.'],
+  ['You want /video traffic to go to video servers and /api to API servers. You need…',['An L7 load balancer','An L4 load balancer','DNS only','A bigger database'],'Only L7 reads the URL path.'],
+  ['A server crashes. How does the load balancer know to stop sending traffic?',['Health checks','It guesses','Users report it','DNS updates'],'It pings each server and drops the ones that fail.'],
+  ['Your diagram has one load balancer. What will a sharp interviewer ask?',['What happens when the load balancer dies?','Why not use SQL?','What language is it in?','Nothing'],'Run a standby pair.']]},
+ {w:1,id:'cache',t:'Caching',i:'⚡',hi:'core-concepts/caching',c:[
+  'A **cache** keeps hot data in fast memory (Redis, Memcached) so you skip slow database reads.',
+  '**Cache-aside** (most common): read the cache; on a miss, read the DB and put the result in the cache. On a write, update the DB and delete the cache key.',
+  'Every entry needs a **TTL** (expiry) and an **eviction policy** when memory is full: **LRU** throws out the least recently used.',
+  'A **CDN** is a cache near users for static files: images, video, JS.',
+  'Danger: **stale data**, and a **hot key** (one celebrity\'s profile) hammering one cache node.'],q:[
+  ['With cache-aside, what happens on a cache miss?',['Read from the DB, then store it in the cache','Return an error','Wait until the cache fills itself','Read from another user'],'The app fills the cache lazily.'],
+  ['Memory is full. LRU evicts…',['The item not used for the longest time','The newest item','The biggest item','A random item'],'Least Recently Used.'],
+  ['Users around the world load the same profile pictures. Best fix?',['Serve them from a CDN','A bigger database','More app servers','Bigger profile pictures'],'A CDN serves static files from a location near each user.'],
+  ['A user updates their name but still sees the old one for 10 minutes. Why?',['The cache still holds the old value until its TTL expires','The database is broken','DNS is slow','The user typed it wrong'],'Delete or update the cache entry on write.'],
+  ['Which data should NOT be cached casually?',['A bank account balance used to approve payments','A product image','A celebrity\'s profile page','Today\'s trending tags'],'Money decisions need the true current value.']]},
+ {w:1,id:'db',t:'SQL vs NoSQL',i:'🗄',hi:'core-concepts/data-modeling',c:[
+  '**SQL** (Postgres, MySQL): tables, joins, **ACID** transactions. Great when data is related and correctness matters (orders, payments).',
+  '**NoSQL** families: **key-value** (Redis, DynamoDB) for lookups by id; **document** (MongoDB) for JSON-like records; **wide-column** (Cassandra) for huge write volumes like messages; **graph** (Neo4j) for relationships like friends-of-friends.',
+  'Interview rule of thumb: start with SQL unless you have a clear reason (massive writes, simple access by key, flexible schema).'],q:[
+  ['Orders and payments that must never be half-saved. Best fit?',['SQL with ACID transactions','A cache','Wide-column store with no transactions','A text file'],'ACID guarantees all-or-nothing writes.'],
+  ['Billions of chat messages, written constantly, read by conversation id. Common choice?',['Wide-column store like Cassandra','A single MySQL table on one server','A graph database','A CDN'],'Cassandra is built for high write volume keyed by a partition key.'],
+  ['"Find friends of my friends who like hiking." Natural fit?',['Graph database','Key-value store','Blob storage','Message queue'],'Graph stores make relationship hops cheap.'],
+  ['Store a short URL → long URL mapping, looked up by the short code. Simplest fit?',['Key-value store','Graph database','Data warehouse','Spreadsheet'],'A pure lookup by key.']]},
+ {w:1,id:'index',t:'Indexes and replication',i:'📇',hi:'core-concepts/db-indexing',c:[
+  'An **index** (usually a B-tree) is like a book\'s index: lookups go from a full scan to log(n). The cost: slower writes and extra storage.',
+  '**Replication** keeps copies. With **leader-follower**, all writes go to the leader and followers copy them; reads can go to followers (**read replicas**).',
+  'Followers lag a little, so a user might not see their own write right away (**replication lag**). Fix: read your own writes from the leader.',
+  'If the leader dies, a follower is promoted (**failover**).'],q:[
+  ['Queries filtering by email are slow on a 50M-row users table. First fix?',['Add an index on email','Buy more app servers','Add a CDN','Shard by country'],'An index turns a full scan into a quick lookup.'],
+  ['What is the cost of adding many indexes?',['Writes get slower and use more storage','Reads get slower','The database stops replicating','Nothing'],'Every write must update every index.'],
+  ['A read-heavy app (100 reads per write) is overloading its database. Good move?',['Add read replicas','Add more indexes on every column','Remove the cache','Use UDP'],'Spread reads across followers.'],
+  ['A user edits their bio, refreshes, and sees the old bio. Likely cause?',['Replication lag on a read replica','The CDN is down','DNS failure','The index is missing'],'Read a user\'s own data from the leader for a short time after they write.']]},
+ {w:1,id:'shard',t:'Sharding and consistent hashing',i:'🧩',hi:'core-concepts/sharding',c:[
+  'When one database can\'t hold or serve everything, split the data across machines: **sharding** (partitioning).',
+  'Pick a **shard key** that spreads load evenly and keeps a request on one shard: user_id for a social app, for example.',
+  'Bad key → **hot shard** (all of Justin Bieber\'s data on one box).',
+  'Plain hash(key) % N moves almost every key when N changes. **Consistent hashing** puts servers on a ring so adding a server moves only about 1/N of the keys. **Virtual nodes** smooth it out.'],q:[
+  ['Why shard a database?',['One machine can\'t hold or serve all the data','To make joins easier','To remove the need for backups','To make writes slower'],'Sharding spreads data and load.'],
+  ['You shard tweets by country. What goes wrong?',['Countries with many users become hot shards','Nothing','Joins become impossible','Tweets get lost'],'Uneven keys create hotspots.'],
+  ['You go from 10 to 11 cache servers using hash % N. What happens?',['Most keys now map to a different server, so the cache misses massively','Only 1/11 of keys move','Nothing moves','All servers crash'],'This is the problem consistent hashing solves.'],
+  ['With consistent hashing, adding one server to ten moves roughly…',['1/11 of the keys','All keys','Half the keys','None of the keys'],'Only the keys in the new server\'s slice of the ring move.']]},
+ {w:1,id:'queue',t:'Queues and async work',i:'📬',hi:'deep-dives/kafka',c:[
+  'A **message queue** (SQS, RabbitMQ) or **log** (Kafka) lets a producer drop work and move on, while consumers process it later.',
+  'Why: **decouple** services, **absorb spikes** (Black Friday), and do **slow work in the background** (video encoding, emails).',
+  'Most queues deliver **at least once**, so a message can arrive twice. Consumers must be **idempotent**.',
+  'Messages that keep failing go to a **dead-letter queue** to inspect later.'],q:[
+  ['Sending a welcome email takes 2 seconds. How do you keep sign-up fast?',['Put an "email" job on a queue and return right away','Make the user wait','Skip the email','Send it from the browser'],'Background the slow part.'],
+  ['A consumer may receive the same "charge order 42" message twice. What protects you?',['Make the consumer idempotent, e.g. ignore an order id already charged','Hope it doesn\'t happen','Use a bigger queue','Use UDP'],'At-least-once delivery means duplicates happen.'],
+  ['A message fails every time it is processed. Where should it go?',['A dead-letter queue','Back to the front forever','Deleted silently','To the user'],'So it doesn\'t block the queue and can be investigated.'],
+  ['Traffic spikes 20× for one hour. A queue helps because…',['Work piles up in the queue and consumers drain it at their own pace','It makes servers faster','It deletes extra requests','It caches responses'],'It smooths bursts.']]},
+ {w:1,id:'cap',t:'CAP and consistency',i:'🔺',hi:'core-concepts/cap-theorem',c:[
+  'In a distributed system the network will sometimes split (**partition**). Then you must choose: **Consistency** (everyone sees the same latest data, some requests fail) or **Availability** (every request answers, some data may be stale).',
+  '**Strong consistency**: reads always see the latest write. Needed for bank balances, seat booking, inventory.',
+  '**Eventual consistency**: copies catch up after a moment. Fine for likes, view counts, feeds.',
+  'In interviews, say which parts need which, not one answer for the whole system.'],q:[
+  ['Booking the last seat on a flight needs…',['Strong consistency','Eventual consistency','No consistency','A CDN'],'Two people must not get the same seat.'],
+  ['Like counts on a post can use…',['Eventual consistency','Strong consistency with global locks','Two-phase commit','No storage'],'Being off by a few likes for a second is fine.'],
+  ['During a network partition, an available (AP) system will…',['Keep answering, maybe with stale data','Refuse all requests','Lose all data','Become a single server'],'It favours answering over being perfectly current.'],
+  ['The best way to talk about CAP in an interview is…',['Choose per feature: strong for payments, eventual for feeds','Say "CA" for everything','Avoid the topic','Pick CP for every part'],'Different data has different needs.']]},
+ {w:2,id:'realtime',t:'Real-time updates',i:'📡',hi:'patterns/realtime-updates',c:[
+  '**Polling**: the client asks "anything new?" every few seconds. Simple, wasteful.',
+  '**Long polling**: the server holds the request open until there is news.',
+  '**Server-Sent Events (SSE)**: one-way stream from server to client. Great for live scores, notifications.',
+  '**WebSockets**: two-way, always-open connection. Needed for chat and multiplayer.',
+  'With many servers, use **pub/sub** (Redis pub/sub, Kafka) so a message reaches whichever server holds the receiver\'s connection.'],q:[
+  ['A chat app where both sides send and receive instantly needs…',['WebSockets','Polling every minute','Email','Batch jobs'],'Two-way and always open.'],
+  ['A live cricket score page only receives updates. Simplest good fit?',['Server-Sent Events','WebSockets with a custom protocol','Polling every hour','FTP'],'One-way streaming is exactly what SSE does.'],
+  ['User A is connected to server 1, user B to server 7. How does A\'s message reach B?',['Server 1 publishes to a pub/sub channel that server 7 listens to','Server 1 calls B\'s phone','B polls server 1','It can\'t'],'Pub/sub links the servers holding connections.'],
+  ['The downside of plain polling is…',['Lots of wasted requests when nothing changed','It needs WebSockets','It only works on phones','It is two-way'],'Most polls come back empty.']]},
+ {w:2,id:'blob',t:'Handling large files',i:'🗃',hi:'patterns/large-blobs',c:[
+  'Never push big files through your app servers or store them in the database. Use **blob storage** (S3) for the bytes and keep **metadata** (owner, name, size, location) in the database.',
+  'A **presigned URL** lets the client upload straight to S3 with a short-lived permission from your server.',
+  'Large uploads use **multipart / chunked** upload, so a failed chunk can be retried and uploads can resume.',
+  'Serve downloads through a **CDN**.'],q:[
+  ['Where should a 2 GB video file live?',['Blob storage like S3, with metadata in the database','In a database column','On the app server disk','In Redis'],'Bytes in blob storage, facts about them in the DB.'],
+  ['How does the client upload without the file passing through your servers?',['Your server hands out a presigned URL and the client uploads straight to S3','Email it','Through the load balancer to the DB','WebSockets'],'Your servers only grant permission.'],
+  ['A 5 GB upload fails at 90% on a train. What saves the user?',['Chunked upload that resumes from the last chunk','Starting over','A bigger timeout','A faster train'],'Only the failed chunks are re-sent.'],
+  ['Users worldwide stream the same files. Add…',['A CDN','More databases','A queue','Long polling'],'Serve from the edge.']]},
+ {w:2,id:'reads',t:'Scaling reads',i:'📖',hi:'patterns/scaling-reads',c:[
+  'Most apps read far more than they write (often 100:1).',
+  'Toolbox, cheapest first: **indexes** → **caching** (Redis) → **read replicas** → **CDN** for static content → **denormalize** (store precomputed data, like a follower count, so you skip joins).',
+  'Watch out for a **cache stampede**: a hot key expires and thousands of requests hit the DB at once. Fix with a lock or early refresh.'],q:[
+  ['A product page is read 10,000 times per edit. Most effective first step?',['Cache the page data','Shard the database','Add a queue','Use WebSockets'],'Serve repeat reads from memory.'],
+  ['Counting a user\'s followers with COUNT(*) on every profile view is slow. Fix?',['Store a follower_count on the user and update it on follow','Add more app servers','Use UDP','Poll more often'],'Denormalize hot numbers.'],
+  ['A hot cache key expires and the DB gets 50k identical queries at once. This is…',['A cache stampede','Replication lag','A hot shard','Idempotency'],'Let one request refill while others wait or get the old value.']]},
+ {w:2,id:'contention',t:'Writes and contention',i:'🔒',hi:'patterns/dealing-with-contention',c:[
+  '**Scaling writes**: shard by a good key, **batch** small writes, and buffer bursts in a **queue**.',
+  '**Contention** = many users fighting over the same thing (last concert ticket).',
+  '**Pessimistic locking**: lock the row first (SELECT … FOR UPDATE). Safe, but slow under load.',
+  '**Optimistic locking**: keep a version number; the update only succeeds if the version hasn\'t changed. Great when conflicts are rare.',
+  'For a seat hold, use a **reservation with an expiry** (e.g. 10 minutes) so abandoned carts free the seat.'],q:[
+  ['Two people click "buy" on the last ticket at the same moment. What prevents selling it twice?',['A lock or a conditional update so only one write succeeds','A faster server','A CDN','Caching the ticket'],'The database must allow only one winner.'],
+  ['Optimistic locking works by…',['Updating only if the version is still the one you read','Locking the whole table','Retrying forever','Asking the user'],'UPDATE … WHERE id=? AND version=?.'],
+  ['A user holds seats at checkout and then leaves. How do the seats come back?',['The hold expires after a few minutes','Never','A support ticket','The next deploy'],'Holds need a TTL.'],
+  ['Millions of tiny "view" events per second. Cheaper writes?',['Batch them and write totals periodically','One DB transaction each','Lock the table','Email them'],'Batching cuts write load massively.']]},
+ {w:2,id:'search',t:'Search and typeahead',i:'🔎',hi:'deep-dives/elasticsearch',c:[
+  'SQL LIKE \'%word%\' is slow at scale. Search engines use an **inverted index**: word → list of documents containing it.',
+  '**Elasticsearch** is the usual pick. Keep the DB as the source of truth and sync changes to search (often through a queue).',
+  '**Typeahead** (suggestions as you type) uses a **trie** of prefixes where each node keeps its **top-k** suggestions, precomputed from search logs and cached.'],q:[
+  ['An inverted index maps…',['Each word to the documents that contain it','Each document to its author','User ids to passwords','Servers to IPs'],'That is how search finds matches fast.'],
+  ['Suggestions must appear within 50 ms per keystroke. Best structure?',['A trie with precomputed top suggestions per prefix','A full table scan','A message queue','A graph DB'],'Lookup is just walking the prefix.'],
+  ['Where is the source of truth for posts when you also have Elasticsearch?',['The main database; search is a copy','Elasticsearch','The CDN','The browser'],'Search indexes can be rebuilt from the DB.']]},
+ {w:3,id:'boss-bitly',t:'Boss: URL shortener',i:'🔗',hi:'problem-breakdowns/bitly',lod:['Design a URL shortener.','https://app.lodely.com/questions/rgjWsaga7sD9kfj4pMUf?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Amazon, Discord, JP Morgan Chase'],c:[
+  'Reported at Amazon, Discord and JP Morgan Chase. Requirements: make a short link for a long URL; redirect fast; links can expire; ~100M new links a month, reads ≫ writes.',
+  'Core: POST /urls → short code; GET /{code} → redirect. Store code → long URL in a key-value store.',
+  'Codes: a global **counter encoded in base62** (a–z, A–Z, 0–9) gives short unique codes; 7 characters ≈ 3.5 trillion codes.',
+  'Redirect with **302** if you want to count every click, **301** if browsers may cache it. Put a cache in front, since popular links are read constantly.'],q:[
+  ['How many codes do 7 base62 characters give?',['About 3.5 trillion','About 1 million','About 62','About 7 billion'],'62⁷ ≈ 3.5 × 10¹².'],
+  ['Why is a counter + base62 a good code generator?',['Codes are unique and short with no collision checks','It is random','It hides the URL','It encrypts the link'],'Hashing the URL can collide and needs checks.'],
+  ['You want analytics on every click. Use…',['302 temporary redirect','301 permanent redirect','404','500'],'Browsers cache 301 and stop hitting your server.'],
+  ['Reads are 100× writes. Biggest win for redirect speed?',['Cache code → URL in Redis','More write servers','A queue','WebSockets'],'Hot links come straight from memory.'],
+  ['>','Order the redirect flow',['User opens short link','Look up the code in the cache','On a miss, read the key-value store','Return the redirect to the long URL'],'Cache first, store on a miss, then redirect.']]},
+ {w:3,id:'boss-ratelimit',t:'Boss: Rate limiter',i:'🚦',hi:'problem-breakdowns/distributed-rate-limiter',lod:['Design a rate limiter.','https://app.lodely.com/questions/Dy3NppxRfgXKbjjvG89D?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Amazon, Google, Pinterest, Stripe, xAI'],c:[
+  'Reported at Amazon, Google, Pinterest, Stripe and xAI. Goal: limit each user or IP to N requests per time window and reply **429** with Retry-After when they go over.',
+  '**Token bucket**: tokens refill at a steady rate; each request spends one. Allows short bursts. **Fixed window** counters are simple but allow 2× bursts at window edges. **Sliding window** fixes that.',
+  'With many API servers, keep counters in **Redis** and update them atomically (INCR with expiry, or a Lua script).',
+  'Put the limiter in the **API gateway** so every service is protected.'],q:[
+  ['A user should get short bursts but a steady average of 10 requests a second. Algorithm?',['Token bucket','Fixed window','No limit','Round robin'],'Saved tokens allow a burst.'],
+  ['Limit is 100 per minute with fixed windows. How can a client send 200 in two seconds?',['100 at 0:59 and 100 at 1:00, across the window edge','It can\'t','By using GET','By sending from two tabs'],'Sliding windows close that gap.'],
+  ['You run 20 API servers. Where do the counters live?',['A shared Redis, updated atomically','In each server\'s memory','In the browser','In DNS'],'Otherwise each server only sees part of the traffic.'],
+  ['What should the client receive when it is over the limit?',['429 with a Retry-After header','200 OK','500','A redirect'],'Tell the client to back off and when to retry.']]},
+ {w:3,id:'boss-kv',t:'Boss: Key-value store',i:'🔑',hi:'problem-breakdowns/distributed-cache',lod:['Design a key-value store.','https://app.lodely.com/questions/E4i9xe1taRudoGD8dvtq?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Anthropic, Canva, Google, Microsoft, Oracle, TikTok, Bytedance'],c:[
+  'The most widely reported design in the database: Anthropic, Canva, Google, Microsoft, Oracle, TikTok and Bytedance. API: put(key, value), get(key).',
+  '**Partition** keys across nodes with consistent hashing. **Replicate** each key to N nodes (often 3).',
+  '**Quorum**: a write waits for W replicas, a read asks R replicas. If **R + W > N**, a read always overlaps the latest write.',
+  'Handle conflicts with last-write-wins or version vectors; detect dead nodes with heartbeats/gossip.'],q:[
+  ['N = 3. Which setting guarantees reads see the latest write?',['W = 2, R = 2','W = 1, R = 1','W = 1, R = 0','W = 0, R = 3'],'2 + 2 > 3, so read and write sets overlap.'],
+  ['How do you spread keys so adding a node moves little data?',['Consistent hashing','hash % N','Alphabetical ranges by hand','One big server'],'Only neighbouring keys move.'],
+  ['Why keep 3 replicas of each key?',['A node can die without losing data or availability','To make writes faster','To save disk','Because of CAP'],'Redundancy.'],
+  ['W = 1 makes writes…',['Fast but less durable if that one node dies','Slower','Impossible','Strongly consistent'],'Fewer acks = lower latency, more risk.']]},
+ {w:3,id:'boss-crawler',t:'Boss: Web crawler',i:'🕷',hi:'problem-breakdowns/web-crawler',lod:['Design a web crawler.','https://app.lodely.com/questions/uKEyzXTtCOMDst3ssyIF?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Anthropic, Meta, Google, Databricks, Multiverse, Otter.ai'],c:[
+  'Reported at Anthropic, Meta, Google, Databricks and more. Start from seed URLs, fetch pages, extract links, repeat, for billions of pages.',
+  'A **URL frontier** (queue) holds URLs to visit. Many **fetcher workers** pull from it, save HTML to blob storage, and push parsed links back.',
+  '**Politeness**: obey robots.txt and limit requests per domain (a queue per domain helps).',
+  '**Dedupe**: skip URLs already seen (a hash set or **Bloom filter**) and pages with identical content (content hash). Cache DNS lookups.'],q:[
+  ['Where do URLs wait to be crawled?',['A URL frontier queue','The browser','A CDN','DNS'],'Workers pull from the frontier.'],
+  ['How do you avoid hammering one small website with 1,000 requests a second?',['Rate limit per domain and respect robots.txt','Crawl faster','Use UDP','Ignore it'],'Politeness is a core requirement.'],
+  ['Checking "have we seen this URL?" for 10 billion URLs cheaply?',['A Bloom filter','Scan a text file','Ask the website','Load all URLs into one array'],'Tiny memory, rare false positives.'],
+  ['>','Order one crawl step',['Take a URL from the frontier','Fetch the page','Store the HTML in blob storage','Extract links and add new ones to the frontier'],'That loop runs on thousands of workers.']]},
+ {w:3,id:'boss-feed',t:'Boss: News feed',i:'📰',hi:'problem-breakdowns/fb-news-feed',lod:['Designing Facebook\'s Newsfeed','https://app.lodely.com/questions/hT61ggcZseXQPLCXBeMK?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Meta, Thumbtack'],c:[
+  'Reported at Meta and Thumbtack. Users follow others and see a feed of their posts, newest first, quickly.',
+  '**Fan-out on write (push)**: when someone posts, add the post id to every follower\'s precomputed feed (in Redis). Reads are instant.',
+  '**Fan-out on read (pull)**: build the feed when the user opens the app. Cheap writes, slow reads.',
+  '**Hybrid**: push for normal users, pull for celebrities with millions of followers. Paginate the feed with a cursor.'],q:[
+  ['A user with 300 followers posts. Fan-out on write means…',['Their post id is added to 300 precomputed feeds','300 users poll the server','Nothing until someone opens the app','The post is emailed'],'Work at write time, fast reads later.'],
+  ['Why not push a celebrity\'s post to 50M feeds?',['It is a huge write storm; pull celebrity posts at read time instead','It is fine','Celebrities can\'t post','Redis forbids it'],'That is the hybrid approach.'],
+  ['Where do precomputed feeds usually live?',['An in-memory store like Redis, as lists of post ids','Blob storage','DNS','The CDN'],'Fast reads of a short list.'],
+  ['Infinite scroll on the feed should paginate with…',['A cursor','Page numbers','Downloading the whole feed','Random sampling'],'New posts keep arriving at the top.']]},
+ {w:3,id:'boss-chat',t:'Boss: Chat app',i:'💬',hi:'problem-breakdowns/whatsapp',lod:['Design a messaging platform.','https://app.lodely.com/questions/CMRVcxmctV3sHTY9x1nl?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Apple, Workday, Meta, Uber'],c:[
+  'Reported at Apple, Workday, Meta and Uber. One-to-one and group messages, delivered in real time, with history and read receipts.',
+  'Clients hold a **WebSocket** to a chat server. Servers find each other through **pub/sub** or a "user → server" registry.',
+  'Store messages in a write-heavy store (Cassandra) keyed by conversation id, ordered by time.',
+  'If the receiver is offline, keep the message and send a **push notification**; deliver when they reconnect.'],q:[
+  ['Which connection do chat clients keep open?',['WebSocket','FTP','Daily polling','SMTP'],'Two-way and instant.'],
+  ['The receiver is offline. What happens?',['Store the message and send a push notification; deliver on reconnect','Drop the message','Retry every millisecond forever','Bounce it back'],'Messages must not be lost.'],
+  ['Messages for one chat must show in order. Store them…',['Partitioned by conversation id, sorted by timestamp or sequence number','Randomly across nodes','In the CDN','In the browser only'],'One partition per conversation keeps order easy.'],
+  ['>','Order message delivery',['Sender\'s app sends over its WebSocket','Chat server saves the message','Server publishes to the receiver\'s chat server','Receiver\'s app gets it and sends a delivered receipt'],'Save first so nothing is lost.']]},
+ {w:3,id:'boss-dropbox',t:'Boss: Dropbox',i:'📁',hi:'problem-breakdowns/dropbox',lod:['Design Dropbox.','https://app.lodely.com/questions/czvFM0uVcdRv9rFxOh6C?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Dropbox, Meta'],c:[
+  'Reported at Dropbox and Meta. Upload, download and sync files across devices.',
+  'Split files into **chunks** (say 4 MB), identified by their **hash**. Only changed chunks are uploaded, and identical chunks are stored once (**dedupe**).',
+  'Chunks go to blob storage via **presigned URLs**. A **metadata DB** records files, versions and which chunks make them.',
+  'Other devices learn about changes through a notification channel (long polling or WebSocket) and pull only the new chunks.'],q:[
+  ['You edit one line in a 1 GB file. What gets uploaded?',['Only the changed chunk(s)','The whole 1 GB','Nothing','A screenshot'],'Chunking makes sync cheap.'],
+  ['Two users upload the same movie. How much is stored?',['One copy, because chunks with the same hash are deduplicated','Two copies','Half each','None'],'Content hashing enables dedupe.'],
+  ['Where is the list of chunks for each file version kept?',['A metadata database','Inside the chunks','In DNS','In the CDN'],'Metadata and bytes are separate.'],
+  ['How does your laptop learn that your phone changed a file?',['A change notification (long poll or WebSocket), then it pulls new chunks','It re-downloads everything hourly','Email','It never does'],'Push a small notice, pull the data.']]},
+ {w:3,id:'boss-insta',t:'Boss: Instagram',i:'📷',hi:'problem-breakdowns/instagram',lod:['Design Instagram.','https://app.lodely.com/questions/sR8MhcHCbu8JyHt7v2MP?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Amazon, Meta, Instagram'],c:[
+  'Reported at Amazon, Meta and Instagram. Post photos, follow people, see a feed.',
+  'Upload: the app gets a **presigned URL** and sends the photo to blob storage; the post\'s metadata goes to the DB.',
+  'A **queue + workers** make thumbnails and sizes in the background. Photos are served through a **CDN**.',
+  'The feed reuses the news-feed design: fan-out on write, hybrid for celebrities.'],q:[
+  ['Where are photo bytes stored and served from?',['Blob storage, served through a CDN','The SQL database','App server memory','Redis only'],'Bytes in blob storage, delivered from the edge.'],
+  ['Making 4 sizes of each photo should happen…',['Asynchronously by workers reading from a queue','Before the upload request returns','In the browser','Never'],'Keep the upload fast.'],
+  ['Which earlier boss does the Instagram feed reuse?',['News feed (fan-out)','Rate limiter','Web crawler','Key-value store'],'Same follow-based feed problem.']]},
+ {w:3,id:'boss-youtube',t:'Boss: YouTube',i:'▶',hi:'problem-breakdowns/youtube',lod:['Design a system like YouTube.','https://app.lodely.com/questions/BgtMJT7T7S9qz7O8r7E9?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Snowflake, The Trade Desk'],c:[
+  'Reported at Snowflake and The Trade Desk. Upload videos; millions watch them smoothly on any connection.',
+  'Upload raw video to blob storage (chunked). A **transcoding pipeline** (queue + workers) produces many resolutions and splits them into small segments.',
+  '**Adaptive bitrate streaming** (HLS/DASH): the player picks the next segment\'s quality from the current bandwidth.',
+  'Segments are served from a **CDN**. View counts can be eventually consistent and batched.'],q:[
+  ['Why transcode into several resolutions?',['So each viewer gets a quality their connection can handle','To save the original','For SEO','To compress comments'],'Phones on 3G and TVs on fibre differ.'],
+  ['Your internet slows mid-video and the picture drops to 480p without stopping. That is…',['Adaptive bitrate streaming','Long polling','Sharding','A cache stampede'],'The player switches quality per segment.'],
+  ['Transcoding takes minutes. It should run…',['As background jobs pulled from a queue','Inside the upload request','On the viewer\'s laptop','Never'],'Classic async pipeline.'],
+  ['View counts can be…',['Eventually consistent and batched','Strongly consistent with a global lock','Stored in DNS','Exact to the millisecond'],'Nobody minds a short lag.']]},
+ {w:3,id:'boss-typeahead',t:'Boss: Typeahead search',i:'⌨',hi:'deep-dives/elasticsearch',lod:['Design type-ahead search for walmart.com.','https://app.lodely.com/questions/IPeNZgzBBMP5jY1CmXb8?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Adobe'],c:[
+  'Reported at Adobe. As the user types, show the top 5 suggestions in well under 100 ms.',
+  'Build a **trie** where each prefix node stores its **top-k** suggestions, computed offline from search logs (a daily or hourly batch job).',
+  'Serve from memory, shard the trie by prefix, and **cache** the most popular prefixes. The client **debounces** (waits ~100 ms between keystrokes).'],q:[
+  ['Where do the top suggestions for "ipho" come from?',['Precomputed top-k stored on that trie node','A SQL LIKE query on every keystroke','A random pick','The user\'s history only'],'Reads must be instant.'],
+  ['How are suggestion rankings kept fresh?',['A batch job rebuilds them from search logs periodically','Update on every keystroke','They never change','Users vote'],'Offline aggregation keeps reads cheap.'],
+  ['The client sends a request after every single key, even while typing fast. Fix?',['Debounce: wait ~100 ms of no typing','Use UDP','Disable suggestions','Add more servers only'],'Cuts requests a lot.']]},
+ {w:3,id:'boss-parking',t:'Boss: Parking garage reservations',i:'🅿',hi:'problem-breakdowns/ticketmaster',lod:['Design a reservation and payment system for a parking garage.','https://app.lodely.com/questions/HUGpymBxHrFu28jtx4eC?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','Amazon, AtoB, Google, Walmart Labs'],c:[
+  'Reported at Amazon, AtoB, Google and Walmart Labs. Users reserve a spot for a time slot and pay.',
+  'Entities: Garage, Spot, Reservation (spot, start, end, status), Payment.',
+  'Stop double booking with a **transaction**: check the spot is free for that slot and insert the reservation atomically (or a unique constraint per spot and slot).',
+  'Create the reservation as **pending with a hold that expires**, then confirm it when payment succeeds. Payment calls use an **idempotency key**.'],q:[
+  ['Two people reserve spot 12 for 9–10 am at the same time. What guarantees one wins?',['An atomic transaction or unique constraint on spot + slot','Checking availability in the browser','A CDN','Eventual consistency'],'The database decides the single winner.'],
+  ['The user leaves at the payment page. What happens to the spot?',['The pending hold expires and the spot frees up','It stays blocked forever','It is charged anyway','It is deleted'],'Holds need a TTL.'],
+  ['The payment request times out and the app retries. How do you avoid a double charge?',['Idempotency key on the payment','Retry without a key','Ask the user to call','Charge twice and refund'],'Same key → same result.'],
+  ['>','Order the booking flow',['Search free spots for the time slot','Create a pending reservation with a hold','Take payment with an idempotency key','Confirm the reservation'],'Hold, pay, confirm.']]},
+ {w:3,id:'boss-notify',t:'Boss: Notification system',i:'🔔',hi:'patterns/long-running-tasks',lod:['Design a fan-out notification system for new posts','https://app.lodely.com/questions/4NDiGU2oS8dyK6t6FK6U?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin','xAI'],c:[
+  'Reported at xAI, with many similar alert and notification designs in the database. Send push, email and SMS reliably, respecting user preferences.',
+  'Services publish events to a **queue**. A notification service checks **preferences** and puts one job per channel on separate queues (push, email, SMS).',
+  'Channel workers call providers (APNs/FCM, email, SMS) with **retries and backoff**; permanent failures go to a **dead-letter queue**.',
+  'Use **idempotency** so a retry never sends the same notification twice, and rate limit so users aren\'t spammed.'],q:[
+  ['Why a separate queue per channel?',['A slow SMS provider doesn\'t hold up push notifications','Queues are free','To store photos','To make emails faster than light'],'Isolate failures and scale each channel on its own.'],
+  ['The email provider is down for 5 minutes. Workers should…',['Retry with backoff, then dead-letter','Drop the email','Crash','Send SMS instead without asking'],'Temporary failures deserve retries.'],
+  ['A worker crashes after sending but before marking done, so the job reruns. What stops a duplicate?',['An idempotency check on the notification id','Nothing','A CDN','A bigger worker'],'At-least-once delivery needs idempotent consumers.'],
+  ['A user turned off marketing emails. Where is that respected?',['The notification service checks preferences before queuing','The email provider','The CDN','The user\'s inbox'],'Check before sending.']]}
+];
+
+const DP_WORLDS=['World 1 · OOP and SOLID','World 2 · Creational patterns','World 3 · Structural patterns','World 4 · Behavioral patterns','World 5 · Boss rounds'];
+const DP_LESSONS=[
+ {w:0,id:'oop',t:'The four OOP pillars',i:'🏛',c:[
+  '**Encapsulation**: keep fields private and expose behaviour through methods, so nobody can put an object into a broken state.',
+  '**Abstraction**: show what something does, hide how. You call list.add(x) without caring how the array grows.',
+  '**Inheritance**: a class reuses another (class Dog extends Animal). **Polymorphism**: one call, many behaviours: shape.area() works for a Circle or a Square.'],
+  code:'abstract class Shape { abstract double area(); }\nclass Circle extends Shape {\n  private final double r;          // encapsulation\n  Circle(double r) { this.r = r; }\n  double area() { return Math.PI * r * r; }\n}\nShape s = new Circle(2);\ns.area();                          // polymorphism',q:[
+  ['Making a BankAccount\'s balance private and changing it only through deposit() is…',['Encapsulation','Inheritance','Polymorphism','Overloading'],'Hide the data, guard it with methods.'],
+  ['for (Shape s : shapes) total += s.area(); works for circles and squares. Which pillar?',['Polymorphism','Encapsulation','Abstraction only','Composition'],'Same call, different behaviour per type.'],
+  ['An interface PaymentMethod with pay(amount), hiding card or UPI details, is mainly…',['Abstraction','Inheritance','Encapsulation of fields','Recursion'],'Callers know what, not how.'],
+  ['class Manager extends Employee shows…',['Inheritance','Polymorphism only','Encapsulation','A design pattern'],'Manager is-an Employee and reuses its code.']]},
+ {w:0,id:'compose',t:'Composition over inheritance',i:'🧱',c:[
+  '**Inheritance** = "is-a" (a Car is a Vehicle). **Composition** = "has-a" (a Car has an Engine).',
+  'Deep inheritance trees break easily: a change in the parent ripples into every child. Composition lets you swap parts at runtime.',
+  'Most design patterns are composition: an object holds another object behind an **interface**.'],
+  code:'interface Engine { void start(); }\nclass Car {\n  private final Engine engine;      // has-a\n  Car(Engine e) { this.engine = e; }\n  void drive() { engine.start(); }\n}\nnew Car(new ElectricEngine());     // swap without subclassing',q:[
+  ['A Car that holds an Engine field is…',['Composition (has-a)','Inheritance (is-a)','Polymorphism','A singleton'],'The car owns a part.'],
+  ['You need FlyingDuck, RubberDuck, RobotDuck with mixed abilities. Inheritance explodes. Better?',['Give Duck a FlyBehavior and QuackBehavior it can hold','Add more subclasses','Copy-paste code','Make everything static'],'Compose behaviours instead of subclassing every mix.'],
+  ['A big plus of composition is…',['You can swap the part at runtime','It needs no interfaces','It is always faster','It removes all bugs'],'new Car(new PetrolEngine()) vs new Car(new ElectricEngine()).']]},
+ {w:0,id:'solid1',t:'SOLID part 1: S and O',i:'🅢',c:[
+  '**S · Single Responsibility**: a class has one reason to change. An Invoice class shouldn\'t also print PDFs and send emails.',
+  '**O · Open/Closed**: open for extension, closed for modification. Add a new discount type by adding a class, not by editing a growing if/else.'],
+  code:'interface Discount { double apply(double price); }\nclass Festive implements Discount { public double apply(double p){ return p*0.8; } }\nclass Student implements Discount { public double apply(double p){ return p-50; } }\n// New discount? Add a class. Checkout code never changes.',q:[
+  ['UserService validates input, saves to the DB, sends emails and writes PDFs. Which principle does it break?',['Single Responsibility','Liskov Substitution','Interface Segregation','Dependency Inversion'],'Too many reasons to change.'],
+  ['Every new payment type means editing a giant switch in Checkout. Which principle is broken?',['Open/Closed','Single Responsibility','Liskov','None'],'Add types by adding classes behind an interface.'],
+  ['The usual fix for an ever-growing if/else on types is…',['Polymorphism: one class per type behind an interface','More if/else','A static method','A bigger switch'],'This is also the Strategy pattern.']]},
+ {w:0,id:'solid2',t:'SOLID part 2: L, I and D',i:'🅓',c:[
+  '**L · Liskov Substitution**: a subclass must work anywhere its parent works. A Square that breaks Rectangle\'s setWidth behaviour violates it.',
+  '**I · Interface Segregation**: many small interfaces beat one fat one. A Printer shouldn\'t be forced to implement fax().',
+  '**D · Dependency Inversion**: depend on abstractions, not concrete classes. OrderService takes a PaymentGateway interface; Spring injects the real one. This is **dependency injection**.'],
+  code:'class OrderService {\n  private final PaymentGateway gateway;   // interface\n  OrderService(PaymentGateway g) { this.gateway = g; }\n}\n// Tests pass a FakeGateway; production gets StripeGateway.',q:[
+  ['Penguin extends Bird, but Bird has fly() and Penguin throws an exception. Which principle breaks?',['Liskov Substitution','Single Responsibility','Open/Closed','Interface Segregation'],'Code expecting any Bird to fly now crashes.'],
+  ['interface Machine { print(); scan(); fax(); } forces a basic printer to fake fax(). Which principle?',['Interface Segregation','Dependency Inversion','Liskov','Open/Closed'],'Split into Printer, Scanner, Fax.'],
+  ['OrderService does new StripeGateway() inside its code. What does Dependency Inversion suggest?',['Depend on a PaymentGateway interface and inject the implementation','Make it static','Copy Stripe\'s code','Use inheritance'],'Easier testing and swapping.'],
+  ['What does Spring\'s @Autowired constructor injection give you?',['Dependency inversion: classes receive their dependencies','Singleton enforcement only','Faster startup','Database access'],'The container wires implementations in.']]},
+ {w:1,id:'singleton',t:'Singleton',i:'1️⃣',c:[
+  '**Intent**: exactly one instance, reachable globally. Examples: a config holder, a connection pool, a logger.',
+  'Thread-safe options in Java: an **enum** singleton (simplest), or **double-checked locking** with a volatile field.',
+  'Warnings: it is global state, which makes testing harder. In Spring, beans are singletons by default, so you rarely hand-roll one.'],
+  code:'public enum Config {\n  INSTANCE;\n  private final Properties props = load();\n  public String get(String k) { return props.getProperty(k); }\n}\nConfig.INSTANCE.get("db.url");',q:[
+  ['The simplest thread-safe singleton in Java is…',['An enum with one value','A public constructor','A static method that creates a new object each call','A subclass'],'The JVM guarantees one instance, even with serialization.'],
+  ['In double-checked locking, the instance field must be…',['volatile','final and public','static only','transient'],'Without volatile another thread can see a half-built object.'],
+  ['What is the default scope of a Spring bean?',['Singleton','Prototype','Request','Session'],'One instance per Spring container.'],
+  ['The main downside of singletons is…',['Hidden global state that makes testing and changes harder','They use too much memory','They are slow','They can\'t have methods'],'Prefer injection where possible.']]},
+ {w:1,id:'factory',t:'Factory Method',i:'🏭',c:[
+  '**Intent**: let a method decide which class to create, so callers depend on an interface, not on new ConcreteClass().',
+  'A simple factory: NotificationFactory.create("sms") returns an SmsNotification behind a Notification interface.',
+  'Real Java: Calendar.getInstance(), NumberFormat.getInstance(), List.of(…).'],
+  code:'interface Notification { void send(String msg); }\nclass NotificationFactory {\n  static Notification create(String type) {\n    return switch (type) {\n      case "sms"   -> new SmsNotification();\n      case "email" -> new EmailNotification();\n      default -> throw new IllegalArgumentException(type);\n    };\n  }\n}',q:[
+  ['The main benefit of a factory is…',['Callers don\'t depend on concrete classes or creation details','Objects are created faster','There is only one object','It removes interfaces'],'Creation logic lives in one place.'],
+  ['Calendar.getInstance() returning a locale-specific calendar is an example of…',['Factory method','Observer','Decorator','Builder'],'A method decides the concrete class.'],
+  ['Adding a "push" notification type touches…',['Only the factory and the new class','Every caller','The database','Nothing at all'],'Callers keep using the Notification interface.']]},
+ {w:1,id:'absfactory',t:'Abstract Factory',i:'🏗',c:[
+  '**Intent**: create **families** of related objects that must match, without naming their classes.',
+  'Example: a UIFactory with createButton() and createCheckbox(). DarkThemeFactory makes dark ones, LightThemeFactory light ones, so you never mix them.',
+  'Difference from Factory Method: one factory method makes one product; an abstract factory makes a matching set.'],
+  code:'interface UIFactory { Button button(); Checkbox checkbox(); }\nclass DarkFactory implements UIFactory {\n  public Button button()     { return new DarkButton(); }\n  public Checkbox checkbox() { return new DarkCheckbox(); }\n}',q:[
+  ['You must guarantee a Mac button is never paired with a Windows checkbox. Pattern?',['Abstract Factory','Singleton','Iterator','Adapter'],'It makes whole matching families.'],
+  ['Abstract Factory vs Factory Method?',['A family of related products vs a single product','They are identical','Abstract Factory makes only one object','Factory Method needs inheritance from Object'],'Family vs one.'],
+  ['Switching the whole app from AWS to Azure clients (storage, queue, DB) in one place suggests…',['An abstract factory per cloud','A decorator','A template method','A memento'],'One factory per family of clients.']]},
+ {w:1,id:'builder',t:'Builder',i:'🧰',c:[
+  '**Intent**: build a complex object step by step, especially with many optional fields, instead of a constructor with 9 parameters.',
+  'Reads like a sentence, avoids mixing up arguments, and can produce an immutable object.',
+  'Real Java: StringBuilder, HttpRequest.newBuilder(), Lombok @Builder.'],
+  code:'HttpRequest req = HttpRequest.newBuilder()\n    .uri(URI.create("https://api.x.com/orders"))\n    .header("Content-Type", "application/json")\n    .timeout(Duration.ofSeconds(5))\n    .POST(BodyPublishers.ofString(json))\n    .build();',q:[
+  ['A Pizza constructor has 8 parameters, most optional. Pattern?',['Builder','Singleton','Observer','Proxy'],'Set only what you need, then build().'],
+  ['Which JDK class is a builder?',['StringBuilder','Thread','ArrayList','Math'],'Append step by step, then toString().'],
+  ['A big plus of builders is…',['Readable construction and easy immutable objects','Fewer classes','Faster than constructors','Global access'],'No more guessing what the 5th boolean means.']]},
+ {w:1,id:'prototype',t:'Prototype',i:'🧬',c:[
+  '**Intent**: create new objects by copying an existing one, when building from scratch is expensive or complex.',
+  'Watch out for **shallow vs deep copy**: a shallow copy shares inner objects (lists, maps) with the original.',
+  'Java: implement a copy constructor or a copy() method; Object.clone() exists but is awkward.'],
+  code:'class Report {\n  List<String> rows;\n  Report(Report other) {                 // copy constructor\n    this.rows = new ArrayList<>(other.rows); // deep enough copy\n  }\n}',q:[
+  ['Creating a game level takes 2 seconds of loading; you need 50 similar ones. Pattern?',['Prototype: load once, copy it','Singleton','Facade','Command'],'Copying is cheaper than rebuilding.'],
+  ['After copying, editing the copy\'s list also changes the original. Why?',['It was a shallow copy sharing the same list','The JVM is broken','Lists are immutable','It was a deep copy'],'Copy nested collections too.'],
+  ['The clean Java way to copy an object is usually…',['A copy constructor or copy() method','Serialization through a file','Reflection','Using == '],'Clear and type-safe.']]},
+ {w:2,id:'adapter',t:'Adapter',i:'🔌',c:[
+  '**Intent**: make an existing class fit the interface your code expects, like a travel plug adapter.',
+  'Example: your app expects PaymentGateway.pay(amount); a third-party SDK has makePayment(paise, currency). An adapter wraps the SDK and translates.',
+  'Real Java: Arrays.asList (array → List), InputStreamReader (bytes → chars).'],
+  code:'class RazorpayAdapter implements PaymentGateway {\n  private final RazorpaySdk sdk = new RazorpaySdk();\n  public void pay(double rupees) {\n    sdk.makePayment((long)(rupees * 100), "INR");\n  }\n}',q:[
+  ['A vendor SDK has the wrong method names for your interface. Pattern?',['Adapter','Decorator','Singleton','State'],'Translate one interface into another.'],
+  ['InputStreamReader turning a byte stream into a character stream is…',['Adapter','Builder','Observer','Composite'],'It adapts InputStream to Reader.'],
+  ['Adapter vs Decorator?',['Adapter changes the interface; Decorator keeps it and adds behaviour','They are the same','Decorator changes the interface','Adapter adds logging'],'Different goals.']]},
+ {w:2,id:'decorator',t:'Decorator',i:'🎀',c:[
+  '**Intent**: add behaviour to an object by wrapping it in another object with the **same interface**. Wrappers can be stacked.',
+  'Example: Coffee → MilkDecorator(Coffee) → SugarDecorator(MilkDecorator(Coffee)); each adds to cost().',
+  'Real Java: new BufferedReader(new FileReader(f)), Collections.synchronizedList(list).'],
+  code:'interface DataSource { void write(String d); }\nclass Encrypted implements DataSource {\n  private final DataSource inner;\n  Encrypted(DataSource inner) { this.inner = inner; }\n  public void write(String d) { inner.write(encrypt(d)); }\n}\nnew Compressed(new Encrypted(new FileSource("a.txt")));',q:[
+  ['new BufferedReader(new FileReader("a.txt")) uses…',['Decorator','Adapter','Factory','Iterator'],'BufferedReader wraps a Reader and adds buffering.'],
+  ['You want logging, then retry, then caching around an API client, mixed per use. Pattern?',['Decorator: stack wrappers with the same interface','Singleton','Template method','Prototype'],'Each wrapper adds one concern.'],
+  ['Why not subclass for every combination instead?',['Combinations explode (LoggingRetryingCachingClient…)','Subclassing is illegal','Decorators are faster','No reason'],'Wrapping composes freely.']]},
+ {w:2,id:'facade',t:'Facade',i:'🏢',c:[
+  '**Intent**: give a simple front door to a complicated subsystem.',
+  'Example: placeOrder() inside an OrderFacade calls inventory, payment, shipping and email so the controller makes one call.',
+  'It doesn\'t hide the subsystem completely; it just offers an easy path for the common case.'],
+  code:'class OrderFacade {\n  void placeOrder(Cart c) {\n    inventory.reserve(c);\n    payment.charge(c.total());\n    shipping.schedule(c);\n    email.sendConfirmation(c);\n  }\n}',q:[
+  ['A controller makes 6 calls to different services to place an order. Simplify with…',['Facade','Prototype','Iterator','Flyweight'],'One simple method in front.'],
+  ['Facade vs Adapter?',['Facade simplifies many classes; Adapter converts one interface','Same thing','Adapter simplifies many classes','Facade changes data types'],'Different problems.'],
+  ['SLF4J giving one simple logging API over many logging libraries is close to…',['A facade','A singleton','A command','A state machine'],'Its name means Simple Logging Facade for Java.']]},
+ {w:2,id:'proxy',t:'Proxy',i:'🛡',c:[
+  '**Intent**: a stand-in with the same interface that **controls access** to the real object.',
+  'Kinds: **virtual proxy** (load lazily), **protection proxy** (check permissions), **remote proxy** (call over the network), **caching proxy**.',
+  'Real Java/Spring: @Transactional and @Cacheable work through proxies; Hibernate lazy-loading uses proxies.'],
+  code:'class CachedVideoService implements VideoService {\n  private final VideoService real; private final Map<String,Video> cache = new HashMap<>();\n  public Video get(String id) {\n    return cache.computeIfAbsent(id, real::get);\n  }\n}',q:[
+  ['Spring\'s @Transactional starts and commits a transaction around your method using…',['A proxy','A builder','An iterator','A prototype'],'Spring wraps your bean in a proxy.'],
+  ['Loading a huge image only when it is first displayed is a…',['Virtual proxy','Decorator for colour','Singleton','Facade'],'Lazy loading behind the same interface.'],
+  ['Proxy vs Decorator: the proxy\'s main purpose is…',['Controlling access (lazy, security, remote, cache)','Adding new features to stack','Changing the interface','Creating families'],'Structure looks alike; intent differs.']]},
+ {w:2,id:'composite',t:'Composite',i:'🌳',c:[
+  '**Intent**: treat single objects and groups of objects the same way, in a tree.',
+  'Example: a File and a Folder both implement size(); a folder\'s size() sums its children, which may be files or folders.',
+  'Used for menus, org charts, UI component trees, expression trees.'],
+  code:'interface Node { long size(); }\nclass FileNode implements Node { long bytes; public long size(){ return bytes; } }\nclass Folder implements Node {\n  List<Node> kids = new ArrayList<>();\n  public long size(){ return kids.stream().mapToLong(Node::size).sum(); }\n}',q:[
+  ['Files and folders, where folders contain both, all answering size(). Pattern?',['Composite','Adapter','Observer','Builder'],'A part-whole tree with one interface.'],
+  ['An org chart where a manager\'s salaryTotal() includes their team is…',['Composite','Singleton','Strategy','Proxy'],'Leaves and groups share the method.'],
+  ['The key idea of Composite is…',['Clients treat a leaf and a group the same way','Only one instance exists','Objects are copied','Requests pass along a chain'],'Uniform treatment of the tree.']]},
+ {w:3,id:'strategy',t:'Strategy',i:'♟',c:[
+  '**Intent**: define a family of algorithms, put each in its own class, and swap them at runtime.',
+  'Example: pricing (normal, surge, festive) or sorting with different Comparators.',
+  'Real Java: Comparator passed to Collections.sort, ThreadPoolExecutor\'s rejection policies.'],
+  code:'interface PricingStrategy { double price(Ride r); }\nclass SurgePricing implements PricingStrategy {\n  public double price(Ride r){ return r.base() * 1.8; }\n}\nride.setPricing(isPeak ? new SurgePricing() : new NormalPricing());',q:[
+  ['list.sort(Comparator.comparing(User::getAge)) is an example of…',['Strategy','Observer','Command','Composite'],'The comparison algorithm is plugged in.'],
+  ['An Uber-like app needs normal, surge and pool pricing, chosen at runtime. Pattern?',['Strategy','Singleton','Facade','Prototype'],'Swap the algorithm behind one interface.'],
+  ['Strategy helps follow which SOLID principle most directly?',['Open/Closed','Interface Segregation','Liskov','None'],'New algorithm = new class, no edits.'],
+  ['Strategy vs State?',['Strategy is picked by the client; State changes itself as the object\'s state changes','Same thing','State is chosen by the user each call','Strategy stores history'],'Similar shape, different driver.']]},
+ {w:3,id:'observer',t:'Observer',i:'👀',c:[
+  '**Intent**: when one object changes, all its subscribers are notified automatically (publish/subscribe inside your code).',
+  'Example: an Order publishes "paid"; email, analytics and inventory listeners react without Order knowing them.',
+  'Real Java/Spring: event listeners, ApplicationEventPublisher + @EventListener, PropertyChangeListener. Kafka is the same idea across services.'],
+  code:'interface OrderListener { void onPaid(Order o); }\nclass Order {\n  private final List<OrderListener> listeners = new ArrayList<>();\n  void subscribe(OrderListener l) { listeners.add(l); }\n  void markPaid() { listeners.forEach(l -> l.onPaid(this)); }\n}',q:[
+  ['A YouTube channel notifies all subscribers of a new video. Pattern?',['Observer','Builder','Adapter','Prototype'],'One-to-many notifications.'],
+  ['Spring\'s @EventListener methods reacting to published events use…',['Observer','Singleton','Template Method','Flyweight'],'Publisher and listeners don\'t know each other.'],
+  ['A main benefit of Observer is…',['Loose coupling: the subject doesn\'t know who listens','Exactly one instance','Fewer objects','Faster loops'],'Add listeners without editing the subject.']]},
+ {w:3,id:'command',t:'Command',i:'🎮',c:[
+  '**Intent**: wrap a request as an object, so you can queue it, log it, retry it, or **undo** it.',
+  'Example: an editor where each action (TypeText, DeleteLine) is a Command with execute() and undo(); a stack of commands gives undo/redo.',
+  'Real Java: Runnable and Callable passed to an ExecutorService are commands.'],
+  code:'interface Command { void execute(); void undo(); }\nclass TypeText implements Command {\n  public void execute(){ doc.insert(pos, text); }\n  public void undo()   { doc.delete(pos, text.length()); }\n}\nhistory.push(cmd); cmd.execute();   // Ctrl+Z → history.pop().undo()',q:[
+  ['Undo and redo in a text editor are usually built with…',['Command','Observer','Facade','Adapter'],'Each action knows how to reverse itself.'],
+  ['executor.submit(() -> sendEmail()) hands over a…',['Command (a Runnable)','Builder','Proxy','Composite'],'A request packaged as an object.'],
+  ['Queuing actions to run later, and retrying failed ones, fits…',['Command','Singleton','Prototype','Iterator'],'Requests become data you can store.']]},
+ {w:3,id:'template',t:'Template Method',i:'📋',c:[
+  '**Intent**: a base class fixes the steps of an algorithm; subclasses fill in some steps.',
+  'Example: DataImporter.run() = open() → parse() → validate() → save(); CsvImporter and JsonImporter only override parse().',
+  'Real Java/Spring: JdbcTemplate, AbstractList, HttpServlet.service() calling doGet/doPost.'],
+  code:'abstract class DataImporter {\n  public final void run() { open(); parse(); validate(); save(); }\n  protected abstract void parse();\n  void open() {/*…*/} void validate() {/*…*/} void save() {/*…*/}\n}\nclass CsvImporter extends DataImporter { protected void parse(){ /* CSV */ } }',q:[
+  ['HttpServlet.service() calling your doGet() or doPost() is…',['Template Method','Strategy','Observer','Adapter'],'The base class owns the flow.'],
+  ['Why is run() often final in the template?',['So subclasses can\'t change the order of steps','For speed','Java requires it','To make it a singleton'],'Steps vary, the skeleton doesn\'t.'],
+  ['Template Method uses ___, Strategy uses ___.',['inheritance; composition','composition; inheritance','singletons; factories','queues; locks'],'Classic contrast interviewers like.']]},
+ {w:3,id:'state',t:'State',i:'🚥',c:[
+  '**Intent**: an object changes its behaviour when its internal state changes, as if it changed class.',
+  'Example: a vending machine in Idle, HasCoin or Dispensing state; insertCoin() does something different in each.',
+  'Replaces big switch statements on a status field. Great for order lifecycles, elevators, traffic lights.'],
+  code:'interface MachineState { void insertCoin(Machine m); void dispense(Machine m); }\nclass Idle implements MachineState {\n  public void insertCoin(Machine m){ m.setState(new HasCoin()); }\n  public void dispense(Machine m){ System.out.println("Insert a coin first"); }\n}',q:[
+  ['A vending machine behaves differently when idle, holding a coin, or sold out. Pattern?',['State','Builder','Adapter','Prototype'],'One class per state.'],
+  ['An order moves Created → Paid → Shipped → Delivered, and cancel() acts differently in each. Pattern?',['State','Observer','Facade','Singleton'],'Behaviour depends on the current state.'],
+  ['What does the State pattern usually replace?',['A large switch on a status field repeated in many methods','Constructors','Interfaces','Loops'],'Each state class owns its behaviour.']]},
+ {w:3,id:'chain',t:'Chain of Responsibility',i:'⛓',c:[
+  '**Intent**: pass a request along a chain of handlers; each handles it or passes it on.',
+  'Example: support tickets go to bot → agent → manager. Or request checks: auth → rate limit → validation → controller.',
+  'Real Java/Spring: servlet Filters and Spring Security\'s filter chain, logger hierarchies.'],
+  code:'abstract class Handler {\n  private Handler next;\n  Handler setNext(Handler n){ this.next = n; return n; }\n  void handle(Request r){ if (next != null) next.handle(r); }\n}\nauth.setNext(rateLimit).setNext(validate);',q:[
+  ['Spring Security running authentication, then CSRF, then authorization filters is…',['Chain of Responsibility','Composite','Singleton','Builder'],'Each filter handles or passes on.'],
+  ['An expense needs approval: under ₹10k team lead, under ₹1L manager, else director. Pattern?',['Chain of Responsibility','Strategy','Prototype','Adapter'],'Pass up the chain until someone can approve.'],
+  ['A key benefit is…',['The sender doesn\'t know which handler will process the request','Only one object exists','It removes interfaces','It is always fastest'],'Handlers can be added or reordered freely.']]},
+ {w:3,id:'iterator',t:'Iterator',i:'🔁',c:[
+  '**Intent**: walk through a collection without knowing how it is stored inside.',
+  'Real Java: every Collection gives an Iterator; the for-each loop uses it. Implement Iterable to make your own class work in for-each.',
+  'Iterator.remove() is the safe way to delete while looping (otherwise ConcurrentModificationException).'],
+  code:'class Playlist implements Iterable<Song> {\n  private final Song[] songs;\n  public Iterator<Song> iterator() { return Arrays.asList(songs).iterator(); }\n}\nfor (Song s : playlist) play(s);',q:[
+  ['for (String s : list) works because List provides…',['An Iterator','A Builder','A Proxy','An Observer'],'for-each is sugar over Iterator.'],
+  ['Removing items inside a for-each throws ConcurrentModificationException. Safe way?',['Use iterator.remove() (or removeIf)','Catch the exception','Use a bigger list','Use a while(true)'],'The iterator keeps itself consistent.'],
+  ['To let your own class work in for-each, implement…',['Iterable','Comparable','Runnable','Cloneable'],'Return an Iterator from iterator().']]},
+ {w:4,id:'spot',t:'Boss: Spot the pattern in Java',i:'🔍',c:[
+  'Interviewers love asking "where have you seen this pattern?" Quick map:',
+  'Singleton → Spring beans, Runtime.getRuntime(). Factory → Calendar.getInstance(). Builder → StringBuilder, HttpRequest.newBuilder(). Adapter → Arrays.asList, InputStreamReader.',
+  'Decorator → BufferedReader, Collections.synchronizedList. Proxy → @Transactional, Hibernate lazy loading. Strategy → Comparator. Observer → event listeners. Command → Runnable. Template → JdbcTemplate, HttpServlet. Chain → servlet filters. Iterator → for-each.'],q:[
+  ['Which pattern is this? Runtime.getRuntime()',['Singleton','Builder','Observer','Composite'],'One Runtime per JVM.'],
+  ['Which pattern is this? Collections.synchronizedList(list)',['Decorator','Factory','Iterator','State'],'Same List interface, adds locking.'],
+  ['Which pattern is this? Arrays.asList(array)',['Adapter','Singleton','Command','Template Method'],'Makes an array look like a List.'],
+  ['Which pattern is this? JdbcTemplate handling connections while you supply the row mapping',['Template Method','Observer','Prototype','Facade only'],'It owns the steps; you fill one in.'],
+  ['Which pattern is this? ExecutorService.submit(task)',['Command','Iterator','Adapter','Composite'],'The task is a request object.'],
+  ['Which pattern is this? Spring\'s @Cacheable returning a cached result without running your method',['Proxy','Builder','State','Chain of Responsibility'],'A proxy intercepts the call.']]},
+ {w:4,id:'lld-parking',t:'Boss: Design a parking lot',i:'🅿',c:[
+  'The classic low-level design (LLD) round: a parking lot with floors, spot sizes (bike, car, truck), tickets and payment.',
+  'Classes: ParkingLot (often a singleton), Floor, Spot (Small/Medium/Large), Vehicle, Ticket, Payment.',
+  'Patterns that fit: **Strategy** for spot allocation and pricing, **Factory** for creating vehicles or spots, **Singleton** for the lot, **Observer** for a "lot full" display board.'],q:[
+  ['Pricing differs for weekdays, weekends and events. Pattern?',['Strategy','Prototype','Iterator','Adapter'],'Swap the pricing algorithm.'],
+  ['Displays at the entrance must update when spots fill up. Pattern?',['Observer','Builder','Command','Facade'],'Boards subscribe to spot changes.'],
+  ['"Nearest free spot" vs "fill lowest floor first" should be swappable. Pattern?',['Strategy','Singleton','Composite','Proxy'],'Allocation is an algorithm too.'],
+  ['>','Order the entry flow',['Vehicle arrives at the gate','Find a free spot that fits','Mark the spot taken and issue a ticket','Driver parks'],'Exit: pay by ticket, free the spot.']]},
+ {w:4,id:'lld-vending',t:'Boss: Vending machine and elevator',i:'🛗',c:[
+  'Two more LLD favourites. A **vending machine** is the textbook **State** pattern: Idle → HasMoney → Dispensing → Idle (plus SoldOut).',
+  'An **elevator system**: each Elevator has a state (MovingUp, MovingDown, Idle, DoorsOpen); a Dispatcher picks which elevator answers a call using a **Strategy** (nearest car, least busy).',
+  'Buttons pressed become **Command**-like requests in a queue.'],q:[
+  ['Which pattern models the vending machine\'s behaviour best?',['State','Facade','Builder','Iterator'],'Behaviour depends on the machine\'s current state.'],
+  ['Choosing which elevator answers a floor call, with swappable rules, is…',['Strategy','Prototype','Adapter','Singleton'],'The dispatch rule is an algorithm.'],
+  ['The machine is SoldOut and someone inserts a coin. In the State pattern…',['The SoldOut state\'s insertCoin() refunds it','A switch statement in the Machine handles it','It crashes','The coin is kept'],'Each state decides its own response.'],
+  ['>','Order a vending purchase',['Idle: insert money','HasMoney: choose item','Dispensing: drop item and change','Back to Idle'],'Each arrow is a state change.']]}
+];
+
+/* ===== Learning paths: game engine (Fun with System Design, Design Patterns) ===== */
+const TRACKS={
+ sd:{name:'Fun with System Design',short:'SD Quest',lessons:SD_LESSONS,worlds:SD_WORLDS,box:'sdPath',view:'sdquest'},
+ dp:{name:'Design Patterns',short:'Patterns',lessons:DP_LESSONS,worlds:DP_WORLDS,box:'dpPath',view:'dpquest'}
+};
+const LEARN_HEARTS=3,LEARN_REVIEW_QS=5;
+function learnRec(tk){if(!game.learn||typeof game.learn!=='object')game.learn={};if(!game.learn[tk]||typeof game.learn[tk]!=='object')game.learn[tk]={};return game.learn[tk];}
+const learnDone=(tk,id)=>{const r=learnRec(tk)[id];return!!(r&&r.first);};
+function learnDue(tk){const today=dateStamp(new Date()),rec=learnRec(tk);return TRACKS[tk].lessons.filter(l=>{const r=rec[l.id];return r&&r.first&&Number(r.stage)<REV_DONE&&isStamp(r.due)&&r.due<=today;});}
+function learnNext(tk){return TRACKS[tk].lessons.find(l=>!learnDone(tk,l.id));}
+function learnUnlocked(tk,i){return i===0||learnDone(tk,TRACKS[tk].lessons[i-1].id);}
+function mdLite(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
+function learnStars(n){return '★'.repeat(n||0)+'☆'.repeat(3-(n||0));}
+function learnTrackXp(tk){return game.log.filter(e=>e.t==='learn'&&e.track===tk).reduce((a,e)=>a+(Number(e.xp)||0),0);}
+
+function renderTrack(tk){
+ const T=TRACKS[tk],box=document.getElementById(T.box);if(!box)return;
+ const rec=learnRec(tk),L=T.lessons,doneN=L.filter(l=>learnDone(tk,l.id)).length,stars=L.reduce((a,l)=>a+((rec[l.id]&&rec[l.id].stars)||0),0);
+ const next=learnNext(tk),due=learnDue(tk),mastered=L.filter(l=>rec[l.id]&&Number(rec[l.id].stage)>=REV_DONE).length;
+ let html=`<div class="card learn-top"><div class="learn-stats"><div><b>${doneN}/${L.length}</b><small>Levels cleared</small></div><div><b>${stars}<span>/${L.length*3}</span></b><small>Stars</small></div><div><b>${learnTrackXp(tk).toLocaleString()}</b><small>XP earned here</small></div><div><b>${mastered}</b><small>Mastered</small></div></div><div class="bar"><span style="width:${Math.round(doneN/L.length*100)}%"></span></div><div class="learn-actions">${next?`<button class="btn primary" type="button" onclick="learnOpen('${tk}','${next.id}')">▶ ${doneN?'Continue':'Start'}: ${esc(next.t)}</button>`:'<span class="pill done">Every level cleared</span>'}${due.length?`<button class="btn learn-review" type="button" onclick="learnOpen('${tk}','${due[0].id}','review')">⟳ Review ${due.length} level${due.length>1?'s':''} due</button>`:''}<span class="mini">3 hearts per level · stars for clean runs · cleared levels come back for quick reviews after 1, 3, 7 and 14 days</span></div></div>`;
+ T.worlds.forEach((wn,wi)=>{
+  const items=L.map((l,i)=>({l,i})).filter(x=>x.l.w===wi);if(!items.length)return;
+  const wDone=items.filter(x=>learnDone(tk,x.l.id)).length;
+  html+=`<div class="card learn-world"><div class="card-head"><div><h3>${esc(wn)}</h3><div class="sub">${wDone} / ${items.length} CLEARED</div></div>${wDone===items.length?'<span class="pill done">World cleared</span>':''}</div><div class="learn-path">${items.map(({l,i},k)=>{
+   const r=rec[l.id],done=learnDone(tk,l.id),open=learnUnlocked(tk,i),isNext=next&&next.id===l.id,isDue=due.some(d=>d.id===l.id);
+   const cls=done?'done':isNext?'next':open?'open':'locked';
+   return `<button type="button" class="lnode ${cls}${isDue?' due':''}" style="--off:${[0,1,2,1][k%4]}" onclick="learnOpen('${tk}','${l.id}')" title="${esc(l.t)}"><span class="lnode-i">${open?l.i:'🔒'}</span><span class="lnode-t"><b>${esc(l.t)}</b><small>${done?learnStars(r.stars)+(Number(r.stage)>=REV_DONE?' · mastered':isDue?' · review due':''):isNext?'Up next':open?'Open':'Locked'}</small></span></button>`;}).join('')}</div></div>`;
+ });
+ if(tk==='sd')html+='<p class="mini">World 4 holds the designs reported most often in Interview Prep DB (via Lodely), each with a link to the real reported question. Each level also links to the matching Hello Interview lesson on your System Design page.</p>';
+ box.innerHTML=html;
+}
+function renderLearnDash(){
+ const el=document.getElementById('learnDash');if(!el)return;
+ el.innerHTML=Object.keys(TRACKS).map(tk=>{const T=TRACKS[tk],L=T.lessons,d=L.filter(l=>learnDone(tk,l.id)).length,n=learnNext(tk),due=learnDue(tk).length;
+  return `<div class="card learn-mini"><div class="card-head"><div><h3>${esc(T.name)}</h3><div class="sub">${d} / ${L.length} LEVELS${due?` · ${due} REVIEW DUE`:''}</div></div><button class="btn primary" type="button" onclick="${n?`learnOpen('${tk}','${n.id}')`:`nav('${T.view}')`}">${n?'▶ Play':'Open'}</button></div><div class="bar"><span style="width:${Math.round(d/L.length*100)}%"></span></div><p class="mini" style="margin:8px 0 0">${n?`Next: ${esc(n.t)}`:'All levels cleared. Keep your reviews going.'}</p></div>`;}).join('');
+}
+
+/* ---- Playing a level ---- */
+let lp=null;
+function learnBuildQs(lesson,mode){
+ let qs=lesson.q.map(q=>q[0]==='>'?{type:'order',q:q[1],items:q[2],why:q[3]}:{type:'mc',q:q[0],right:q[1][0],opts:shuffle(q[1]),why:q[2]});
+ if(mode==='review')qs=shuffle(qs).slice(0,LEARN_REVIEW_QS);
+ return qs;
+}
+function learnOpen(tk,id,mode){
+ const T=TRACKS[tk],i=T.lessons.findIndex(l=>l.id===id);if(i<0)return;
+ if(!learnUnlocked(tk,i)){toast(`Clear “${T.lessons[i-1].t}” first to unlock this level`);return;}
+ const lesson=T.lessons[i],done=learnDone(tk,id);
+ mode=mode||(done?'replay':'learn');
+ lp={tk,lesson,mode,phase:mode==='review'?'q':'cards',ci:0,queue:learnBuildQs(lesson,mode),qi:0,hearts:LEARN_HEARTS,mistakes:0,correct:0,combo:0,best:0,answered:false,pick:null,order:[],retried:new Set()};
+ document.getElementById('learnPlay').classList.add('show');document.body.classList.add('learn-open');renderLearn();
+}
+function learnClose(){lp=null;document.getElementById('learnPlay').classList.remove('show');document.body.classList.remove('learn-open');if(gameReady)renderGame();}
+function openHiLesson(slug){
+ learnClose();nav('systemdesign');
+ const a=[...document.querySelectorAll('#hiGroups a.hi-title')].find(x=>x.dataset.slug===slug);if(!a)return;
+ const d=a.closest('details');if(d)d.open=true;a.scrollIntoView({block:'center'});hiLinkClick({preventDefault(){},stopPropagation(){}},a);
+}
+function learnCardNext(dir){if(!lp)return;const n=lp.lesson.c.length+(lp.lesson.code?1:0);lp.ci+=dir;if(lp.ci<0)lp.ci=0;if(lp.ci>=n){lp.phase='q';lp.ci=n-1;}renderLearn();}
+function learnPick(i){
+ if(!lp||lp.phase!=='q'||lp.answered)return;const q=lp.queue[lp.qi];if(q.type!=='mc'||i<0||i>=q.opts.length)return;
+ learnJudge(q.opts[i]===q.right,q.opts[i]);
+}
+function learnOrderTap(i){if(!lp||lp.answered)return;const q=lp.queue[lp.qi];if(!q.shuffled)return;if(!lp.order.includes(i))lp.order.push(i);renderLearn();}
+function learnOrderReset(){if(!lp||lp.answered)return;lp.order=[];renderLearn();}
+function learnOrderCheck(){if(!lp||lp.answered)return;const q=lp.queue[lp.qi];if(lp.order.length!==q.items.length)return;const ok=lp.order.every((k,pos)=>q.shuffled[k]===q.items[pos]);learnJudge(ok,null);}
+function learnJudge(ok,pick){
+ const q=lp.queue[lp.qi];lp.answered=true;lp.pick=pick;lp.lastOk=ok;
+ if(ok){lp.combo++;lp.best=Math.max(lp.best,lp.combo);if(!q.retry)lp.correct++;playSound('tick');}
+ else{lp.combo=0;lp.mistakes++;lp.hearts--;playSound('miss');
+  if(lp.mode!=='review'&&!q.retry&&lp.hearts>0){const again=Object.assign({},q,{retry:true});if(again.type==='mc')again.opts=shuffle(again.opts);lp.queue.push(again);}}
+ renderLearn();
+}
+function learnContinue(){
+ if(!lp)return;
+ if(lp.phase==='done'||lp.phase==='fail')return;
+ if(!lp.answered)return;
+ if(lp.hearts<=0){lp.phase='fail';playSound('miss');renderLearn();return;}
+ lp.qi++;lp.answered=false;lp.pick=null;lp.order=[];
+ if(lp.qi>=lp.queue.length){learnFinish();return;}
+ renderLearn();
+}
+function learnFinish(){
+ const {tk,lesson,mode}=lp,today=dateStamp(new Date()),rec=learnRec(tk),r=rec[lesson.id]||{};
+ const stars=lp.mistakes===0?3:lp.mistakes===1?2:1,first=!r.first;
+ let xp;
+ if(mode==='review'){
+  xp=3*lp.correct+10;const pass=lp.mistakes<=1;
+  r.stage=pass?Math.min(REV_DONE,(Number(r.stage)||0)+1):0;r.due=r.stage>=REV_DONE?'':dAdd(today,pass?REV_STEPS[r.stage]:1);
+ }else if(first){xp=5*lp.correct+20+(stars===3?10:0);r.first=today;r.stage=0;r.due=dAdd(today,1);}
+ else xp=2*lp.correct+5;
+ r.stars=Math.max(Number(r.stars)||0,stars);r.last=today;r.plays=(Number(r.plays)||0)+1;rec[lesson.id]=r;
+ gameLog({t:'learn',xp,track:tk,id:lesson.id,kind:mode==='review'?'review':first?'done':'replay',stars});gameSave();
+ lp.phase='done';lp.result={xp,stars,first,mode,stage:r.stage};
+ const T=TRACKS[tk],wl=T.lessons.filter(l=>l.w===lesson.w),worldDone=first&&wl.every(l=>learnDone(tk,l.id));
+ renderLearn();
+ if(worldDone)celebrate({xp,title:`${T.worlds[lesson.w].split('·')[0].trim()} cleared!`,sub:`${T.worlds[lesson.w].split('·')[1]?.trim()||''} · ${learnStars(stars)}`,big:true,sound:'win'});
+ else celebrate({xp,title:mode==='review'?'Review done!':stars===3?'Perfect level!':'Level cleared!',sub:`${lesson.t} · ${learnStars(stars)}${lp.best>=3?` · best combo x${lp.best}`:''}`,sound:stars===3?'quest':'solve'});
+}
+function renderLearn(){
+ const box=document.getElementById('learnPlayBox');if(!lp){box.innerHTML='';return;}
+ const {lesson,tk}=lp,T=TRACKS[tk],qTotal=lp.queue.length;
+ const top=`<div class="lp-top"><button class="btn ghost" type="button" onclick="learnClose()" aria-label="Close">✕</button><div class="bar lp-bar"><span style="width:${lp.phase==='cards'?0:Math.round(Math.min(lp.qi,qTotal)/qTotal*100)}%"></span></div><span class="lp-hearts" title="Hearts left">${'❤'.repeat(Math.max(0,lp.hearts))}<i>${'❤'.repeat(LEARN_HEARTS-Math.max(0,lp.hearts))}</i></span>${lp.combo>=2?`<span class="lp-combo">🔥 x${lp.combo}</span>`:''}</div>`;
+ const head=`<div class="lp-head"><span class="sub">${esc(T.short.toUpperCase())} · ${esc(T.worlds[lesson.w].split('·')[0].trim().toUpperCase())}${lp.mode==='review'?' · REVIEW':lp.mode==='replay'?' · REPLAY':''}</span><h3>${lesson.i} ${esc(lesson.t)}</h3></div>`;
+ let body='';
+ if(lp.phase==='cards'){
+  const n=lesson.c.length+(lesson.code?1:0),isCode=lesson.code&&lp.ci===lesson.c.length,last=lp.ci===n-1;
+  const links=last?`<div class="lp-links">${lesson.hi?`<button class="btn ghost" type="button" onclick="openHiLesson('${esc(lesson.hi)}')">📘 Full Hello Interview lesson</button>`:''}${lesson.lod?`<a class="btn ghost" href="${esc(lesson.lod[1])}" target="_blank" rel="noopener">The real reported question ↗</a>`:''}</div>`:'';
+  body=`<div class="lp-card">${isCode?`<div class="sub">IN CODE (JAVA)</div><pre class="lp-code">${esc(lesson.code)}</pre>`:`<p>${mdLite(lesson.c[lp.ci])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
+ }else if(lp.phase==='q'){
+  const q=lp.queue[lp.qi];
+  if(q.type==='mc'){
+   body=`<p class="lp-q">${q.retry?'<span class="pill todo">Second try</span> ':''}${mdLite(q.q)}</p><div class="lp-opts">${q.opts.map((o,i)=>{let c='';if(lp.answered){if(o===q.right)c=' right';else if(o===lp.pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${lp.answered?'disabled':''} onclick="learnPick(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>`;
+  }else{
+   if(!q.shuffled){q.shuffled=shuffle(q.items);if(q.shuffled.every((x,k)=>x===q.items[k])&&q.items.length>1)q.shuffled=q.shuffled.slice(1).concat(q.shuffled[0]);}
+   body=`<p class="lp-q">${q.retry?'<span class="pill todo">Second try</span> ':''}${mdLite(q.q)} <span class="mini">(tap in order)</span></p><div class="lp-order-picked">${lp.order.map((k,pos)=>{const ok=lp.answered?q.shuffled[k]===q.items[pos]:null;return `<span class="lp-chip picked${ok===true?' right':ok===false?' wrong':''}">${pos+1}. ${esc(q.shuffled[k])}</span>`;}).join('')||'<span class="mini">Your order shows here</span>'}</div><div class="lp-order-pool">${q.shuffled.map((it,k)=>`<button type="button" class="lp-chip" ${lp.order.includes(k)||lp.answered?'disabled':''} onclick="learnOrderTap(${k})">${esc(it)}</button>`).join('')}</div>${lp.answered?'':`<div class="lp-foot"><button class="btn ghost" type="button" onclick="learnOrderReset()">Reset</button><button class="btn primary" type="button" onclick="learnOrderCheck()" ${lp.order.length===q.items.length?'':'disabled'}>Check</button></div>`}`;
+   if(lp.answered&&!lp.lastOk)body+=`<p class="mini">Right order: ${q.items.map((x,k)=>`${k+1}. ${esc(x)}`).join(' → ')}</p>`;
+  }
+  if(lp.answered)body+=`<div class="lp-feedback ${lp.lastOk?'ok':'bad'}"><b>${lp.lastOk?['Nice!','Correct!','Exactly.','Sharp!'][lp.qi%4]:'Not quite.'}</b> ${mdLite(q.why||'')}<button class="btn primary" type="button" onclick="learnContinue()">${lp.hearts<=0?'See result':'Continue ›'}</button></div>`;
+ }else if(lp.phase==='done'){
+  const r=lp.result,next=learnNext(tk),due=learnDue(tk);
+  body=`<div class="lp-end"><div class="lp-stars">${learnStars(r.stars)}</div><h3>${r.mode==='review'?'Review complete':r.stars===3?'Perfect level!':'Level cleared!'}</h3><p><b>+${r.xp} XP</b> · ${lp.correct} right first try · ${lp.mistakes} mistake${lp.mistakes===1?'':'s'}${lp.best>=3?` · best combo x${lp.best}`:''}</p><p class="mini">${r.mode==='review'?(r.stage>=REV_DONE?'Mastered. This level won\'t come back for review.':`Next review in ${REV_STEPS[r.stage]||1} day${(REV_STEPS[r.stage]||1)>1?'s':''}.`):r.first?'This level comes back tomorrow for a 1-minute review.':'Replays keep your best stars.'}</p><div class="lp-foot">${due.length?`<button class="btn ghost" type="button" onclick="learnOpen('${tk}','${due[0].id}','review')">⟳ Review next (${due.length})</button>`:''}<button class="btn ghost" type="button" onclick="learnClose()">Back to map</button>${next?`<button class="btn primary" type="button" onclick="learnOpen('${tk}','${next.id}')">Next level: ${esc(next.t)} ›</button>`:''}</div></div>`;
+ }else if(lp.phase==='fail'){
+  body=`<div class="lp-end"><div class="lp-stars">💔</div><h3>Out of hearts</h3><p>You got ${lp.correct} right. Read the cards once more and try again; most people clear it on the second go.</p><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnClose()">Back to map</button><button class="btn primary" type="button" onclick="learnOpen('${tk}','${lesson.id}',${lp.mode==='review'?"'review'":'undefined'})">Try again</button></div></div>`;
+ }
+ box.innerHTML=top+head+body;
+}
+document.addEventListener('keydown',e=>{
+ if(!lp)return;if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(e.key==='Escape'){e.preventDefault();learnClose();return;}
+ if(lp.phase==='cards'){if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();learnCardNext(1);}else if(e.key==='ArrowLeft'){e.preventDefault();learnCardNext(-1);}return;}
+ if(lp.phase==='q'){const q=lp.queue[lp.qi],n=Number(e.key);
+  if(!lp.answered&&q.type==='mc'&&n>=1&&n<=q.opts.length){e.preventDefault();learnPick(n-1);}
+  else if(lp.answered&&(e.key==='Enter'||e.key===' ')){e.preventDefault();learnContinue();}}
+});
+function renderLearnAll(){Object.keys(TRACKS).forEach(renderTrack);renderLearnDash();}
 
 document.getElementById('hiGroups').addEventListener('change',()=>{if(gameReady)renderGame();});
 document.getElementById('usGroups').addEventListener('change',()=>{if(gameReady)renderGame();});
