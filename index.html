@@ -437,6 +437,9 @@ body.learn-open{overflow:hidden}
 .lp-end{text-align:center;padding:10px 0}.lp-end h3{margin:6px 0;font-size:22px}.lp-end .lp-foot{justify-content:center}
 .lp-stars{font-size:38px;color:var(--gold);letter-spacing:6px}
 @media(max-width:650px){.learn-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lnode{margin-left:0}}
+.role-focus{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.role-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:end;margin:10px 0}.role-row .legend-line{grid-column:1}.role-row .bar{grid-column:1;margin-top:4px}.role-row .btn,.role-row .pill{grid-column:2;grid-row:1/3;align-self:center}
+.role-row small{color:var(--muted);font-weight:500}
 </style>
 </head>
 <body>
@@ -455,9 +458,10 @@ body.learn-open{overflow:hidden}
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
   <button class="nav-btn" data-view="sdquest"><span class="ico">🎮</span> SD Quest</button>
   <button class="nav-btn" data-view="dpquest"><span class="ico">🧩</span> Design Patterns</button>
+  <button class="nav-btn" data-view="resume"><span class="ico">📄</span> My Resume</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
  </nav>
- <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 13 · SD Quest, Design Patterns</p></div>
+ <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 15 · My Resume, Docker, Kubernetes</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -682,13 +686,19 @@ body.learn-open{overflow:hidden}
  </section>
 
  <section class="view" id="sdquest">
-  <div class="hero"><div class="eyebrow">FUN WITH SYSTEM DESIGN · FROM ZERO TO BOSS DESIGNS</div><h3>Learn system design by playing, one short level at a time.</h3><p>Each level is a few quick cards, then questions: pick the component, spot the bottleneck, put the steps in order. You have 3 hearts, clean runs earn 3 stars, and every cleared level unlocks the next. World 4 is the designs companies ask about most.</p></div>
+  <div class="hero"><div class="eyebrow">FUN WITH SYSTEM DESIGN · FROM ZERO TO BOSS DESIGNS</div><h3>Learn system design by playing, one short level at a time.</h3><p>Each level is a few quick cards, then questions: pick the component, spot the bottleneck, put the steps in order. You have 3 hearts, clean runs earn 3 stars, and every cleared level unlocks the next. World 4 is the designs companies ask about most. World 5, Docker and Kubernetes, is open from the start, so you can learn it in any order.</p></div>
   <div id="sdPath"></div>
  </section>
 
  <section class="view" id="dpquest">
   <div class="hero"><div class="eyebrow">DESIGN PATTERNS · FROM OOP BASICS TO LLD ROUNDS</div><h3>Learn the patterns Java interviews ask about, by playing.</h3><p>Start with OOP and SOLID, then creational, structural and behavioral patterns, each with a small Java example and quick questions. The last world mixes them like a real low-level design round: spot the pattern in Java and Spring, design a parking lot, a vending machine and an elevator.</p></div>
   <div id="dpPath"></div>
+ </section>
+
+ <section class="view" id="resume">
+  <div class="hero"><div class="eyebrow">MY RESUME · BE READY FOR EVERY LINE</div><h3>Know every line and every skill on your Rubrik resume.</h3><p>Each level takes one resume line or skill: what it means in plain words, then the questions an interviewer is likely to ask (why, trade-offs, numbers, what went wrong). Every part is open, so start anywhere. It uses only what your resume says plus general concepts.</p></div>
+  <div id="rsSkills" style="margin-bottom:16px"></div>
+  <div id="rsPath"></div>
  </section>
 
  <section class="view" id="usaco">
@@ -847,7 +857,7 @@ function update(id,key,value){
  persist();
  if(solvedNow&&gameReady)onSolved(q);
 }
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',systemdesign:'System Design',usaco:'USACO Guide',arena:'Arena',sdquest:'Fun with System Design',dpquest:'Design Patterns'})[view];}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',systemdesign:'System Design',usaco:'USACO Guide',arena:'Arena',sdquest:'Fun with System Design',dpquest:'Design Patterns',resume:'My Resume'})[view];}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.goto)));
 
@@ -1415,7 +1425,7 @@ const GROUP_NAME=Object.fromEntries(READY_GROUPS.map(g=>[g[0],g[1]]));
 const COMPANIES=[
  {id:'google',name:'Google',mark:'G',prior:{graphs:3,dp:3,trees:2,arrays:2,strings:2,stack:1,heaps:1,bsearch:1,window:1},qs:['08G34CLsBGt3fkk4cBXt','09Js2cXy32MJ2x7R3utH','38pJMaHnZ08UoIg3lmPA','72Ddh9xKag6qgchexhNr','7V4Z9DuaBYpVBIwHrVR0','7WjiWfoiwKFeMNaLIC1G','7Wlq1otsQohlibJWJajv','8EIfwNzgqxBb7qT7GUye','8fEu90ofK23SJrxGpZEe','8gTzxGIDe75a1UY2mve8','9GX015SiujZadRAhtdgr','bsDSZty9SrN4boyJK9uD','c383rMX7mTvwZrGsBqvn','CtdrZU9gcOPCGUYdmVK4','DNnNuMgvW4xUo0A9oaAU']},
  {id:'microsoft',name:'Microsoft',mark:'M',prior:{trees:3,ll:3,arrays:2,dp:2,strings:1,stack:1,heaps:1,bsearch:1,backtrack:1},qs:['2zAjmuxqiWJQSv3BfZo6','6khGDpDpZsom4ZtLoC82','7BsTKghwl0DlNCsIt1Qz','7cOrrUA1ywtJglsVSg2o','7LRWpbvNQasYkfufAspL','aK21VD9sBqGsDxwra1Np','AkfjTwYSSJwLgrowINAy']},
- {id:'rubrik',name:'Rubrik',mark:'R',prior:{graphs:2,stack:2,bsearch:2,window:1,backtrack:1,arrays:1,trees:1},qs:['anNP7SyJh3ZAtnrZhmd8','fe8e5Aq6Y8F6pQXbIvTQ','iAjg8X3r4ZrQUvrm6k4s','jquerT2gyqGt1eQB6T0m','ygispFSOkk4LP3n7Zeue','zyojExMGuvT3k8KE35uo']},
+ {id:'rubrik',name:'Rubrik',mark:'R',role:'Software Engineer, Enterprise Apps · Bangalore',focus:[{label:'Docker',track:'sd',ids:['k-containers','k-images','k-dockerfile','k-compose']},{label:'Kubernetes',track:'sd',ids:['k-pods','k-deploy','k-service','k-scale','k-config']},{label:'Design patterns',track:'dp'},{label:'Your resume',track:'rs'}],prior:{graphs:2,stack:2,bsearch:2,window:1,backtrack:1,arrays:1,trees:1},qs:['anNP7SyJh3ZAtnrZhmd8','fe8e5Aq6Y8F6pQXbIvTQ','iAjg8X3r4ZrQUvrm6k4s','jquerT2gyqGt1eQB6T0m','ygispFSOkk4LP3n7Zeue','zyojExMGuvT3k8KE35uo']},
  {id:'apple',name:'Apple',mark:'A',prior:{arrays:3,ll:2,trees:2,stack:2,dp:2,graphs:1,heaps:1,strings:1},qs:['09Js2cXy32MJ2x7R3utH','0Dk2tdYKdo8m4DbaqxYV','0n3T3IGtfdeoyfsqdT0f','1eaDnUaghpFctSVtHR5M','2IEAduQ0HnW9Kfra9Efw','5FEitsB9MHP6YSdwoj5H','6u0RxzTPHtYjqaLVH2ad','7287qvw6xAhD9RmEdQVl','7BsTKghwl0DlNCsIt1Qz','7Wlq1otsQohlibJWJajv','9GX015SiujZadRAhtdgr','8gTzxGIDe75a1UY2mve8','9BYbL9P115XCQqRMDsP4']},
  {id:'goldman-sachs',name:'Goldman Sachs',mark:'GS',prior:{arrays:3,dp:3,bits:2,graphs:1,stack:1,ll:1,greedy:1,heaps:1},qs:['0Dk2tdYKdo8m4DbaqxYV','1eaDnUaghpFctSVtHR5M','49HWU9bFC7nXJ4qvMTYJ','5CH0duplQJliE0OUwViE','5S1Tc35LTGuqHdl21BKc','6NkX9O4YlSx9mm2lmvLk','6u0RxzTPHtYjqaLVH2ad','7vnFXvRhBiNqOQSs9dhc','8tfr7YK8M1oCc5RpMrLJ','9BYbL9P115XCQqRMDsP4']},
  {id:'atlassian',name:'Atlassian',mark:'At',prior:{arrays:2,heaps:2,strings:2,graphs:2,stack:2,trees:1},qs:['bKPh5d4CbNeroO9fDliX','eTSPlnRFQU5qKsjtorTW','L0QQvognYWt5KBkDzYKl','MAKJMI29jD5HaphNDyw3','maKuYPx3NKHtOpRqAy5P','OCjcniEKMlDdvyiFMXhI','qqsfc81cF12JU8JgPhhJ','qusxoeOY23ZgHqTyNiRs','zzm93lSIsJtMJFBurl1a']},
@@ -1438,8 +1448,16 @@ function renderReadiness(){
  const weakest=r.rows.slice(0,6).slice().sort((a,b)=>a.p-b.p)[0];
  document.getElementById('readyCard').innerHTML=`<div class="card-head"><div><h3>${esc(sel.name)} readiness</h3><div class="sub">HOW MUCH OF ${esc(sel.name.toUpperCase())}'S FREQUENT TOPICS YOU'VE COVERED</div></div><div class="ready-ring" style="--p:${r.pct}"><b>${r.pct}%</b></div></div>`+
   r.rows.slice(0,6).map(x=>`<div class="ready-row"><div class="legend-line"><span>${esc(GROUP_NAME[x.g])} <small>· ${x.share}% of ${esc(sel.name)}'s mix</small></span><b>${Math.round(x.p*100)}% <small>(${x.done}/${x.total})</small></b></div><div class="bar"><span style="width:${Math.round(x.p*100)}%;background:${x.p>=.7?'var(--green)':x.p>=.4?'var(--gold)':'var(--red)'}"></span></div></div>`).join('')+
-  `<p class="mini ready-tip">${weakest&&weakest.p<1?`Biggest gap: <b>${esc(GROUP_NAME[weakest.g])}</b>, ${weakest.total-weakest.done} left in your bank.`:'Every top topic is covered.'} Boss fights won here: ${rec.wins} of ${rec.fights}.</p>`;
+  roleFocusHtml(sel)+`<p class="mini ready-tip">${weakest&&weakest.p<1?`Biggest gap: <b>${esc(GROUP_NAME[weakest.g])}</b>, ${weakest.total-weakest.done} left in your bank.`:'Every top topic is covered.'} Boss fights won here: ${rec.wins} of ${rec.fights}.</p>`;
  document.getElementById('readyAll').innerHTML=COMPANIES.map(c=>{const x=companyReadiness(c,gs),b=bossRecord(c.id);return `<button type="button" class="ready-mini${c.id===sel.id?' active':''}" onclick="arenaPick('${c.id}')"><div class="legend-line"><span><b>${esc(c.name)}</b></span><b>${x.pct}%</b></div><div class="bar"><span style="width:${x.pct}%"></span></div><small>${esc(x.rows.slice(0,3).map(y=>GROUP_NAME[y.g]).join(' · '))}${b.wins?` · ${b.wins} boss win${b.wins>1?'s':''}`:''}</small></button>`;}).join('');
+}
+// Skills a specific role asks for beyond DSA, linked to the SD Quest and Design Patterns levels that teach them.
+function roleFocusHtml(co,title){
+ if(!co.focus||typeof TRACKS==='undefined')return '';
+ return `<div class="role-focus"><div class="sub">${title||'ROLE FOCUS'}${co.role?` · ${esc(co.role.toUpperCase())}`:''}</div>${co.focus.map(f=>{
+  const ids=f.ids||TRACKS[f.track].lessons.map(l=>l.id),done=ids.filter(id=>learnDone(f.track,id)).length;
+  const next=f.ids?ids.find(id=>!learnDone(f.track,id)):(learnNext(f.track)||{}).id;
+  return `<div class="role-row"><div class="legend-line"><span><b>${esc(f.label)}</b> <small>· ${esc(TRACKS[f.track].short)}</small></span><b>${done}/${ids.length}</b></div><div class="bar"><span style="width:${Math.round(done/ids.length*100)}%;background:var(--violet)"></span></div>${!next?'<span class="pill done">Done</span>':learnUnlocked(f.track,TRACKS[f.track].lessons.findIndex(l=>l.id===next))?`<button class="btn ghost" type="button" onclick="learnOpen('${f.track}','${next}')">▶ ${done?'Continue':'Start'}</button>`:`<span class="pill" title="Clear the level before it to unlock">Unlocks after ${esc(TRACKS[f.track].lessons[TRACKS[f.track].lessons.findIndex(l=>l.id===next)-1].t)}</span>`}</div>`;}).join('')}</div>`;
 }
 function arenaPick(id){if(game.co===id)return;game.co=id;gameSave();bossFlash=null;renderArena();}
 
@@ -1746,6 +1764,7 @@ const QUESTS=[
  {id:'lesson',name:()=>'Complete a system design lesson',goal:()=>1,val:s=>s.lesson},
  {id:'sdl',name:()=>'Clear a Fun with System Design level',goal:()=>1,val:s=>s.sdl},
  {id:'dpl',name:()=>'Clear a Design Patterns level',goal:()=>1,val:s=>s.dpl},
+ {id:'rsl',name:()=>'Clear a My Resume level',goal:()=>1,val:s=>s.rsl},
  {id:'graphdp',name:()=>'Solve a Graphs or DP question',goal:()=>1,val:s=>s.graphdp,ok:()=>data.some(q=>(q.module==='Graphs'||q.module==='Dynamic Programming')&&q.status!=='Done')}
 ];
 function hashStr(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
@@ -1758,7 +1777,7 @@ function questStats(){
  const today=dateStamp(new Date()),solvedQs=data.filter(q=>q.status==='Done'&&q.completedAt===today),log=game.log.filter(e=>e.d===today);
  return{solved:solvedQs.length,pro:solvedQs.filter(q=>q.level==='Pro').length,graphdp:solvedQs.filter(q=>q.module==='Graphs'||q.module==='Dynamic Programming').length,
   rev:log.filter(e=>e.t==='rev').length,quizBest:Math.max(0,...log.filter(e=>e.t==='quiz').map(e=>Number(e.score)||0)),quizRight:Math.max(0,...log.filter(e=>e.t==='quiz').map(e=>Number(e.correct)||0)),
-  sdl:log.filter(e=>e.t==='learn'&&e.track==='sd').length,dpl:log.filter(e=>e.t==='learn'&&e.track==='dp').length,
+  sdl:log.filter(e=>e.t==='learn'&&e.track==='sd').length,dpl:log.filter(e=>e.t==='learn'&&e.track==='dp').length,rsl:log.filter(e=>e.t==='learn'&&e.track==='rs').length,
   boss:log.filter(e=>e.t==='boss').length,lesson:Object.values(hiState.done||{}).filter(v=>isStamp(v)&&v.slice(0,10)===today).length};
 }
 // Called on every render: newly finished quests are paid out once and celebrated.
@@ -1789,7 +1808,7 @@ function checkRankUp(){
 /* ===== Learning paths: content ===== */
 // Question format: [question, [right answer, wrong, wrong, wrong], why]  (options are shuffled on screen)
 // Ordering format: ['>', question, [steps in the right order], why]
-const SD_WORLDS=['World 1 · Foundations','World 2 · Building blocks','World 3 · Patterns','World 4 · Boss designs (most asked)'];
+const SD_WORLDS=['World 1 · Foundations','World 2 · Building blocks','World 3 · Patterns','World 4 · Boss designs (most asked)','World 5 · Docker and Kubernetes'];
 const SD_LESSONS=[
  {w:0,id:'framework',t:'How the interview works',i:'🗺',hi:'in-a-hurry/delivery',c:[
   'A system design round is 45–60 minutes where **you lead**. The interviewer gives a vague prompt like "Design Instagram" and watches how you think.',
@@ -2050,7 +2069,88 @@ const SD_LESSONS=[
   ['Why a separate queue per channel?',['A slow SMS provider doesn\'t hold up push notifications','Queues are free','To store photos','To make emails faster than light'],'Isolate failures and scale each channel on its own.'],
   ['The email provider is down for 5 minutes. Workers should…',['Retry with backoff, then dead-letter','Drop the email','Crash','Send SMS instead without asking'],'Temporary failures deserve retries.'],
   ['A worker crashes after sending but before marking done, so the job reruns. What stops a duplicate?',['An idempotency check on the notification id','Nothing','A CDN','A bigger worker'],'At-least-once delivery needs idempotent consumers.'],
-  ['A user turned off marketing emails. Where is that respected?',['The notification service checks preferences before queuing','The email provider','The CDN','The user\'s inbox'],'Check before sending.']]}
+  ['A user turned off marketing emails. Where is that respected?',['The notification service checks preferences before queuing','The email provider','The CDN','The user\'s inbox'],'Check before sending.']]},
+ {w:4,id:'k-containers',t:'Containers vs virtual machines',i:'🐳',c:[
+  '"It works on my machine" happens because your laptop and the server have different Java versions, libraries and settings.',
+  'A **container** packages your app **with everything it needs** (JDK, libraries, config) so it runs the same everywhere. **Docker** is the tool that builds and runs containers.',
+  'A **virtual machine** carries a whole guest operating system (GBs, boots in minutes). Containers **share the host\'s kernel**, so they are small (MBs) and start in seconds.',
+  'Containers are **isolated**: each has its own files, processes and network, but they are lighter than VMs.'],q:[
+  ['The app works on your laptop but crashes on the server because of a different Java version. What fixes this for good?',['Ship the app in a container with its own JDK','Install more RAM on the server','Rewrite it in Python','Restart the server'],'The container carries the exact runtime with it.'],
+  ['Why does a container start much faster than a virtual machine?',['It shares the host\'s kernel instead of booting a whole OS','It has more CPU','It skips your code','It runs in the browser'],'No guest OS to boot.'],
+  ['Which tool builds and runs containers?',['Docker','Maven','Git','Postman'],'Maven builds the JAR; Docker packages and runs it.'],
+  ['Compared with a VM, a container is usually…',['Megabytes in size and starts in seconds','Gigabytes in size and starts in minutes','Exactly the same','Only for databases'],'That is why teams run many containers per machine.']]},
+ {w:4,id:'k-images',t:'Images, layers and registries',i:'📦',c:[
+  'An **image** is the read-only recipe and files for a container. A **container** is a running instance of an image, like an object made from a class.',
+  'Images are built in **layers** (base OS, JDK, your JAR). Unchanged layers are **cached**, so rebuilding after a code change is fast.',
+  'Images live in a **registry** (Docker Hub, Amazon ECR, Google Artifact Registry). You **docker push** to share and **docker pull** to download.',
+  'Tag images with a version, like myapp:1.4.2, rather than relying on :latest.'],q:[
+  ['Image vs container is most like…',['Class vs object','Table vs row','Folder vs file','CPU vs RAM'],'One image, many running containers.'],
+  ['You changed one line of Java. Why is the rebuild fast?',['Unchanged layers (base OS, JDK) come from the cache','Docker skips the build','The JAR is not copied','Containers are faster than VMs'],'Only the layers after the change rebuild.'],
+  ['Where do teams store images so servers can download them?',['A registry like Docker Hub or Amazon ECR','In Git','In the database','In the browser cache'],'push to share, pull to run.'],
+  ['Why tag images as myapp:1.4.2 instead of only :latest?',['You know exactly which version runs and can roll back','latest is not allowed','Tags make images smaller','It is faster to type'],':latest changes under your feet.']]},
+ {w:4,id:'k-dockerfile',t:'A Dockerfile for Spring Boot',i:'📝',codeLabel:'DOCKERFILE FOR A SPRING BOOT APP',c:[
+  'A **Dockerfile** is the list of steps to build an image: start FROM a base image, COPY files in, RUN commands, and set the command to start the app.',
+  'A **multi-stage build** compiles in one stage (with Maven and the full JDK) and copies only the JAR into a small runtime stage (JRE only). The final image is much smaller.',
+  'EXPOSE documents the port (8080 for Spring Boot). Run it with docker run -p 8080:8080 myapp:1.0, which maps your laptop\'s port to the container\'s.'],
+  code:'# Stage 1: build the JAR\nFROM maven:3.9-eclipse-temurin-21 AS build\nWORKDIR /app\nCOPY pom.xml .\nRUN mvn -q dependency:go-offline\nCOPY src ./src\nRUN mvn -q package -DskipTests\n\n# Stage 2: small runtime image\nFROM eclipse-temurin:21-jre\nWORKDIR /app\nCOPY --from=build /app/target/*.jar app.jar\nEXPOSE 8080\nENTRYPOINT ["java","-jar","app.jar"]',q:[
+  ['Why copy pom.xml and download dependencies before copying src?',['Dependencies are cached as a layer, so code changes don\'t re-download them','Maven requires that order','It makes the JAR smaller','It hides the source code'],'Layer order is a caching trick.'],
+  ['What does the multi-stage build buy you?',['A small final image with just the JRE and the JAR','Faster Java code','Two running containers','Automatic Kubernetes'],'Build tools stay out of production.'],
+  ['docker run -p 8080:8080 myapp:1.0 means…',['Port 8080 on your machine forwards to port 8080 in the container','Run 8080 copies','Use 8080 MB of RAM','Version 8080'],'host:container port mapping.'],
+  ['>','Put the Dockerfile steps in order',['FROM a base image','COPY the build files in','RUN the build','ENTRYPOINT to start the app'],'Base, copy, build, then how to start.']]},
+ {w:4,id:'k-compose',t:'Several containers with Docker Compose',i:'🧩',codeLabel:'DOCKER-COMPOSE.YML',c:[
+  'Real apps need more than one container: your Spring Boot API, PostgreSQL, maybe Redis.',
+  '**Docker Compose** describes them in one docker-compose.yml and starts them all with **docker compose up**.',
+  'Containers on the same Compose network reach each other **by service name**: the app connects to jdbc:postgresql://db:5432/…, not localhost.',
+  'Database data should live in a **volume**, otherwise it disappears when the container is removed.'],
+  code:'services:\n  app:\n    build: .\n    ports: ["8080:8080"]\n    environment:\n      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/shop\n    depends_on: [db]\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_DB: shop\n      POSTGRES_PASSWORD: example\n    volumes: ["pgdata:/var/lib/postgresql/data"]\nvolumes:\n  pgdata:',q:[
+  ['In Compose, how does the app container reach the database?',['By the service name, e.g. db:5432','localhost:5432','The database\'s public IP','It can\'t'],'Compose gives each service a DNS name.'],
+  ['You remove the Postgres container and all data is gone. What was missing?',['A volume for the database files','A bigger image','A second app container','An EXPOSE line'],'Volumes outlive containers.'],
+  ['Which command starts every service in docker-compose.yml?',['docker compose up','docker build','mvn spring-boot:run','kubectl apply'],'One command for the whole stack.']]},
+ {w:4,id:'k-pods',t:'Kubernetes: clusters, nodes and pods',i:'☸',c:[
+  'Docker runs containers on one machine. **Kubernetes (K8s)** runs them across **many machines** and keeps them healthy.',
+  'A **cluster** has a **control plane** (the brain that decides what runs where) and **worker nodes** (the machines that run your containers).',
+  'The smallest unit is a **pod**: one container (sometimes a few tightly linked ones) with its own IP. Pods are **disposable**; Kubernetes replaces them, it doesn\'t repair them.',
+  'You talk to the cluster with **kubectl**, and you describe what you want in **YAML** files ("3 copies of my app"). Kubernetes works to make reality match.'],q:[
+  ['What is the smallest thing Kubernetes schedules?',['A pod','A node','A cluster','A Dockerfile'],'A pod wraps one or more containers.'],
+  ['Which part decides which node runs a new pod?',['The control plane (its scheduler)','The pod itself','Docker Hub','The load balancer'],'The control plane is the brain.'],
+  ['A pod crashes. What does Kubernetes do?',['Creates a fresh replacement pod','Repairs the same pod in place','Emails you and waits','Deletes the node'],'Pods are cattle, not pets.'],
+  ['You write "I want 3 copies of my app" in YAML. This style is called…',['Declarative: describe the goal and Kubernetes makes it so','Imperative: run each step by hand','Procedural','Random'],'You declare the desired state.']]},
+ {w:4,id:'k-deploy',t:'Deployments and self-healing',i:'🔁',codeLabel:'DEPLOYMENT.YAML',c:[
+  'You rarely create pods by hand. A **Deployment** says "keep N replicas of this image running".',
+  'Under it, a **ReplicaSet** counts pods. If a pod or even a whole node dies, new pods are started elsewhere: **self-healing**.',
+  'Change the image version in the Deployment and apply it, and Kubernetes rolls out the new version (next level covers how).',
+  'kubectl apply -f deployment.yaml creates or updates it; kubectl get pods shows what is running.'],
+  code:'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: orders-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels: { app: orders-api }\n  template:\n    metadata:\n      labels: { app: orders-api }\n    spec:\n      containers:\n        - name: app\n          image: myrepo/orders-api:1.4.2\n          ports: [{ containerPort: 8080 }]',q:[
+  ['You want 3 copies of your API always running. Which object?',['Deployment with replicas: 3','Three hand-made pods','A Dockerfile','A volume'],'The Deployment keeps the count.'],
+  ['A worker node dies and takes 2 pods with it. What happens?',['The Deployment starts 2 new pods on other nodes','Nothing until you notice','The app goes down for good','Kubernetes deletes the Deployment'],'Self-healing keeps replicas at 3.'],
+  ['Which command creates or updates resources from a YAML file?',['kubectl apply -f deployment.yaml','docker run','mvn package','git push'],'apply is declarative and repeatable.'],
+  ['In the YAML, how does the Deployment know which pods are its own?',['By matching labels (selector → app: orders-api)','By pod names','By IP address','It doesn\'t'],'Labels and selectors tie objects together.']]},
+ {w:4,id:'k-service',t:'Services and Ingress',i:'🚪',c:[
+  'Pods come and go and their IPs change. A **Service** gives a group of pods (picked by label) **one stable name and IP**, and load balances across them.',
+  'Types: **ClusterIP** (inside the cluster only, the default), **NodePort** (a port on every node), **LoadBalancer** (a cloud load balancer with a public IP).',
+  'An **Ingress** routes outside HTTP traffic by host or path, like api.myapp.com/orders → orders service, /users → users service.',
+  'Inside the cluster, the orders service calls the users service simply at http://users:8080.'],q:[
+  ['Pods restart and get new IPs. How do other services keep finding them?',['Through a Service with a stable name','By hardcoding pod IPs','By asking the user','Through Docker Hub'],'The Service tracks the current pods.'],
+  ['Which Service type is only reachable from inside the cluster?',['ClusterIP','LoadBalancer','NodePort','Ingress'],'ClusterIP is the internal default.'],
+  ['Send /orders to one service and /users to another under one domain. Use…',['An Ingress','A ConfigMap','A volume','A bigger pod'],'Ingress does HTTP routing by path or host.'],
+  ['Which earlier SD Quest idea is a Service doing for pods?',['Load balancing across replicas','Sharding a database','Caching','Fan-out on write'],'Same idea as World 2\'s load balancers.']]},
+ {w:4,id:'k-scale',t:'Scaling, rolling updates and probes',i:'📈',c:[
+  '**Scale** by changing replicas, or let a **Horizontal Pod Autoscaler (HPA)** add pods when CPU (or another metric) is high.',
+  'A **rolling update** replaces old pods with new ones a few at a time, so users never see downtime. If the new version misbehaves, **kubectl rollout undo** goes back.',
+  '**Readiness probe**: "can this pod take traffic yet?" (Spring Boot may need 20 seconds to start). **Liveness probe**: "is this pod stuck? Restart it." Spring Boot Actuator\'s /actuator/health endpoints are made for this.'],q:[
+  ['Traffic doubles every evening. What adds pods automatically?',['A Horizontal Pod Autoscaler','A bigger Dockerfile','A ConfigMap','An Ingress'],'HPA scales replicas on metrics.'],
+  ['You ship version 1.5 and want zero downtime. Kubernetes does a…',['Rolling update, a few pods at a time','Full stop, then start','Manual SSH to every server','Database migration'],'Old pods keep serving until new ones are ready.'],
+  ['Version 1.5 has a bug in production. Fastest way back?',['kubectl rollout undo','Rebuild 1.4 from scratch','Delete the cluster','Wait for the next release'],'The Deployment keeps previous versions.'],
+  ['A new pod gets traffic before Spring Boot has finished starting, so requests fail. Add a…',['Readiness probe','Liveness probe only','Bigger image','Second Ingress'],'Readiness gates traffic until the app is ready.'],
+  ['>','Order a rolling update',['Apply the Deployment with the new image tag','Kubernetes starts a new pod','Readiness probe passes and it gets traffic','An old pod is stopped, and the cycle repeats'],'Repeat until all pods run the new version.']]},
+ {w:4,id:'k-config',t:'ConfigMaps and Secrets',i:'🔐',c:[
+  'Don\'t bake settings into the image. The same image should run in dev, staging and prod with different config.',
+  'A **ConfigMap** holds plain settings (feature flags, URLs). A **Secret** holds sensitive values (database passwords, API keys).',
+  'Both are given to pods as **environment variables** or **mounted files**. Spring Boot reads env vars like SPRING_DATASOURCE_URL automatically.',
+  'Secrets are only base64-encoded by default, not encrypted: limit who can read them, and turn on encryption at rest or use a vault.'],q:[
+  ['Where should the production database password live?',['A Kubernetes Secret, given to the pod as an env var','Inside the Docker image','In application.properties in Git','In the pod name'],'Keep secrets out of images and Git.'],
+  ['Same image, different URLs in staging and prod. Use…',['A ConfigMap per environment','A different Dockerfile per environment','Hardcoded if/else in Java','A new cluster per URL'],'Config outside the image.'],
+  ['Is a Kubernetes Secret encrypted by default?',['No, only base64-encoded; restrict access and enable encryption at rest','Yes, always with AES','Secrets can\'t be read at all','Only on Tuesdays'],'A classic interview gotcha.']]}
 ];
 
 const DP_WORLDS=['World 1 · OOP and SOLID','World 2 · Creational patterns','World 3 · Structural patterns','World 4 · Behavioral patterns','World 5 · Boss rounds'];
@@ -2254,17 +2354,194 @@ const DP_LESSONS=[
   ['>','Order a vending purchase',['Idle: insert money','HasMoney: choose item','Dispensing: drop item and change','Back to Idle'],'Each arrow is a state change.']]}
 ];
 
+/* ===== My Resume: drill every line you will be asked about ===== */
+// Built only from what the resume itself says, plus general concepts. Nothing internal.
+const RS_WORLDS=['Part 1 · Payments work (Wero)','Part 2 · AWS OpenSearch work','Part 3 · Ensuredit and the internship','Part 4 · Every skill on your resume','Part 5 · Project and telling your story'];
+const RS_LESSONS=[
+ {w:0,id:'r-wero',t:'Launching Wero end to end',i:'💶',c:[
+  '**Your line:** drove the end-to-end launch of Wero, a new SEPA Instant bank-to-bank payment method replacing iDEAL across Europe; designed, built and tested the integration from Amazon\'s checkout to the Wero network via Stripe.',
+  '**What it means:** SEPA Instant moves euros between bank accounts in about 10 seconds, any time of day. iDEAL was the Dutch bank payment method that Wero is replacing.',
+  '**The shape of it:** checkout → your payment service → a payment processor (Stripe) → the Wero network → the customer\'s bank. Stripe handles the network connection, so Amazon talks to one partner API.',
+  '**Be ready for:** why use a processor, what "end to end" covered for you, how you tested a payment flow without real money (sandbox / test mode), and what you would do differently.'],q:[
+  ['An interviewer asks "What is SEPA Instant?" Best short answer?',['Euro bank-to-bank transfers that settle in seconds, 24/7','A card network like Visa','A buy-now-pay-later product','A crypto wallet'],'Keep it to one sentence, then move to your part.'],
+  ['"Why integrate through Stripe instead of connecting to the Wero network directly?"',['One partner API for many methods, and they handle network certification and bank connectivity','Stripe is cheaper for everything','Wero has no API','To avoid testing'],'Trade-off: less to build and certify, but you depend on a partner.'],
+  ['How do you test a payment integration before launch without moving real money?',['Use the processor\'s test or sandbox mode plus automated tests for each payment state','Test in production with your own card only','Skip tests and watch metrics','Ask customers to try it'],'Name the states you tested: success, failure, pending, refund, dispute.'],
+  ['"What does end-to-end mean in your line?" A strong answer…',['Names the pieces you owned: design, build, test and launch from checkout to the network','Says "I did everything"','Lists every teammate','Talks only about the deadline'],'Be specific about your part and the hand-offs.'],
+  ['>','Put the payment path in order',['Customer picks Wero at checkout','Your payment service creates the payment','Stripe sends it to the Wero network','The customer\'s bank confirms it'],'Practise drawing this in 30 seconds.']]},
+ {w:0,id:'r-aof',t:'The account-on-file recurring flow',i:'🔁',c:[
+  '**Your line:** designed and owned the account-on-file (AOF) recurring flow, the hardest part of the launch: off-session charging of a saved account, the consent and mandate lifecycle, and risk-based step-up re-authentication; authored the HLD and drove it through design review.',
+  '**Off-session** means charging when the customer isn\'t there (a subscription renewal). **On-session** means they are at checkout and can approve.',
+  'A **mandate** is the customer\'s recorded permission to be charged later. It has a lifecycle: created → active → revoked or expired. No valid mandate, no charge.',
+  '**Step-up re-authentication**: when risk is high (new device, big amount), ask the customer to approve again instead of charging silently.',
+  'An **HLD** (high-level design) covers the problem, requirements, the flow, the data, failure cases and alternatives considered. Design review is where others challenge it.'],q:[
+  ['What makes an off-session charge harder than a checkout payment?',['The customer isn\'t there to approve, so you need valid consent and a plan when the charge fails or needs approval','It is always cheaper','It skips the payment processor','It never fails'],'Failures and re-approval are the hard part.'],
+  ['The customer revokes their mandate. A renewal charge is due tomorrow. What should happen?',['Don\'t charge; mark the mandate revoked and ask the customer for a new payment method','Charge anyway once','Retry every hour','Charge a different customer'],'Consent rules everything.'],
+  ['Why make step-up re-authentication risk-based instead of always asking?',['Asking every time adds friction and lost renewals; ask only when risk is high','Regulators forbid asking','It is easier to code','Customers like more prompts'],'Balance safety and conversion.'],
+  ['A retry of an off-session charge after a timeout must not charge twice. What do you use?',['An idempotency key per charge attempt','A longer timeout','A second mandate','A cache'],'Same key → same result from the processor.'],
+  ['"What was in your HLD?" A strong answer covers…',['Requirements, the flow, mandate states, failure handling and alternatives you rejected','Only the class names','Only the timeline','Only the team members'],'Mention one alternative and why you didn\'t pick it.']]},
+ {w:0,id:'r-webhooks',t:'Processor, webhooks and disputes',i:'📨',c:[
+  '**Your line:** built the payment-processor and dispute integration end to end: event-driven webhook processing via async queues, signed partner authentication, AWS KMS-signed dispute-evidence uploads, and automated tests gating every release.',
+  '**Webhooks** are calls the processor makes to you when something happens (payment succeeded, dispute opened). Good practice: verify, put the event on a **queue**, reply 200 fast, process in the background, and **dedupe by event id** because webhooks can arrive twice or out of order.',
+  '**Signed partner authentication**: requests carry a signature made with a shared secret or key, so you can prove they came from the partner and weren\'t changed.',
+  '**Disputes** (chargebacks): the customer\'s bank pulls the money back; the merchant can respond with **evidence**. **AWS KMS** keeps keys inside managed hardware and signs data without exposing the key.',
+  '**Release gating**: a deployment only moves forward if the automated tests pass.'],q:[
+  ['Why put webhooks on a queue instead of processing them inside the HTTP request?',['Reply fast, absorb spikes, and retry failed processing without losing events','Queues are required by HTTP','It makes events arrive in order automatically','To avoid verifying them'],'Ack fast, process safely.'],
+  ['The same "dispute opened" webhook arrives twice. How do you avoid acting twice?',['Store processed event ids and skip duplicates (idempotent consumer)','Process both','Ask the partner to stop','Delete the queue'],'At-least-once delivery is normal.'],
+  ['How do you know a webhook really came from the processor?',['Verify its signature with the shared secret or public key before trusting it','Check the sender\'s IP only','Trust any request with JSON','Ask the customer'],'Reject unsigned or badly signed requests.'],
+  ['Why sign dispute evidence with KMS rather than a key in the code?',['The key never leaves KMS, access is controlled and logged','KMS is faster than any code','Keys in code are encrypted anyway','Evidence doesn\'t need signing'],'Never ship private keys with the app.'],
+  ['What does "tests gating every release" protect against?',['A change that breaks a payment flow reaching customers','Slow builds','Code reviews','Writing documentation'],'Payments break loudly and expensively.']]},
+ {w:0,id:'r-checkout',t:'Wero across three surfaces',i:'📱',c:[
+  '**Your line:** integrated Wero into checkout across 3 device surfaces (web, mobile web and the app), covering the payment-method list and the registration and authentication flow.',
+  '**What to be ready for:** how you kept behaviour the same on all three, how the customer registers and authenticates with their bank app, and how you launched safely.',
+  'Common good answers: one shared backend API so surfaces don\'t diverge, a **feature flag** to switch the method on per surface or market, and monitoring conversion and errors per surface after launch.'],q:[
+  ['How do you keep web, mobile web and the app consistent?',['Put the logic in one backend API the three surfaces call','Write the logic three times','Only test the web','Ship each a month apart without a plan'],'Thin clients, shared logic.'],
+  ['Why launch a new payment method behind a feature flag?',['You can turn it on gradually and switch it off fast if errors rise','Flags make code faster','Customers ask for flags','It removes testing'],'A kill switch is the safest rollout tool.'],
+  ['After launch, which metric tells you the new method works for customers?',['Payment success and conversion rate per surface','Number of code commits','Lines of code','Team size'],'Split by surface to spot one that misbehaves.']]},
+ {w:1,id:'r-throttle',t:'Fewer throttled queries',i:'🚦',c:[
+  '**Your line:** raised query success 15-20% and cut throttling failures 50% in a distributed cloud query service via recursive segment downgrading that retries a throttled query on the next free compute segment, behind an AppConfig feature flag.',
+  '**Throttling**: the system rejects work when a resource is at capacity. Plain retries with backoff wait for the same busy resource; **your approach retries on the next free segment** of compute instead.',
+  '**Recursive** means it can keep stepping down, so a good design caps the depth and logs each step to avoid retry storms.',
+  '**AWS AppConfig** feature flags let you turn the behaviour on gradually and switch it off without a deploy.'],q:[
+  ['In one sentence, what does throttling mean?',['The service rejects requests because a resource is at capacity','The network is down','The query has a syntax error','The user has no permission'],'Then say why it hurt success rates.'],
+  ['Why is moving a throttled query to the next free segment better than plain retry-with-backoff?',['It uses capacity that is free now instead of waiting for the busy one','It is simpler','It never fails','It removes the need for monitoring'],'That is the core of your idea.'],
+  ['What stops a recursive fallback from making overload worse?',['A cap on how many times it steps down, plus metrics on each step','Unlimited retries','Removing the feature flag','Bigger queries'],'Interviewers will ask about retry storms.'],
+  ['"How did you measure 15-20%?" The strongest answer shape is…',['Query success rate before vs after, on comparable traffic, with the flag as the switch','"It felt faster"','Counting lines changed','Asking the team'],'Explain the baseline and the comparison.'],
+  ['Why ship it behind an AppConfig flag?',['Turn it on gradually and off instantly without a redeploy','Flags are required by Java','To hide it from code review','To make queries faster'],'Safe rollout story.']]},
+ {w:1,id:'r-warmpool',t:'Predictive warm-pool autoscaling',i:'🔥',c:[
+  '**Your line:** halved OCU compute consumption with a predictive warm-pool autoscaling system for the EMR-based query platform that forecasts demand from historical and live query traffic to pre-size cloud compute.',
+  '**OCU** = OpenSearch Compute Unit, the unit of compute capacity that is billed.',
+  'A **warm pool** keeps capacity ready so queries don\'t wait for a cold start. Too big wastes money; too small brings cold starts back.',
+  '**Reactive** autoscaling adds capacity after load rises. **Predictive** scaling forecasts demand (from past patterns like time of day, plus live traffic) and sizes the pool ahead of time.'],q:[
+  ['What problem does a warm pool solve?',['Cold starts: waiting for new compute to come up when a query arrives','Security','Data loss','DNS failures'],'Ready capacity = fast first query.'],
+  ['Predictive vs reactive scaling: the key difference?',['Predictive sizes capacity before demand arrives, reactive after','Reactive is always cheaper','Predictive never uses data','They are the same'],'You forecast from history and live traffic.'],
+  ['What is the main trade-off in sizing a warm pool?',['Cost of idle capacity vs latency from cold starts','CPU vs disk brand','Java vs Python','Reads vs writes'],'Your result: same experience at about half the compute.'],
+  ['How would you check the forecast is good enough?',['Compare predicted vs actual demand over time and track cold starts and idle capacity','Trust it if the code compiles','Ask users','Check once on launch day'],'Name a metric for each side of the trade-off.']]},
+ {w:1,id:'r-cicd',t:'Auto-rollback and quieter alarms',i:'🛡',c:[
+  '**Your line:** hardened the CI/CD pipeline: replaced a 21-30 min manual rollback with alarm-triggered auto-rollback and promotion blockers across 16 production stages, and cut alarm noise 80% (25+ to under 5 weekly tickets) via cross-account alarm aggregation.',
+  '**CI/CD**: every change is built, tested and deployed through stages (beta, gamma, then production regions).',
+  '**Auto-rollback**: if a deployment trips an alarm (errors, latency), the pipeline rolls back by itself. **Promotion blockers** stop a change from moving to the next stage while alarms are firing.',
+  '**Alarm noise / fatigue**: too many alarms and people stop reacting. **Aggregation** combines related alarms from many accounts into fewer, meaningful ones.'],q:[
+  ['Why is alarm-triggered auto-rollback better than a manual rollback?',['It reacts in minutes without waiting for a person, so fewer customers see the bad change','It is cheaper to write','Manual rollbacks are illegal','It removes the need for tests'],'Your number: 21-30 minutes of manual work removed.'],
+  ['What does a promotion blocker do?',['Stops a change moving to the next stage while alarms fire','Speeds up the build','Approves code reviews','Deletes old versions'],'Limits the blast radius to one stage.'],
+  ['What is alarm fatigue?',['So many noisy alarms that people start ignoring real ones','A tired on-call engineer','Too few alarms','A slow dashboard'],'Your fix took 25+ weekly tickets to under 5.'],
+  ['>','Order what happens when a bad change ships',['Change deploys to a stage','An alarm fires on errors or latency','The pipeline rolls back automatically','Promotion to the next stage is blocked'],'Practise telling it as a story.']]},
+ {w:2,id:'r-async',t:'Async policy downloads at Ensuredit',i:'📦',c:[
+  '**Your line:** re-architected policy downloads into an asynchronous, event-driven design using AWS SNS, SQS and Lambda, scaling beyond 17,000 policies.',
+  '**Before vs after:** a synchronous request that does all the work times out as volume grows. Async: accept the request, publish an event, let workers do the work, notify when ready.',
+  '**SNS** is pub/sub: one message to many subscribers. **SQS** is a queue: messages wait until a worker takes them. **Lambda** runs the worker code without managing servers.',
+  'Add a **dead-letter queue** for messages that keep failing, and make workers **idempotent** because SQS can deliver a message twice.'],q:[
+  ['SNS vs SQS in one line?',['SNS pushes one message to many subscribers; SQS holds messages until a consumer pulls them','They are identical','SQS is for email only','SNS stores files'],'Often used together: SNS fans out into SQS queues.'],
+  ['Why did async help you scale past 17,000 policies?',['Work is spread over many workers in the background instead of one long request','Async code is always faster per item','It skips validation','It uses fewer AWS services'],'Requests return fast; throughput scales with workers.'],
+  ['A policy message fails every time. Where does it end up?',['A dead-letter queue for investigation','It retries forever','It is deleted silently','It goes back to the user'],'Keeps the main queue healthy.'],
+  ['SQS delivers the same message twice. What protects you?',['An idempotent worker, e.g. skip a policy already generated','A bigger Lambda','Turning off retries','Nothing is needed'],'At-least-once delivery.']]},
+ {w:2,id:'r-pool',t:'Connection pooling',i:'🏊',c:[
+  '**Your line:** optimized database connection pooling to 10 concurrent connections, cutting overload incidents by 25%.',
+  'Opening a database connection is slow, and each one uses database memory. A **pool** keeps a fixed set of open connections and lends them out.',
+  'More connections is not always faster: past a point the database spends its time switching between them. A right-sized pool queues extra work briefly instead of overloading the database.',
+  'With Lambda, every concurrent function can open its own connections, which is a common cause of overload; a pool or a proxy in front of the database helps.'],q:[
+  ['Why does capping the pool at 10 reduce overload?',['The database handles a few busy connections better than hundreds competing','10 is a magic number','It makes queries shorter','It turns off writes'],'Too many connections = thrashing.'],
+  ['What happens to a request when all 10 connections are busy?',['It waits briefly for a free connection (or times out)','It opens connection 11 anyway','It is dropped silently','It goes to another database'],'Queueing is controlled backpressure.'],
+  ['Why are database connections a common problem with Lambda?',['Many concurrent functions can each open connections and exhaust the database','Lambda can\'t use databases','Lambda has no network','Connections are free in Lambda'],'Mention a pool or a proxy.']]},
+ {w:2,id:'r-bulk',t:'Bulk CSV upload with validation',i:'📄',c:[
+  '**Your line:** developed a bulk upload system with a validation Lambda to process CSV files, reducing processing time by 70%.',
+  'A typical shape: the file lands in **S3**, an event triggers a **validation Lambda**, valid rows go on for processing, and bad rows come back as a clear error report instead of failing the whole file.',
+  'Be ready for: how you handled a 1-in-10,000 bad row, very large files (split into chunks), and how you measured the 70%.'],q:[
+  ['One row in a 50,000-row CSV has a bad date. Best behaviour?',['Process the valid rows and report the bad row with the reason','Reject the whole file silently','Guess the date','Crash the Lambda'],'Partial success with a clear report.'],
+  ['What usually triggers the validation Lambda?',['An S3 upload event','A user refreshing the page','A cron every year','DNS'],'Event-driven again.'],
+  ['A file is too big for one Lambda run. What do you do?',['Split it into chunks and process them in parallel','Increase the file size limit','Ask users for smaller companies','Ignore the rest'],'Lambda has time and memory limits.']]},
+ {w:2,id:'r-intern',t:'Internship: Step Functions and translated FAQs',i:'🎓',c:[
+  '**Your lines:** engineered a microservice API for coverage validation, orchestrating workflows using AWS Step Functions and reducing manual effort by 40%; crafted a localized FAQ system using the t function from useTranslation, decreasing support queries by 25%.',
+  '**AWS Step Functions** run a workflow as a state machine: steps, branches, retries and error handling are defined outside your code and visible in a diagram.',
+  '**useTranslation** (react-i18next) gives a t("key") function that returns the right text for the user\'s language, so one page serves many languages.'],q:[
+  ['Why use Step Functions instead of chaining calls in code?',['Built-in retries, branching and a visible state for each run','It is always cheaper','It removes the need for APIs','It runs only on weekends'],'Orchestration you can see and debug.'],
+  ['What does t("faq.returns.title") do?',['Returns that text in the user\'s current language','Translates the code into Java','Sends an email','Logs an error'],'Keys in code, text in translation files.'],
+  ['How could a translated FAQ reduce support queries by 25%?',['Customers find answers in their own language instead of contacting support','Support was turned off','Fewer customers existed','It hid the contact button'],'Tie the feature to the outcome.']]},
+ {w:3,id:'s-java',t:'Java and Spring Boot',i:'☕',c:[
+  '**Java** basics interviewers probe: the JVM runs bytecode; objects live on the **heap**, local variables on the **stack**; the **garbage collector** frees unreachable objects.',
+  'Collections: **ArrayList** (fast index), **LinkedList** (fast insert at ends), **HashMap** (key lookup in O(1) on average, needs good hashCode/equals), **TreeMap** (sorted keys).',
+  '**Spring Boot** builds a running app with little setup: **@RestController** for APIs, **@Service** and **@Repository** layers, and **dependency injection** (the container creates objects and passes them in).',
+  'Concurrency: **ExecutorService** runs tasks on a thread pool; **synchronized** and **ConcurrentHashMap** protect shared data.'],q:[
+  ['Two objects are equal by equals() but have different hashCode(). What breaks?',['HashMap and HashSet lookups stop finding them','Nothing','The JVM crashes','Sorting'],'Override both together.'],
+  ['What does Spring\'s dependency injection do?',['The container creates your beans and passes their dependencies in','It compiles Java faster','It creates database tables','It replaces the JVM'],'Easier testing and swapping.'],
+  ['Many threads update one shared map. Safest simple choice?',['ConcurrentHashMap','HashMap','ArrayList','TreeMap'],'Built for concurrent access.'],
+  ['Which annotation exposes a class\'s methods as HTTP endpoints?',['@RestController','@Repository','@Entity','@Bean'],'Pair it with @GetMapping, @PostMapping.']]},
+ {w:3,id:'s-aws-compute',t:'AWS compute: Lambda, ECS, Step Functions',i:'⚙',c:[
+  '**Lambda** runs a function per event with no servers to manage. Limits to know: max 15 minutes per run, cold starts, and a concurrency limit.',
+  '**ECS** runs containers (yes, Docker images) as long-running services or tasks, on EC2 or **Fargate** (no servers to manage).',
+  '**Step Functions** run multi-step workflows as a state machine with retries, branches and timeouts.',
+  'Rule of thumb: short event-driven work → Lambda; always-on services or long jobs → ECS; multi-step processes → Step Functions.'],q:[
+  ['A job takes 40 minutes. Lambda or ECS?',['ECS, because Lambda stops at 15 minutes','Lambda','Neither can','Step Functions alone, with no compute'],'Know the 15-minute limit.'],
+  ['What does ECS run?',['Containers, such as your Docker images','Only Python functions','SQL queries','DNS records'],'This links straight to your Docker learning.'],
+  ['An order flow needs validate → charge → ship, with retries and a compensating step on failure. Use…',['Step Functions','A single giant Lambda','A cron job','SES'],'Orchestration with visible state.']]},
+ {w:3,id:'s-aws-data',t:'AWS messaging and storage',i:'🗂',c:[
+  '**SNS**: pub/sub, one message to many subscribers. **SQS**: a queue that holds messages for workers. **SES**: sends email.',
+  '**S3**: object storage for files of any size. **DynamoDB**: a managed key-value / document database with single-digit-millisecond reads by key; design tables around your access patterns.',
+  '**KMS**: managed encryption keys; it encrypts, decrypts and signs without the key ever leaving it.'],q:[
+  ['Send one "order placed" event to billing, email and analytics. Use…',['SNS fanning out to an SQS queue per consumer','One SQS queue shared by all three','S3','KMS'],'Each consumer gets its own copy.'],
+  ['DynamoDB table design starts from…',['The queries you need to run (access patterns)','Normalising like SQL','The number of columns','The UI colours'],'Pick partition and sort keys for your queries.'],
+  ['Where do you store 10 GB of customer-uploaded PDFs?',['S3','DynamoDB items','SQS messages','Lambda memory'],'Files in S3, metadata in a database.']]},
+ {w:3,id:'s-aws-ops',t:'AWS operations: CloudWatch, CDK, AppConfig',i:'📟',c:[
+  '**CloudWatch**: metrics, logs and **alarms**. Alarms can trigger actions like a pipeline rollback, which is what your auto-rollback work used.',
+  '**CloudFormation / CDK**: infrastructure as code. CDK lets you define AWS resources in a real language (TypeScript, Java) and generates CloudFormation.',
+  '**AppConfig**: manages configuration and **feature flags** with gradual rollout and automatic rollback if alarms fire.'],q:[
+  ['Why define infrastructure with CDK instead of clicking in the console?',['It is reviewed, versioned and repeatable across environments','Clicking is not allowed','CDK is free and the console isn\'t','It makes Lambda faster'],'Infrastructure as code.'],
+  ['What turns a CloudWatch metric into an action?',['An alarm with a threshold','A log group','A dashboard','A tag'],'Alarms drive rollbacks and pages.'],
+  ['Why put a new behaviour behind an AppConfig flag?',['Roll it out gradually and turn it off without a deploy','To encrypt it','To store logs','To speed up builds'],'You did exactly this in OpenSearch.']]},
+ {w:3,id:'s-bigdata',t:'Search and data: OpenSearch, Spark, EMR, Athena, Glue, Airflow',i:'📊',c:[
+  '**OpenSearch**: search and analytics engine built on an **inverted index**; data is split into shards across nodes.',
+  '**Spark**: processes big data in parallel across a cluster, keeping data in memory between steps. **EMR** runs Spark (and similar tools) on AWS, including a serverless mode.',
+  '**Athena**: run SQL directly on files in S3. **Glue**: data catalog and ETL jobs. **Airflow**: schedules and orders data pipelines as DAGs (tasks with dependencies).'],q:[
+  ['Run a quick SQL query on CSV logs sitting in S3 without loading a database. Use…',['Athena','DynamoDB','SQS','Lambda alone'],'SQL over S3 files.'],
+  ['Why is Spark faster than older MapReduce for multi-step jobs?',['It keeps intermediate data in memory across steps','It uses one machine','It skips data','It only reads CSV'],'In-memory processing.'],
+  ['A nightly pipeline: extract → clean → aggregate → load, each after the last succeeds. Which tool schedules it?',['Airflow (a DAG)','SES','KMS','CloudFront'],'Tasks and their dependencies.'],
+  ['What makes OpenSearch good at full-text search?',['An inverted index from words to documents','Joins','Row locks','A single big table'],'Same idea as SD Quest\'s search level.']]},
+ {w:3,id:'s-db',t:'Databases: MySQL, PostgreSQL, MongoDB',i:'🛢',c:[
+  '**MySQL / PostgreSQL**: relational, SQL, **ACID transactions**, joins, indexes. PostgreSQL adds rich types (JSONB, arrays) and strong standards support.',
+  '**MongoDB**: document database storing JSON-like documents; flexible schema; good when records are self-contained.',
+  '**Isolation** matters in interviews: transactions can see each other\'s changes depending on the isolation level (read committed, repeatable read, serializable).'],q:[
+  ['Money transfer between two accounts must be all-or-nothing. You need…',['A transaction (ACID) in a relational database','A MongoDB document without transactions','A cache','A queue only'],'Atomicity.'],
+  ['When does MongoDB fit well?',['Self-contained records with a flexible shape, like product catalogs','Complex multi-table financial joins','Storing large videos','DNS'],'Documents, not joins.'],
+  ['Which PostgreSQL type stores JSON you can index and query?',['JSONB','VARCHAR only','BLOB','ENUM'],'A common Postgres follow-up.']]},
+ {w:3,id:'s-concepts',t:'Core concepts on your resume',i:'🧠',c:[
+  '**Microservices**: small services that own their data and talk over APIs or events. Upside: independent deploys and scaling. Downside: network calls, harder debugging.',
+  '**Event-driven architecture**: services react to events instead of calling each other directly (your SNS/SQS and webhook work).',
+  '**REST APIs**: resources and HTTP methods. **CI/CD**: every change built, tested and deployed automatically through stages.',
+  '**Distributed systems** basics: networks fail, messages duplicate, clocks drift; design for retries, idempotency and timeouts.'],q:[
+  ['A real downside of microservices is…',['More network calls and harder debugging across services','They can\'t scale','They need one shared database','They forbid REST'],'Always mention the trade-off.'],
+  ['In an event-driven system, how does the billing service learn about a new order?',['It consumes an "order placed" event','It polls the order database every second','The user emails it','It doesn\'t'],'Loose coupling.'],
+  ['Which three ideas keep distributed calls safe?',['Timeouts, retries with backoff, and idempotency','Bigger servers, more RAM, faster CPUs','Fewer tests','Manual deploys'],'Say these three in any design.'],
+  ['What does CI/CD give a team?',['Every change is automatically built, tested and released through stages','No need for code review','Free servers','Faster typing'],'Ties to your auto-rollback work.']]},
+ {w:4,id:'r-yolo',t:'Whitener and overwriting detector',i:'🔍',c:[
+  '**Your line:** a YOLOv8-based forgery detection app with 70% accuracy, reducing forgery rates by 25%; a secure interface cutting verification time by 40%, built with YOLOv8, Python, Flask and Pandas.',
+  '**YOLO** ("you only look once") is a one-pass object detector: it finds and boxes objects (here, whitener marks and overwritten text) in a single run, which makes it fast.',
+  'Be ready for: what 70% means (accuracy vs precision vs recall), what a false positive and a false negative cost here, and how you\'d improve it (more labelled data, augmentation, a threshold tuned for recall).'],q:[
+  ['Why YOLO for this problem?',['It detects and locates marks in one fast pass over the image','It translates text','It stores files','It encrypts documents'],'Speed and localisation.'],
+  ['For forgery detection, which mistake is usually worse?',['Missing a forged document (false negative)','Flagging a clean one for a quick human check (false positive)','Both cost nothing','Neither can happen'],'Say how you would tune for recall.'],
+  ['"70% accuracy isn\'t high. How would you improve it?" A good answer…',['More and better labelled data, augmentation, and tuning the threshold, measured on a held-out set','Train on the test set','Remove hard examples','Change to a different language'],'Show you understand evaluation.']]},
+ {w:4,id:'r-story',t:'Telling your stories',i:'🎤',c:[
+  'For every line, prepare a **STAR** story: Situation, Task, Action (what **you** did), Result (with the number).',
+  'Have one honest **"what went wrong"** per project and what you changed after.',
+  'Know your **achievements** cold: National Winner of Flipkart Grid 5.0 (2023), ACM-ICPC Regionalist and college rank 1 (2023), National Finalist at Amazon HackOn (2022), 500+ LeetCode problems, Pupil on Codeforces, 4-star on CodeChef.',
+  'For Rubrik: you are adding **Docker, Kubernetes and design patterns**. Say what you have learned so far and how you are practising, rather than claiming experience.'],q:[
+  ['In STAR, the A part should be about…',['What you personally did','What the team did','The company\'s history','The interviewer'],'Use "I", then give credit to others where due.'],
+  ['"Tell me about a time something went wrong." The best answer…',['Owns a real mistake, shows how you fixed it and what you changed after','Says nothing ever went wrong','Blames a teammate','Changes the subject'],'Interviewers look for learning.'],
+  ['Asked about Kubernetes for the Rubrik role, you should…',['Say you are learning it, explain the basics well, and show how you are practising','Claim years of production use','Refuse to answer','Talk only about DSA'],'Honest and prepared beats bluffing.'],
+  ['>','Order a STAR answer',['Situation','Task','Action','Result'],'Keep each part short; spend most time on Action and Result.']]}
+];
+
 /* ===== Learning paths: game engine (Fun with System Design, Design Patterns) ===== */
 const TRACKS={
- sd:{name:'Fun with System Design',short:'SD Quest',lessons:SD_LESSONS,worlds:SD_WORLDS,box:'sdPath',view:'sdquest'},
- dp:{name:'Design Patterns',short:'Patterns',lessons:DP_LESSONS,worlds:DP_WORLDS,box:'dpPath',view:'dpquest'}
+ sd:{name:'Fun with System Design',short:'SD Quest',lessons:SD_LESSONS,worlds:SD_WORLDS,box:'sdPath',view:'sdquest',open:[4]},
+ dp:{name:'Design Patterns',short:'Patterns',lessons:DP_LESSONS,worlds:DP_WORLDS,box:'dpPath',view:'dpquest'},
+ rs:{name:'My Resume',short:'Resume',lessons:RS_LESSONS,worlds:RS_WORLDS,box:'rsPath',view:'resume',open:[0,1,2,3,4]}
 };
 const LEARN_HEARTS=3,LEARN_REVIEW_QS=5;
 function learnRec(tk){if(!game.learn||typeof game.learn!=='object')game.learn={};if(!game.learn[tk]||typeof game.learn[tk]!=='object')game.learn[tk]={};return game.learn[tk];}
 const learnDone=(tk,id)=>{const r=learnRec(tk)[id];return!!(r&&r.first);};
 function learnDue(tk){const today=dateStamp(new Date()),rec=learnRec(tk);return TRACKS[tk].lessons.filter(l=>{const r=rec[l.id];return r&&r.first&&Number(r.stage)<REV_DONE&&isStamp(r.due)&&r.due<=today;});}
 function learnNext(tk){return TRACKS[tk].lessons.find(l=>!learnDone(tk,l.id));}
-function learnUnlocked(tk,i){return i===0||learnDone(tk,TRACKS[tk].lessons[i-1].id);}
+// A world listed in a track's open list can be started right away; inside it, levels still unlock one by one.
+function learnUnlocked(tk,i){const L=TRACKS[tk].lessons,l=L[i];if(i===0||learnDone(tk,L[i-1].id))return true;if((TRACKS[tk].open||[]).includes(l.w)){const prev=L.slice(0,i).reverse().find(x=>x.w===l.w);return!prev||learnDone(tk,prev.id);}return false;}
 function mdLite(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
 function learnStars(n){return '★'.repeat(n||0)+'☆'.repeat(3-(n||0));}
 function learnTrackXp(tk){return game.log.filter(e=>e.t==='learn'&&e.track===tk).reduce((a,e)=>a+(Number(e.xp)||0),0);}
@@ -2362,7 +2639,7 @@ function renderLearn(){
  if(lp.phase==='cards'){
   const n=lesson.c.length+(lesson.code?1:0),isCode=lesson.code&&lp.ci===lesson.c.length,last=lp.ci===n-1;
   const links=last?`<div class="lp-links">${lesson.hi?`<button class="btn ghost" type="button" onclick="openHiLesson('${esc(lesson.hi)}')">📘 Full Hello Interview lesson</button>`:''}${lesson.lod?`<a class="btn ghost" href="${esc(lesson.lod[1])}" target="_blank" rel="noopener">The real reported question ↗</a>`:''}</div>`:'';
-  body=`<div class="lp-card">${isCode?`<div class="sub">IN CODE (JAVA)</div><pre class="lp-code">${esc(lesson.code)}</pre>`:`<p>${mdLite(lesson.c[lp.ci])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
+  body=`<div class="lp-card">${isCode?`<div class="sub">${esc(lesson.codeLabel||'IN CODE (JAVA)')}</div><pre class="lp-code">${esc(lesson.code)}</pre>`:`<p>${mdLite(lesson.c[lp.ci])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
  }else if(lp.phase==='q'){
   const q=lp.queue[lp.qi];
   if(q.type==='mc'){
@@ -2389,7 +2666,8 @@ document.addEventListener('keydown',e=>{
   if(!lp.answered&&q.type==='mc'&&n>=1&&n<=q.opts.length){e.preventDefault();learnPick(n-1);}
   else if(lp.answered&&(e.key==='Enter'||e.key===' ')){e.preventDefault();learnContinue();}}
 });
-function renderLearnAll(){Object.keys(TRACKS).forEach(renderTrack);renderLearnDash();}
+const RS_LEARNING={role:'',focus:[{label:'Docker',track:'sd',ids:['k-containers','k-images','k-dockerfile','k-compose']},{label:'Kubernetes',track:'sd',ids:['k-pods','k-deploy','k-service','k-scale','k-config']},{label:'Design patterns',track:'dp'}]};
+function renderLearnAll(){Object.keys(TRACKS).forEach(renderTrack);renderLearnDash();const el=document.getElementById('rsSkills');if(el)el.innerHTML=`<div class="card">${roleFocusHtml(RS_LEARNING,'CURRENTLY LEARNING · THE THREE NEW SKILLS ON YOUR RUBRIK RESUME')}</div>`;}
 
 document.getElementById('hiGroups').addEventListener('change',()=>{if(gameReady)renderGame();});
 document.getElementById('usGroups').addEventListener('change',()=>{if(gameReady)renderGame();});
