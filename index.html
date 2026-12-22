@@ -1374,16 +1374,20 @@ function reviseAnswer(id,r){
 }
 function revRestart(id){const q=data.find(x=>String(x.id)===String(id));if(!q)return;q.revStage=0;q.revisionDue=dateStamp(new Date());localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();toast('Back in today’s revision list');}
 // Missed revisions: everything due before `cut` (default: today and earlier) restarts at step 1,
-// spread from tomorrow with at most REV_CAP a day. Solved status, notes and mastered questions stay.
-function revCatchUp(cut){
- const today=dateStamp(new Date()),tomorrow=dAdd(today,1);cut=cut||tomorrow;
+// spread from `start` (default: tomorrow) with at most REV_CAP a day. Solved status, notes and mastered questions stay.
+function revCatchUp(cut,start){
+ const today=dateStamp(new Date()),tomorrow=dAdd(today,1);cut=cut||tomorrow;start=start||tomorrow;
  const live=q=>q.save==='Yes'&&Number.isInteger(q.revStage)&&q.revStage<REV_DONE&&isStamp(q.revisionDue);
- const late=data.filter(q=>live(q)&&q.revisionDue.slice(0,10)<cut);
- if(!late.length)return 0;
- const load={};data.forEach(q=>{if(live(q)&&q.revisionDue.slice(0,10)>=cut){const k=q.revisionDue.slice(0,10);load[k]=(load[k]||0)+1;}});
- late.sort((a,b)=>a.revisionDue<b.revisionDue?-1:a.revisionDue>b.revisionDue?1:Number(a.id)-Number(b.id))
-  .forEach(q=>{let k=tomorrow;while((load[k]||0)>=REV_CAP)k=dAdd(k,1);load[k]=(load[k]||0)+1;q.revStage=0;q.revisionDue=k;});
- return late.length;
+ return revSpread(data.filter(q=>live(q)&&q.revisionDue.slice(0,10)<cut),start);
+}
+// Gives `list` new dates from `start`, at most REV_CAP a day counting what is already due on each day.
+function revSpread(list,start){
+ if(!list.length)return 0;
+ const live=q=>q.save==='Yes'&&Number.isInteger(q.revStage)&&q.revStage<REV_DONE&&isStamp(q.revisionDue);
+ const load={};data.forEach(q=>{if(live(q)&&!list.includes(q)&&q.revisionDue.slice(0,10)>=start){const k=q.revisionDue.slice(0,10);load[k]=(load[k]||0)+1;}});
+ list.sort((a,b)=>a.revisionDue<b.revisionDue?-1:a.revisionDue>b.revisionDue?1:Number(a.id)-Number(b.id))
+  .forEach(q=>{let k=start;while((load[k]||0)>=REV_CAP)k=dAdd(k,1);load[k]=(load[k]||0)+1;q.revStage=0;q.revisionDue=k;});
+ return list.length;
 }
 function revCatchUpNow(){const n=revCatchUp();if(!n)return;localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();toast(`${n} revision${n>1?'s':''} moved: they start tomorrow, ${REV_CAP} a day.`);}
 function revStepLabel(q){const s=Number.isInteger(q.revStage)?q.revStage:0;return s>=REV_DONE?'Mastered':`Step ${s+1} of 4`;}
@@ -3318,15 +3322,21 @@ document.getElementById('syncPush').addEventListener('click',()=>syncNow('push')
 document.getElementById('syncPull').addEventListener('click',()=>{if(confirm('Replace the progress in this browser with the progress saved in the cloud?'))syncNow('pull');});
 document.getElementById('syncDisconnect').addEventListener('click',()=>{localStorage.removeItem(SYNC_TOKEN_KEY);localStorage.removeItem(SYNC_GIST_KEY);localStorage.removeItem(SYNC_SEEN_KEY);document.getElementById('syncToken').value='';syncSetStatus('Disconnected. Progress stays in this browser; your cloud copy is kept in your Gist.');});
 syncSetStatus(syncToken()?'Connected. Changes save to the cloud automatically.':'Not connected.');
-/* ---- One-time revision restart (Dec 2026): nothing left overdue ---- */
-const REV_RESET_KEY=KEY+'_rev_reset_1';
+/* ---- One-time revision restart (Dec 2026): nothing left overdue, first 5 due today ---- */
+const REV_RESET_KEY=KEY+'_rev_reset_1',REV_RESET2_KEY=KEY+'_rev_reset_2';
 (function(){
  const base=syncApply;
  // If an older cloud copy still holds the missed dates, move them again after loading it.
- syncApply=function(x){base(x);const d=localStorage.getItem(REV_RESET_KEY);if(!d||dAdd(d,14)<dateStamp(new Date()))return;const n=revCatchUp(dAdd(d,1));if(n){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();}};
- if(localStorage.getItem(REV_RESET_KEY))return;
- const n=revCatchUp();_setItem(REV_RESET_KEY,dateStamp(new Date()));
- if(n){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();toast(`Revision schedule restarted: ${n} missed revision${n>1?'s':''} now start tomorrow, ${REV_CAP} a day.`);}
+ syncApply=function(x){base(x);const d=localStorage.getItem(REV_RESET_KEY);if(!d||dAdd(d,14)<dateStamp(new Date()))return;const n=revCatchUp(d,dateStamp(new Date()));if(n){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();}};
+ if(localStorage.getItem(REV_RESET2_KEY))return;
+ const today=dateStamp(new Date()),d1=localStorage.getItem(REV_RESET_KEY);let n;
+ if(d1&&dAdd(d1,14)>=today){
+  // The first restart started from the day after it ran. Pull the questions it moved (step 1, not revised since) back to start today.
+  const lim=dAdd(d1,60);
+  n=revSpread(data.filter(q=>q.save==='Yes'&&q.revStage===0&&isStamp(q.revisionDue)&&q.revisionDue.slice(0,10)<=lim&&!(isStamp(q.revLast)&&q.revLast.slice(0,10)>=d1)),today);
+ }else n=revCatchUp(today,today);
+ _setItem(REV_RESET_KEY,d1||today);_setItem(REV_RESET2_KEY,today);
+ if(n){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();{const t=data.filter(q=>q.save==='Yes'&&q.revStage<REV_DONE&&isStamp(q.revisionDue)&&q.revisionDue.slice(0,10)===today).length;toast(`Revision schedule restarted: ${t} due today, the rest ${REV_CAP} a day after that.`);};}
 })();
 if(syncToken())syncNow('auto');
 window.addEventListener('focus',()=>{if(syncToken())syncNow('auto')});
