@@ -463,6 +463,24 @@ body.learn-open{overflow:hidden}
 .an-ctrl{display:flex;justify-content:center;gap:8px}.an-ctrl .btn{min-width:44px;min-height:36px;font-size:14px}
 .lp-rewatch{margin:10px auto;max-width:560px;text-align:left}.lp-rewatch summary{cursor:pointer;color:var(--gold);font-weight:700;text-align:center;margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){.an-node,.an-edge,.an-bar,.an-prog i{transition:none}}
+
+.bl-pointer{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:14px 0}.bl-pointer h3{margin:4px 0}.bl-pointer p{margin:0 0 4px;color:var(--muted);font-size:12px}
+.bl-proj{margin-bottom:12px;padding:0}.bl-proj>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:14px;align-items:flex-start;padding:17px}.bl-proj>summary::-webkit-details-marker{display:none}
+.bl-proj>summary h3{font-size:15px;margin:4px 0 3px}.bl-proj>summary p{margin:0;color:var(--muted);font-size:12px}
+.bl-proj.done{border-color:#6de0ae66}.bl-proj[open] .hi-chev{transform:rotate(90deg)}
+.bl-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bl-tag{font-size:10px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--cyan);background:#0d1729}
+.bl-body{padding:0 17px 17px;display:grid;gap:12px}
+.bl-scn{padding:12px 14px;border-left:3px solid var(--gold);background:#0d1729;border-radius:10px;font-size:13px}
+.bl-stack,.bl-iv{margin:0;font-size:12px;color:var(--muted)}.bl-stack b,.bl-iv b{color:var(--text)}
+.bl-body h4{margin:0 0 7px;font-size:12px;letter-spacing:.04em}
+.bl-lessons{display:flex;flex-wrap:wrap;gap:6px}.bl-lesson{font-size:11px;padding:5px 9px;border-radius:9px;border:1px solid var(--line);background:#17243b;color:var(--text);text-decoration:none}.bl-lesson:hover{border-color:var(--cyan)}.bl-lesson.done{color:var(--green);border-color:#6de0ae55}
+.bl-phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.bl-phase{border:1px solid var(--line);border-radius:12px;padding:11px;background:#0f1828}
+.bl-item{display:flex;gap:9px;align-items:flex-start;font-size:12px;padding:5px 2px;cursor:pointer;line-height:1.45}.bl-item input{margin-top:2px;flex:none;accent-color:var(--cyan)}.bl-item.on span{color:var(--muted);text-decoration:line-through;text-decoration-color:#91a2c288}
+.bl-post{border:1px dashed var(--line);border-radius:12px;padding:11px}.bl-angle{margin:0 0 8px;font-size:12px;font-style:italic}.bl-post .bl-copy{margin-bottom:6px}.bl-post .sub{margin:4px 0 0}
+.bl-notes{width:100%;min-height:80px;background:#0d1729;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 11px;font:inherit;font-size:12px;box-sizing:border-box}
+.bl-extra-list{display:grid;gap:2px;padding:0 17px 14px}
+#blExtra .hi-group{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -479,6 +497,7 @@ body.learn-open{overflow:hidden}
   <button class="nav-btn" data-view="revision"><span class="ico">✦</span> Revision Hub</button>
   <button class="nav-btn" data-view="arena"><span class="ico">⚔</span> Arena</button>
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
+  <button class="nav-btn" data-view="buildlab"><span class="ico">🛠</span> Build Lab</button>
   <button class="nav-btn" data-view="sdquest"><span class="ico">🎮</span> SD Quest</button>
   <button class="nav-btn" data-view="dpquest"><span class="ico">🧩</span> Design Patterns</button>
   <button class="nav-btn" data-view="resume"><span class="ico">📄</span> My Resume</button>
@@ -645,6 +664,7 @@ body.learn-open{overflow:hidden}
    <p id="hiLocalHint"></p>
   </div>
   <div id="hiGroups"></div>
+  <div class="card bl-pointer"><div><div class="eyebrow">NEXT · BUILD LAB</div><h3>Learned it? Now build it.</h3><p>Six real-life projects that each combine two or three problems, placed after the lessons they need. Build, break, fix, then post about it.</p><span class="sub" id="hiBuildNext"></span></div><button class="btn primary" type="button" onclick="nav('buildlab');window.scrollTo(0,0)">🛠 Open Build Lab</button></div>
 
   <details class="card sd-extra" id="sdExtra">
    <summary><div><div class="eyebrow">EXTRA · VIDEO PLAN</div><h3>One-week YouTube plan</h3><p>The original 7-day video plan, kept here for reference.</p></div><span class="hi-count"><span id="sdProgress">0 / 7 days completed</span><span class="hi-chev">▶</span></span></summary>
@@ -706,6 +726,23 @@ body.learn-open{overflow:hidden}
   </div>
    </div>
   </details>
+ </section>
+
+ <section class="view" id="buildlab">
+  <div class="section-title">
+   <div><h3>Build Lab</h3><p>Learn it in the dojo, build it in Spring Boot, break it on purpose, fix it, then post about it. Progress and notes are saved in this browser and sync with ☁ Sync.</p></div>
+   <span class="sub" id="blProgress">0 / 6 projects done</span>
+  </div>
+  <div class="hi-hero card">
+   <div class="eyebrow">BUILD TRACK · REAL-LIFE PROBLEMS · ONE PROJECT A WEEK OR TWO</div>
+   <h2>Learn it, build it, break it, fix it, post it</h2>
+   <p>Each project is a real situation that mixes two or three problems, like a flash sale that needs rate limiting, cache stampede protection and safe stock counts at once. Read the linked Hello Interview lessons first, build the smallest version that shows the problem, measure it breaking, fix it, and measure again. Those before and after numbers are your LinkedIn post and your interview story.</p>
+   <div class="hi-hero-row"><span class="hi-next" id="blNext"></span></div>
+   <div class="sd-progress-track"><span id="blProgressBar"></span></div>
+  </div>
+  <div id="blProjects"></div>
+  <div class="section-title"><div><h3>Also learn</h3><p>Short checklists for the topics interviewers ask about on their own. Each says which project practises it.</p></div></div>
+  <div id="blExtra"></div>
  </section>
 
  <section class="view" id="sdquest">
@@ -880,7 +917,7 @@ function update(id,key,value){
  persist();
  if(solvedNow&&gameReady)onSolved(q);
 }
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',systemdesign:'System Design',usaco:'USACO Guide',arena:'Arena',sdquest:'Fun with System Design',dpquest:'Design Patterns',resume:'My Resume'})[view];}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',systemdesign:'System Design',buildlab:'Build Lab',usaco:'USACO Guide',arena:'Arena',sdquest:'Fun with System Design',dpquest:'Design Patterns',resume:'My Resume'})[view];}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.goto)));
 
@@ -1082,9 +1119,9 @@ document.getElementById('resetBtn').addEventListener('click',()=>{
  rescheduleOutstanding(data,new Date(),0);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));
  calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);calendarSelected=dateStamp(new Date());renderAll();toast('Progress reset for this browser');
 });
-document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,game,dailyTarget:dailyTarget(),backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
+document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,game,build:typeof buildState==='object'?buildState:undefined,dailyTarget:dailyTarget(),backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
-document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(Number(x.dailyTarget)>=TARGET_MIN&&Number(x.dailyTarget)<=TARGET_MAX){localStorage.setItem(TARGET_KEY,String(Math.round(x.dailyTarget)));document.getElementById('targetInput').value=dailyTarget();}if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.usaco&&typeof x.usaco==='object'){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();renderUsaco();}if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);gameSave();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.questions)||x.questions.length!==data.length)throw Error('This backup does not match this question bank.');data=x.questions.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(Number(x.dailyTarget)>=TARGET_MIN&&Number(x.dailyTarget)<=TARGET_MAX){localStorage.setItem(TARGET_KEY,String(Math.round(x.dailyTarget)));document.getElementById('targetInput').value=dailyTarget();}if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.usaco&&typeof x.usaco==='object'){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();renderUsaco();}if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);gameSave();}if(x.build&&typeof x.build==='object'&&typeof buildNorm==='function'){buildState=buildNorm(x.build);buildPersist();renderBuild();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
 window.addEventListener('focus',()=>{if(ensureScheduleDate())renderAll()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ensureScheduleDate())renderAll()});
 
@@ -1333,6 +1370,7 @@ function xpEvents(){
  Object.values(hiState.done||{}).forEach(v=>ev.push({d:isStamp(v)?v.slice(0,10):'',xp:XP_LESSON,t:'lesson'}));
  Object.values(usState.done||{}).forEach(v=>ev.push({d:isStamp(v)?v.slice(0,10):'',xp:XP_USACO,t:'usaco'}));
  game.log.forEach(e=>ev.push({d:e.d.slice(0,10),xp:Number(e.xp)||0,t:e.t,e}));
+ if(typeof buildXpEvents==='function')ev.push(...buildXpEvents());
  return ev;
 }
 function streakInfo(days){
@@ -2949,6 +2987,230 @@ if(revisionMigrate())localStorage.setItem(KEY,JSON.stringify({questions:data}));
 renderAll();
 setInterval(bossTick,1000);
 
+/* ===== Build Lab: learn it, build it, break it, fix it, post it ===== */
+var BUILD_KEY=KEY+'_build';
+var BUILD_PROJECTS=[
+ {id:'flash-sale',n:1,week:3,title:'Flash sale at 12:00',
+  tagline:'A limited sneaker drop that bots, a hot cache key and the last pair all try to break.',
+  combines:['Rate limiting','Cache stampede','Inventory contention'],
+  scenario:'A store sells 500 pairs of a limited sneaker at exactly 12:00. Around 50,000 people refresh the product page and press Buy in the same minute, and bots hit the API far faster than people. The product page cache expires right at 12:00, so every request falls through to the database at once. Two buyers can also grab the last pair at the same moment.',
+  stack:'3 Spring Boot instances behind Nginx, Redis, PostgreSQL, Docker Compose, and k6 for load.',
+  learn:['core-concepts/caching','deep-dives/redis','patterns/dealing-with-contention','patterns/scaling-reads','problem-breakdowns/distributed-rate-limiter','problem-breakdowns/ticketmaster'],
+  build:['Product API: GET /products/{id} with cache-aside in Redis (60 s TTL) over PostgreSQL.',
+   'Checkout API: POST /orders that reads the stock, then writes stock minus 1 (the naive way, on purpose).',
+   'Token bucket rate limiter per user and per IP, kept in memory on each instance at first.',
+   'Run 3 instances behind Nginx with Docker Compose, plus a k6 script that sends 2,000 requests a second.'],
+  breakIt:['Let the hot product key expire at the peak. Measure database queries per second and p99 latency in that window.',
+   'Fire 1,000 buys at once for the last 500 pairs. Count oversold orders.',
+   'Show that the in-memory limiter lets one user through at 3 times the limit across 3 instances.'],
+  fix:['Stampede: one rebuild per key (Redis SET NX lock or single-flight), plus an early refresh with random jitter before expiry.',
+   'Oversell: an atomic decrement, either UPDATE ... SET stock = stock - 1 WHERE stock > 0 or a Redis Lua script. Compare the two.',
+   'Limiter: move the token bucket into Redis as one Lua script so all instances share it, and return 429 with Retry-After.'],
+  done:['Zero oversold orders across 5 runs.',
+   'Database queries while the key expires drop from hundreds to about one.',
+   'A before and after table: database QPS, p99, 429 count and oversold count.'],
+  post:'What a 12:00 flash sale did to my 3-instance Spring Boot app: one expired cache key, oversold sneakers, and a rate limiter that only worked on one server.',
+  interview:'Ticketmaster and flash-sale rounds: how you stop a thundering herd, and how you never sell the same item twice.'},
+ {id:'payment-webhooks',n:2,week:4,title:'Payment events that are never lost or counted twice',
+  tagline:'Picks up where your webhook experiment stopped: from the database to Kafka to the ledger, and a daily check against the provider.',
+  combines:['Transactional outbox','Idempotent consumers','Reconciliation'],
+  scenario:'A shop receives payment events from its payment provider: paid, failed and refunded. Each event updates the order, writes to a ledger and feeds the finance dashboard through Kafka. The provider retries, sometimes sends events out of order, and once in a while an event never arrives. Finance wants the ledger to match the provider\'s daily settlement file to the cent.',
+  stack:'Spring Boot, PostgreSQL, Kafka in Docker Compose, and a fake provider app that sends webhooks and writes a daily settlement CSV.',
+  learn:['patterns/multi-step-processes','deep-dives/kafka','deep-dives/postgres','core-concepts/data-modeling','problem-breakdowns/payment-system'],
+  build:['Webhook receiver that checks an HMAC signature and answers 200 quickly.',
+   'Save the event and an outbox row in one database transaction. A relay publishes outbox rows to Kafka, keyed by payment id.',
+   'Ledger consumer that writes debit and credit entries as whole numbers of paise or cents.',
+   'Fake provider that sends 10,000 events, retries on timeout, shuffles some of the order and drops 0.5% on purpose.'],
+  breakIt:['Do the dual write first (save to the database, then send to Kafka) and kill the app between the two. Count events saved but never published.',
+   'Kill the consumer after it writes the ledger but before the offset is committed. Count duplicate ledger entries.',
+   'Send a refund before its payment. Count orders that end up in the wrong state.'],
+  fix:['Outbox relay (polling, or Debezium if you want change data capture), so a write and its event always go together.',
+   'A processed_events table with a unique event id, written in the same transaction as the ledger entry.',
+   'A per-payment state machine with a version number that ignores older transitions.',
+   'Nightly reconciliation job: compare the ledger with the settlement CSV, list missing, extra and mismatched amounts, then fetch missing events from the provider\'s API.'],
+  done:['A kill -9 anywhere in the pipeline still leaves zero duplicate ledger entries.',
+   'Reconciliation finds every dropped event, and the fix-up run brings mismatches to 0.',
+   'You can draw the flow and say where each guarantee comes from.'],
+  post:'My webhook receiver was safe, but events still got lost between my database and Kafka. What the outbox fixed, and what only a nightly reconciliation caught.',
+  interview:'Payment system and any "exactly once" question: the honest answer is at-least-once delivery, plus idempotency, plus reconciliation.'},
+ {id:'checkout-saga',n:3,week:5,title:'Checkout that survives a flaky payment provider',
+  tagline:'Hold stock, charge the card, book a courier, and undo cleanly when any step fails.',
+  combines:['Saga with compensation','Idempotency keys','Circuit breaker and timeouts'],
+  scenario:'Checkout does three things in order: hold the stock, charge the card and book a courier. The payment provider sometimes times out after it has already charged. Users double-click Pay. The courier API goes down for 5 minutes in the evening. Nobody should be charged without an order, or get an order without paying.',
+  stack:'Three small Spring Boot services (inventory, payment, shipping) and an orchestrator, PostgreSQL, Resilience4j, and WireMock to make the provider slow or failing.',
+  learn:['patterns/multi-step-processes','core-concepts/api-design','patterns/dealing-with-contention','problem-breakdowns/payment-system'],
+  build:['Orchestrator that stores each checkout as a state machine row: STARTED, STOCK_HELD, PAID, SHIPPED, or COMPENSATING and FAILED.',
+   'Idempotency-Key header on POST /checkout: store the key, a hash of the request and the saved response, so a repeat call gets the same answer.',
+   'Payment client with a 2 s timeout, calling a WireMock provider you can make slow or failing.',
+   'Compensations: release the stock and refund the payment, each safe to run twice.'],
+  breakIt:['Make the provider charge, then time out. Count customers charged with no order.',
+   'Press Pay 100 times in parallel for one cart. Count duplicate charges.',
+   'Take shipping down for 5 minutes. Watch threads pile up and checkout p99 climb.'],
+  fix:['On a timeout, ask the provider for the payment status by your own reference before retrying or refunding. Treat "unknown" as a real state.',
+   'Enforce the idempotency key with a unique constraint, and pass it on to the provider too.',
+   'Resilience4j circuit breaker and bulkhead around shipping. While the circuit is open, the order waits as "courier pending" and a retry job books it later.',
+   'Restart the orchestrator in the middle of a saga and check it resumes from the stored state.'],
+  done:['0 charges without an order and 0 double charges, across all 3 failure drills.',
+   'Checkout p99 stays flat while shipping is down.',
+   'A diagram of the saga with every compensation.'],
+  post:'I made my fake payment provider time out after it had already charged the card. My first version refunded people who had paid and charged others twice. What fixed it.',
+  interview:'Any flow across services: why not two-phase commit, how a saga undoes work, and what you do with an unknown outcome.'},
+ {id:'notifications',n:4,week:6,title:'Order updates when the SMS vendor goes down',
+  tagline:'OTPs must arrive in seconds, even during a marketing blast and a vendor outage.',
+  combines:['Retries with backoff and a dead letter queue','Priorities and per-vendor rate limits','Failover and alerting'],
+  scenario:'Every order sends an OTP, an "order confirmed" email and a few marketing pushes. At 7 pm marketing starts a 2 million message blast, just as the SMS vendor starts failing 40% of requests. OTPs still have to arrive within seconds, and nobody should get the same OTP twice.',
+  stack:'Spring Boot, Kafka with a topic per priority, Redis, two fake SMS vendors in WireMock, Micrometer, Prometheus and Grafana.',
+  learn:['deep-dives/kafka','patterns/long-running-tasks','patterns/scaling-writes','problem-breakdowns/distributed-rate-limiter','problem-breakdowns/metrics-monitoring'],
+  build:['Notification API that puts messages on Kafka: one topic for OTPs, one for transactional messages, one for marketing.',
+   'Workers per channel that call a vendor within the vendor\'s rate limit, using a shared token bucket in Redis.',
+   'Retry topics with growing delays (1 s, 10 s, 1 min) and jitter, then a dead letter topic with a replay endpoint.',
+   'A dedup key per message, so a retry never sends the same OTP twice.',
+   'Metrics for sent, failed, retried, dead-lettered, consumer lag and OTP end-to-end latency, on a Grafana dashboard.'],
+  breakIt:['Start the marketing blast, then make vendor A fail 40%. Measure OTP p95 while everything shares one topic.',
+   'Retry in place with no backoff. Watch the vendor get flooded and the partition stall.'],
+  fix:['Separate priority topics and consumer groups, so OTPs never wait behind marketing.',
+   'A circuit breaker per vendor, with failover to vendor B for OTPs and transactional messages.',
+   'Grafana alerts: consumer lag over a threshold for 5 minutes, the dead letter queue growing, OTP p95 above 10 s.'],
+  done:['OTP p95 under 5 s during the blast and the vendor outage.',
+   'Every failed message ends up delivered or in the dead letter queue: none lost, none sent twice.',
+   'An alert fires on its own during the drill, before you looked at the dashboard.'],
+  post:'My OTPs got stuck behind a marketing blast while my fake SMS vendor was failing. What priority topics, a second vendor and one Grafana alert changed.',
+  interview:'Notification system rounds: fan-out, retries, per-provider rate limits, and how you would know it has fallen behind.'},
+ {id:'rider-chat',n:5,week:7,title:'Rider and customer chat that survives a deploy',
+  tagline:'Two servers, people on different ones, phones dropping off mobile data, and no message lost.',
+  combines:['WebSockets across servers','Offline delivery and ordering','Presence'],
+  scenario:'In a food delivery app the customer and the rider chat while the order is on its way. The chat runs on 2 servers behind a load balancer, so the two people are often connected to different servers. During a deploy one server restarts, and phones keep dropping on and off mobile data. Nobody should lose a message or see messages out of order.',
+  stack:'Spring Boot WebSockets, Redis pub/sub (or Redis Streams), PostgreSQL, 2 instances behind Nginx, and a small HTML client or a load script with 1,000 fake users.',
+  learn:['core-concepts/networking-essentials','patterns/realtime-updates','deep-dives/redis','problem-breakdowns/whatsapp','problem-breakdowns/fb-live-comments'],
+  build:['WebSocket server. Each message is saved to PostgreSQL with a per-conversation sequence number before it is sent out.',
+   'Two instances that route messages to each other with Redis pub/sub, keyed by conversation.',
+   'On reconnect the client sends its last seen sequence number and gets everything after it.',
+   'Presence: a heartbeat every 10 s, a Redis key with a 30 s TTL, and "online" or "last seen" shown to the other person.',
+   'Acks for sent, delivered and read.'],
+  breakIt:['Kill one server with 500 open chats. Count messages lost or duplicated after the clients reconnect.',
+   'Drop a pub/sub message on purpose (pub/sub is fire and forget). Show the receiver misses it until it reconnects.',
+   'Restart both servers together. Measure the reconnect storm and the time to recover.'],
+  fix:['Clients reconnect with backoff and jitter, and resume from their last seen sequence number.',
+   'The client dedupes by message id and orders by sequence number.',
+   'Gap filling: a client that sees 41 right after 39 asks for 40.',
+   'Graceful shutdown that drains connections before a deploy.'],
+  done:['0 lost messages in the kill test, and every message in order.',
+   'Presence changes within 30 s of a phone going offline.',
+   'A reconnect storm of 1,000 clients settles in under a minute.'],
+  post:'I restarted one of my two chat servers in the middle of conversations. What got lost, why Redis pub/sub alone wasn\'t enough, and how sequence numbers fixed it.',
+  interview:'WhatsApp and live chat rounds: how a message reaches someone on another server, and how offline delivery and ordering work.'},
+ {id:'game-day',n:6,week:8,title:'Game day: find the slow dependency',
+  tagline:'The capstone. Put your earlier services together, slow one thing down, and find it in minutes.',
+  combines:['Observability: metrics, logs and traces','Timeouts, bulkheads and load shedding','SLOs and alerting'],
+  scenario:'It\'s a sale evening. Checkout p99 jumps from 300 ms to 8 s, and every service\'s own dashboard looks fine. Join projects 1, 3 and 4, then use metrics, logs and traces to find the one slow call, and keep checkout up while it stays slow.',
+  stack:'Your services from projects 1, 3 and 4, the OpenTelemetry Java agent, Jaeger or Grafana Tempo, Prometheus, Grafana, Loki if you want logs there, and Toxiproxy to add latency.',
+  learn:['core-concepts/numbers-to-know','problem-breakdowns/metrics-monitoring','deep-dives/time-series-databases','deep-dives/api-gateway'],
+  build:['Add the OpenTelemetry Java agent to every service, so one checkout shows as one trace across services, Kafka included.',
+   'Structured JSON logs with the trace id on every line.',
+   'RED metrics per endpoint (rate, errors, duration) with Micrometer, all on one Grafana dashboard.',
+   'An SLO of 99% of checkouts under 1 s, with an error budget burn alert.'],
+  breakIt:['With Toxiproxy, add 3 s of latency to the Redis behind the rate limiter only. Find it from a trace, not by guessing, and time how long that takes.',
+   'Shrink the database connection pool to 5 with 200 users, and watch requests queue.'],
+  fix:['A timeout on every outbound call, shorter than the caller\'s own timeout.',
+   'Bulkheads so one slow dependency can\'t take every thread, and let the rate limiter fail open if Redis is slow.',
+   'Load shedding at the edge: reject early with 503 when queue time gets too high.',
+   'A one-page incident note: what happened, how you found it and what changed.'],
+  done:['You find the slow dependency from Grafana and one trace in under 5 minutes.',
+   'Checkout keeps its SLO while Redis is slow.',
+   'The burn-rate alert fires without you watching.'],
+  post:'I slowed down one Redis on purpose and gave myself 5 minutes to find it. Without tracing I was guessing. With OpenTelemetry it was one trace.',
+  interview:'"How would you know it\'s broken?" and "what happens when a dependency gets slow?" come up in almost every design round.'}
+];
+var BUILD_PHASES=[['build','Build it','🔨'],['breakIt','Break it and measure','💥'],['fix','Fix it','🩹'],['done','Done when','🏁']];
+var BUILD_EXTRA=[
+ {id:'reliability',name:'Reliability patterns',desc:'Interviewers ask what happens when a call fails or a machine dies. Each one is practised in a project above.',items:[
+  ['rel-cb','Circuit breaker','Closed, open and half-open states, with Resilience4j. Practised in projects 3 and 4.'],
+  ['rel-retry','Retries with backoff and jitter','Exponential backoff, random jitter, a retry budget, and when not to retry (4xx errors, calls that aren\'t idempotent). Project 4, and your webhook post.'],
+  ['rel-idem','Idempotency','Idempotency keys, dedup tables and safe replays. Projects 2 and 3.'],
+  ['rel-timeout','Timeouts and bulkheads','Every outbound call gets a timeout, and one slow dependency can\'t take every thread. Projects 3 and 6.'],
+  ['rel-failover','Failover','Database replicas and leader election, failing over to a second vendor, and what RPO and RTO mean. Project 4.'],
+  ['rel-degrade','Graceful degradation and load shedding','Serve less instead of failing: stale cache, fail-open limiters, early 503s. Projects 1 and 6.']]},
+ {id:'observability',name:'Observability',desc:'How you would know a system is broken, and find out why.',items:[
+  ['obs-metrics','Metrics','RED (rate, errors, duration) and USE (utilisation, saturation, errors), Micrometer with Prometheus, and percentiles instead of averages.'],
+  ['obs-logs','Structured logs','JSON logs with a correlation or trace id, so one request can be followed across services.'],
+  ['obs-traces','Distributed tracing','OpenTelemetry spans and context passed through HTTP and Kafka. Project 6.'],
+  ['obs-alerts','Alerting in Grafana','Alert on what users feel, like an SLO burning, not on every cause. Keep alarms quiet enough that people still read them.'],
+  ['obs-slo','SLIs, SLOs and error budgets','Pick the indicator, set the target, and decide what happens when the budget runs out.']]},
+ {id:'ddia',name:'Designing Data-Intensive Applications',desc:'The one book worth reading next to the lessons. Chapter numbers are from the first edition.',items:[
+  ['ddia-1','Chapters 1 and 2','Reliability, scalability and maintainability, then data models and query languages.'],
+  ['ddia-3','Chapter 3: Storage and retrieval','LSM trees, B-trees and indexes. Pairs with Database Indexing.'],
+  ['ddia-5','Chapter 5: Replication','Leaders and followers, replication lag, quorums. Read before project 5.'],
+  ['ddia-6','Chapter 6: Partitioning','Partitioning by key or hash, rebalancing. Pairs with Sharding and Consistent Hashing.'],
+  ['ddia-7','Chapter 7: Transactions','Isolation levels, lost updates and write skew. Read before projects 1 and 3.'],
+  ['ddia-8','Chapters 8 and 9','The trouble with distributed systems, then consistency and consensus.'],
+  ['ddia-11','Chapter 11: Stream processing','Logs, change data capture and exactly-once claims. Read before projects 2 and 4.']]}
+];
+var buildState=(()=>{const b={checks:{},notes:{},extra:{}};try{const x=JSON.parse(localStorage.getItem(BUILD_KEY)||'null');if(x&&typeof x==='object')return{checks:x.checks&&typeof x.checks==='object'?x.checks:{},notes:x.notes&&typeof x.notes==='object'?x.notes:{},extra:x.extra&&typeof x.extra==='object'?x.extra:{}};}catch(e){}return b;})();
+function buildNorm(x){return{checks:x&&x.checks&&typeof x.checks==='object'?x.checks:{},notes:x&&x.notes&&typeof x.notes==='object'?x.notes:{},extra:x&&x.extra&&typeof x.extra==='object'?x.extra:{}};}
+function buildPersist(){localStorage.setItem(BUILD_KEY,JSON.stringify(buildState));}
+var HI_TITLE=Object.fromEntries(HI_ALL.map(x=>[x.slug,x.title]));
+function buildKeys(p){const ks=[];BUILD_PHASES.forEach(([ph])=>p[ph].forEach((_,i)=>ks.push(p.id+':'+ph+':'+i)));ks.push(p.id+':post:0');return ks;}
+function buildProgress(p){const ks=buildKeys(p);const d=ks.filter(k=>buildState.checks[k]).length;return{d,t:ks.length};}
+function buildIsDone(p){return p.done.every((_,i)=>buildState.checks[p.id+':done:'+i]);}
+function buildXpEvents(){
+ if(!buildState||!buildState.checks)return[];
+ const ev=[];
+ Object.values(buildState.checks).forEach(v=>ev.push({d:isStamp(v)?v.slice(0,10):'',xp:10,t:'build'}));
+ Object.values(buildState.extra||{}).forEach(v=>ev.push({d:isStamp(v)?v.slice(0,10):'',xp:10,t:'build'}));
+ return ev;
+}
+function buildLessonLink(slug){const done=!!hiState.done[slug];return `<a class="bl-lesson${done?' done':''}" data-slug="${esc(slug)}" href="${esc(hiHref(slug))}" onclick="nav('systemdesign');return hiLinkClick(event,this)" title="Open this lesson in System Design">${done?'✓ ':''}${esc(HI_TITLE[slug]||slug)}</a>`;}
+function buildCheck(key,text){const on=!!buildState.checks[key];return `<label class="bl-item${on?' on':''}"><input type="checkbox" data-bkey="${esc(key)}"${on?' checked':''}><span>${esc(text)}</span></label>`;}
+function renderBuild(){
+ const box=document.getElementById('blProjects');if(!box)return;
+ const openIds=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.proj));
+ const first=!box.querySelector('details');
+ const next=BUILD_PROJECTS.find(p=>!buildIsDone(p));
+ box.innerHTML=BUILD_PROJECTS.map(p=>{
+  const pr=buildProgress(p),done=buildIsDone(p),read=p.learn.filter(s=>hiState.done[s]).length,note=buildState.notes[p.id]||'';
+  const open=first?(next&&next.id===p.id):openIds.has(p.id);
+  const phases=BUILD_PHASES.map(([ph,label,ico])=>`<div class="bl-phase"><h4>${ico} ${esc(label)}</h4>${p[ph].map((t,i)=>buildCheck(p.id+':'+ph+':'+i,t)).join('')}</div>`).join('');
+  return `<details class="card bl-proj${done?' done':''}" data-proj="${p.id}"${open?' open':''}><summary><div><div class="eyebrow">PROJECT ${p.n} · LINKEDIN WEEK ${p.week}${done?' · DONE ✓':''}</div><h3>${esc(p.title)}</h3><p>${esc(p.tagline)}</p><div class="bl-tags">${p.combines.map(c=>`<span class="bl-tag">${esc(c)}</span>`).join('')}</div></div><span class="hi-count">${pr.d} / ${pr.t}<span class="hi-mini"><span style="width:${pr.d/pr.t*100}%"></span></span><span class="hi-chev">▶</span></span></summary>
+<div class="bl-body">
+ <div class="bl-scn"><b>The real-life problem.</b> ${esc(p.scenario)}</div>
+ <p class="bl-stack"><b>Stack:</b> ${esc(p.stack)}</p>
+ <div class="bl-learn"><h4>📖 Learn first <span class="sub">${read} / ${p.learn.length} read</span></h4><div class="bl-lessons">${p.learn.map(buildLessonLink).join('')}</div></div>
+ <div class="bl-phases">${phases}</div>
+ <div class="bl-post"><h4>✍️ Post it</h4><p class="bl-angle">${esc(p.post)}</p><button class="btn ghost bl-copy" type="button" data-copy="${esc(p.post)}">📋 Copy angle</button>${buildCheck(p.id+':post:0','Posted on LinkedIn with my own numbers')}<p class="sub">Write it with your real numbers, in your own words. Your style guide is in the LinkedIn folder.</p></div>
+ <p class="bl-iv"><b>🎤 In interviews:</b> ${esc(p.interview)}</p>
+ <label class="sd-label">My notes, numbers and repo link</label><textarea class="bl-notes" data-proj="${p.id}" placeholder="Before and after numbers, what surprised you, the GitHub repo...">${esc(note)}</textarea>
+</div></details>`;}).join('');
+ const projDone=BUILD_PROJECTS.filter(buildIsDone).length;
+ let tot=0,dn=0;BUILD_PROJECTS.forEach(p=>{const x=buildProgress(p);tot+=x.t;dn+=x.d;});
+ document.getElementById('blProgress').textContent=`${projDone} / ${BUILD_PROJECTS.length} projects done`;
+ document.getElementById('blProgressBar').style.width=(tot?dn/tot*100:0)+'%';
+ document.getElementById('blNext').textContent=next?`Up next: Project ${next.n}, ${next.title} (${buildProgress(next).d} of ${buildProgress(next).t} steps)`:'All six built. Time to talk about them in mock interviews.';
+ const sdCard=document.getElementById('hiBuildNext');if(sdCard)sdCard.textContent=`${projDone} / ${BUILD_PROJECTS.length} projects built`+(next?` · next: ${next.title}`:'');
+ const ex=document.getElementById('blExtra');
+ const exOpen=new Set([...ex.querySelectorAll('details[open]')].map(d=>d.dataset.grp));
+ ex.innerHTML=BUILD_EXTRA.map(g=>{const d=g.items.filter(([id])=>buildState.extra[id]).length;
+  return `<details class="card hi-group" data-grp="${g.id}"${exOpen.has(g.id)?' open':''}><summary><div><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p></div><span class="hi-count">${d} / ${g.items.length}<span class="hi-mini"><span style="width:${d/g.items.length*100}%"></span></span><span class="hi-chev">▶</span></span></summary><div class="bl-extra-list">${g.items.map(([id,t,desc])=>{const on=!!buildState.extra[id];return `<label class="bl-item${on?' on':''}"><input type="checkbox" data-xkey="${esc(id)}"${on?' checked':''}><span><b>${esc(t)}.</b> ${esc(desc)}</span></label>`;}).join('')}</div></details>`;}).join('');
+}
+document.getElementById('buildlab').addEventListener('change',e=>{
+ const k=e.target.dataset.bkey,x=e.target.dataset.xkey;if(!k&&!x)return;
+ const st=k?buildState.checks:buildState.extra,id=k||x;
+ const p=k?BUILD_PROJECTS.find(q=>id.startsWith(q.id+':')):null,wasDone=p&&buildIsDone(p);
+ if(e.target.checked)st[id]=dateStamp(new Date());else delete st[id];
+ buildPersist();renderBuild();if(gameReady)renderGame();
+ if(p&&!wasDone&&buildIsDone(p))toast(`Project ${p.n} built! Time to write the post.`);else toast(e.target.checked?'Step done · +10 XP':'Step unticked');
+});
+document.getElementById('buildlab').addEventListener('input',e=>{
+ if(!e.target.classList.contains('bl-notes'))return;
+ const id=e.target.dataset.proj,v=e.target.value;if(v.trim())buildState.notes[id]=v;else delete buildState.notes[id];buildPersist();
+});
+document.getElementById('buildlab').addEventListener('click',e=>{
+ const b=e.target.closest('.bl-copy');if(!b)return;
+ if(hiCopyText(b.dataset.copy)){b.textContent='✓ Copied';setTimeout(()=>{b.textContent='📋 Copy angle'},2000);toast('Post angle copied');}
+});
+document.getElementById('hiGroups').addEventListener('change',()=>renderBuild());
+renderBuild();
+if(gameReady)renderGame();
+
 /* ===== GitHub Gist sync ===== */
 const SYNC_TOKEN_KEY=KEY+'_sync_token',SYNC_GIST_KEY=KEY+'_sync_gist',SYNC_UPDATED_KEY=KEY+'_updated_at',SYNC_LAST_KEY=KEY+'_sync_last',SYNC_SEEN_KEY=KEY+'_sync_seen';
 const SYNC_FILE='dsa-dojo-progress.json',SYNC_DESC='DSA Dojo progress (auto-sync)';
@@ -2960,7 +3222,7 @@ Storage.prototype.setItem=function(k,v){_origSetItem.call(this,k,v);if(this===lo
 const syncToken=()=>localStorage.getItem(SYNC_TOKEN_KEY)||'';
 function syncSetStatus(msg,kind){const el=document.getElementById('syncStatus');el.textContent=msg;el.className='sync-status'+(kind?' '+kind:'');document.getElementById('syncBtn').classList.toggle('on',!!syncToken());document.getElementById('syncBtn').textContent=syncToken()?'☁ Synced':'☁ Sync';}
 async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{'Authorization':'Bearer '+syncToken(),'Accept':'application/vnd.github+json','Content-Type':'application/json',...(opt.headers||{})}});if(!r.ok){let m=r.status+'';try{m+=' '+(await r.json()).message}catch(e){}throw Error(r.status===401?'Token not accepted (401). Make a new token with the gist box ticked.':'GitHub said: '+m);}return r.status===204?null:r.json();}
-function syncCollect(){return{app:'dsa-dojo',version:1,updatedAt:localStorage.getItem(SYNC_UPDATED_KEY)||new Date().toISOString(),questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,game,scheduleDate:localStorage.getItem(KEY+'_schedule_date'),scheduleVersion:localStorage.getItem(KEY+'_schedule_version'),hiLocalFolder:localStorage.getItem(HI_LOCAL_KEY),dailyTarget:dailyTarget()};}
+function syncCollect(){return{app:'dsa-dojo',version:1,updatedAt:localStorage.getItem(SYNC_UPDATED_KEY)||new Date().toISOString(),questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,game,build:buildState,scheduleDate:localStorage.getItem(KEY+'_schedule_date'),scheduleVersion:localStorage.getItem(KEY+'_schedule_version'),hiLocalFolder:localStorage.getItem(HI_LOCAL_KEY),dailyTarget:dailyTarget()};}
 function syncApply(x){
  syncApplying=true;
  try{
@@ -2968,6 +3230,7 @@ function syncApply(x){
   if(Array.isArray(x.patterns)){patterns=x.patterns;localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));}
   if(x.helloInterview){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();}
   if(x.usaco){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();}
+  if(x.build&&typeof x.build==='object'){buildState=buildNorm(x.build);buildPersist();}
   if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);localStorage.setItem(GAME_KEY,JSON.stringify(game));}
   if(x.systemDesign){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};localStorage.setItem(SD_KEY,JSON.stringify(sdState));document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;updateSystemDesignProgress();}
   if(x.scheduleDate)localStorage.setItem(KEY+'_schedule_date',x.scheduleDate);
@@ -2976,7 +3239,7 @@ function syncApply(x){
   if(Number(x.dailyTarget)>=TARGET_MIN&&Number(x.dailyTarget)<=TARGET_MAX){localStorage.setItem(TARGET_KEY,String(Math.round(x.dailyTarget)));const t=document.getElementById('targetInput');if(t)t.value=dailyTarget();}
   _setItem(SYNC_UPDATED_KEY,x.updatedAt||new Date().toISOString());
  }finally{syncApplying=false;}
- ensureScheduleDate();renderAll();renderHelloInterview();renderUsaco();
+ ensureScheduleDate();renderAll();renderHelloInterview();renderUsaco();renderBuild();
 }
 async function syncFindGist(){
  let id=localStorage.getItem(SYNC_GIST_KEY);if(id)return id;
