@@ -350,6 +350,17 @@ td input,td select,td textarea{background:#171f2b;border-color:#3a4658;color:#e2
 .rev-notes>span{display:block;font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#c8aa78;margin-bottom:3px;white-space:normal}
 .rev-notes>div+div{margin-top:4px}
 .rev-catchup{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+/* Revision Hub readability: link titles were browser-blue and dropdowns were plain white */
+#revision .rev-row h4 a,#revision .rev-row h4 a:visited,#revision .revision-card h4 a,#revision .revision-card h4 a:visited{color:#ffedcf!important;text-decoration:underline;text-decoration-color:#c89d5d;text-underline-offset:3px}
+#revision .rev-row h4 a:hover,#revision .revision-card h4 a:hover{color:#ffe0a0!important}
+#revision .rev-row p,#revision .revision-card p,#revision .rev-from,#revision .rev-catchup,#revTodaySub,#revision .rev-other>summary small{color:#c3cede;font-size:12px}
+#revision .rev-row h4,#revision .revision-card h4{font-size:15px}
+#revision .rev-week small{color:#c3cede;font-size:10px}
+#revision .rev-notes{color:#eef2f8;font-size:12.5px;background:#0e1622}
+#revision .rev-notes>span{color:#e6c88f}
+#revision .rev-late{color:#ff9fb0}
+#revision select{background:#111923;color:#f1f4f9;border:1px solid #748294;border-radius:8px;padding:6px 8px;font-size:12px}
+#revision select option{background:#111923;color:#f1f4f9}
 .rev-other{margin-top:16px;padding:0}.rev-other>summary{cursor:pointer;padding:14px 15px;font-weight:700;color:#f2dfbd}.rev-other>summary small{color:var(--muted);font-weight:500;margin-left:6px}
 .rev-actions{display:flex;gap:6px}.rev-btn{display:flex;flex-direction:column;align-items:center;min-width:64px;line-height:1.2}.rev-btn small{font-size:9px;opacity:.75;font-weight:600}
 .co-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
@@ -3335,21 +3346,22 @@ document.getElementById('syncPush').addEventListener('click',()=>syncNow('push')
 document.getElementById('syncPull').addEventListener('click',()=>{if(confirm('Replace the progress in this browser with the progress saved in the cloud?'))syncNow('pull');});
 document.getElementById('syncDisconnect').addEventListener('click',()=>{localStorage.removeItem(SYNC_TOKEN_KEY);localStorage.removeItem(SYNC_GIST_KEY);localStorage.removeItem(SYNC_SEEN_KEY);document.getElementById('syncToken').value='';syncSetStatus('Disconnected. Progress stays in this browser; your cloud copy is kept in your Gist.');});
 syncSetStatus(syncToken()?'Connected. Changes save to the cloud automatically.':'Not connected.');
-/* ---- One-time revision restart (Dec 2026): nothing left overdue, first 5 due today ---- */
-const REV_RESET_KEY=KEY+'_rev_reset_1',REV_RESET2_KEY=KEY+'_rev_reset_2';
+/* ---- One-time revision restart (Dec 2026): nothing due on Dec 23, revisions start Dec 24 at 5 a day ---- */
+const REV_RESET_KEY=KEY+'_rev_reset_1',REV_RESET2_KEY=KEY+'_rev_reset_2',REV_RESET3_KEY=KEY+'_rev_reset_3',REV_RESET3_START='2026-12-24';
 (function(){
- const base=syncApply;
+ const base=syncApply,startDay=()=>{const t=dateStamp(new Date());return t<REV_RESET3_START?REV_RESET3_START:t;};
  // If an older cloud copy still holds the missed dates, move them again after loading it.
- syncApply=function(x){base(x);const d=localStorage.getItem(REV_RESET_KEY);if(!d||dAdd(d,14)<dateStamp(new Date()))return;const n=revCatchUp(d,dateStamp(new Date()));if(n){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();}};
- if(localStorage.getItem(REV_RESET2_KEY))return;
- const today=dateStamp(new Date()),d1=localStorage.getItem(REV_RESET_KEY);let n;
- if(d1&&dAdd(d1,14)>=today){
-  // The first restart started from the day after it ran. Pull the questions it moved (step 1, not revised since) back to start today.
-  const lim=dAdd(d1,60);
-  n=revSpread(data.filter(q=>q.save==='Yes'&&q.revStage===0&&isStamp(q.revisionDue)&&q.revisionDue.slice(0,10)<=lim&&!(isStamp(q.revLast)&&q.revLast.slice(0,10)>=d1)),today);
- }else n=revCatchUp(today,today);
- _setItem(REV_RESET_KEY,d1||today);_setItem(REV_RESET2_KEY,today);
- if(n){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();{const t=data.filter(q=>q.save==='Yes'&&q.revStage<REV_DONE&&isStamp(q.revisionDue)&&q.revisionDue.slice(0,10)===today).length;toast(`Revision schedule restarted: ${t} due today, the rest ${REV_CAP} a day after that.`);};}
+ syncApply=function(x){base(x);const d=localStorage.getItem(REV_RESET_KEY);if(!d||dAdd(d,14)<dateStamp(new Date()))return;const st=startDay(),n=revCatchUp(st,st);if(n){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();}};
+ if(localStorage.getItem(REV_RESET3_KEY))return;
+ const today=dateStamp(new Date()),st=startDay(),d1=localStorage.getItem(REV_RESET_KEY);
+ const live=q=>q.save==='Yes'&&Number.isInteger(q.revStage)&&q.revStage<REV_DONE&&isStamp(q.revisionDue);
+ // Questions an earlier restart moved (step 1, not revised since) are spread again from the start day, along with anything due before it.
+ const moved=q=>!!d1&&q.revStage===0&&q.revisionDue.slice(0,10)<=dAdd(d1,60)&&!(isStamp(q.revLast)&&q.revLast.slice(0,10)>=d1);
+ const n=revSpread(data.filter(q=>live(q)&&(q.revisionDue.slice(0,10)<st||moved(q))),st);
+ _setItem(REV_RESET_KEY,d1||today);_setItem(REV_RESET2_KEY,today);_setItem(REV_RESET3_KEY,today);
+ if(n){localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();
+  const c=data.filter(q=>live(q)&&q.revisionDue.slice(0,10)===st).length;
+  toast(st===today?`Revision schedule restarted: ${c} due today, then ${REV_CAP} a day.`:`Revision schedule restarted: nothing due today, ${c} on ${dLabel(st)}, then ${REV_CAP} a day.`);}
 })();
 if(syncToken())syncNow('auto');
 window.addEventListener('focus',()=>{if(syncToken())syncNow('auto')});
