@@ -1922,7 +1922,7 @@ function checkRankUp(){
 /* ===== Learning paths: content ===== */
 // Question format: [question, [right answer, wrong, wrong, wrong], why]  (options are shuffled on screen)
 // Ordering format: ['>', question, [steps in the right order], why]
-const SD_WORLDS=['World 1 · Foundations','World 2 · Building blocks','World 3 · Patterns','World 4 · Boss designs (most asked)','World 5 · Docker and Kubernetes'];
+const SD_WORLDS=['World 1 · Foundations','World 2 · Building blocks','World 3 · Patterns','World 4 · Boss designs (most asked)','World 5 · Docker and Kubernetes','World 6 · Money and payments','World 7 · Data at scale','World 8 · Maps and location'];
 const SD_LESSONS=[
  {w:0,id:'framework',t:'How the interview works',i:'🗺',hi:'in-a-hurry/delivery',c:[
   'A system design round is 45–60 minutes where **you lead**. The interviewer gives a vague prompt like "Design Instagram" and watches how you think.',
@@ -2264,7 +2264,229 @@ const SD_LESSONS=[
   'Secrets are only base64-encoded by default, not encrypted: limit who can read them, and turn on encryption at rest or use a vault.'],q:[
   ['Where should the production database password live?',['A Kubernetes Secret, given to the pod as an env var','Inside the Docker image','In application.properties in Git','In the pod name'],'Keep secrets out of images and Git.'],
   ['Same image, different URLs in staging and prod. Use…',['A ConfigMap per environment','A different Dockerfile per environment','Hardcoded if/else in Java','A new cluster per URL'],'Config outside the image.'],
-  ['Is a Kubernetes Secret encrypted by default?',['No, only base64-encoded; restrict access and enable encryption at rest','Yes, always with AES','Secrets can\'t be read at all','Only on Tuesdays'],'A classic interview gotcha.']]}
+  ['Is a Kubernetes Secret encrypted by default?',['No, only base64-encoded; restrict access and enable encryption at rest','Yes, always with AES','Secrets can\'t be read at all','Only on Tuesdays'],'A classic interview gotcha.']]},
+ {w:5,id:"m-money",t:"Money basics: ledgers and idempotency",i:"💰",c:[
+  "Money code has one rule above all: **never lose money and never move it twice**. Speed comes second.",
+  "Store amounts as **integers in the smallest unit** (paise, cents) or as decimal strings. Never as a float or double: 0.1 + 0.2 is not 0.3 in floating point.",
+  "A **double-entry ledger** writes every movement as two rows: one account is **debited**, another is **credited** by the same amount. All rows always add up to zero, so you can prove where every rupee went.",
+  "An **idempotency key** (a unique id the client sends, like payment_order_id) makes a retry safe. Insert it under a **unique constraint**; if the insert fails, the request is a repeat, so return the saved result instead of charging again.",
+  "Give each payment a **state**: NOT_STARTED → EXECUTING → SUCCESS or FAILED. A background job looks for payments stuck in EXECUTING and checks them."],q:[
+  ["Which type should hold ₹199.99 in a payment table?", ["An integer 19999 (paise) or a decimal", "A double", "A float", "A string like \"about 200\""], "Floating point cannot store most decimals exactly, so totals drift."],
+  ["In double-entry, a buyer pays a seller ₹100. What is written?", ["Buyer debited ₹100 and seller credited ₹100", "Only the seller credited", "Only the buyer debited", "One row with the new balance"], "Two entries that cancel out. The sum of the ledger stays zero."],
+  ["The user taps \"Pay\" twice. How does the server avoid charging twice?", ["Both requests carry the same idempotency key; the second hits a unique constraint and gets the first result", "Rate-limit the user", "Ask the bank to refund", "Disable the button only"], "A disabled button helps, but the server must protect itself too."],
+  ["A payment has been EXECUTING for 30 minutes. What should happen?", ["A background job checks its real status with the provider and raises an alert", "Nothing", "Mark it SUCCESS", "Charge again"], "Stuck states need an owner."],
+  [">", "Order the safe way to handle a payment request", ["Read the idempotency key", "Insert it under a unique constraint", "Call the payment provider with the same key", "Save the result against the key"], "If a step fails, a retry with the same key lands safely."]]},
+ {w:5,id:"m-dist-tx",t:"Transactions across services",i:"🔀",hi:"patterns/multi-step-processes",c:[
+  "Inside one database, a **transaction** makes several writes all-or-nothing. Once the data sits in two services or two shards, you need another way.",
+  "**2PC (two-phase commit)**: a coordinator asks every database to **prepare**, then to **commit** if all said yes. Correct, but slow: rows stay locked while waiting, and a dead coordinator blocks everyone.",
+  "**TC/C (try-confirm/cancel)**: each step is its own small local transaction. **Try** reserves or deducts, then **Confirm** finishes, or **Cancel** undoes it. Always **deduct before you add**, so nobody can spend money that is only \"in flight\".",
+  "**Saga**: run steps one after another; if a step fails, run **compensating** steps backwards (refund, release the seat). **Orchestration** = one coordinator tells each service what to do. **Choreography** = services react to each other's events.",
+  "**Outbox pattern**: write your data and an \"event to publish\" row in the **same** local transaction; a relay sends the event to Kafka later. You never save data but lose the event."],q:[
+  ["Why do teams avoid 2PC at high scale?", ["Locks are held while waiting and the coordinator can block everyone", "It is not correct", "It needs NoSQL", "It only works in Java"], "Correct but slow and fragile under failure."],
+  ["A transfer A → C with TC/C. What should the Try phase do?", ["Deduct from A; do nothing to C yet", "Add to C first", "Add to C and deduct from A at once", "Nothing"], "Deducting first means the in-flight money cannot be spent twice."],
+  ["A saga books a flight, then the hotel step fails. What happens?", ["Run the compensating step: cancel the flight", "Leave the flight booked", "Retry forever", "Delete the database"], "Each step has an undo."],
+  ["You need many services in one flow and want the logic in one place. Pick…", ["Saga orchestration", "Saga choreography", "2PC across 10 services", "No transaction"], "A single coordinator is easier to read and debug."],
+  ["Order saved, but publishing \"order created\" to Kafka failed. What pattern prevents this?", ["Transactional outbox", "Bigger Kafka cluster", "Sticky sessions", "A CDN"], "Event row is saved in the same transaction, then relayed."]]},
+ {w:5,id:"m-events",t:"Event sourcing and CQRS",i:"📜",c:[
+  "Normal apps store only the **current state** (balance = 400). **Event sourcing** stores every change as an **immutable event** (deposited 500, sent 100) and rebuilds state by replaying them.",
+  "Four parts: a **command** is a request that may fail (\"send ₹100\"); the **state machine** validates it and turns it into **events** (facts that happened); applying events updates the **state**.",
+  "The state machine must be **deterministic**: no random numbers, no network calls. Then replaying the same events always gives the same balance, which is perfect for **audits** and for proving a new code version is correct.",
+  "Replaying millions of events is slow, so save a **snapshot** every so often and replay only the events after it.",
+  "**CQRS** splits the **write side** (commands → events) from the **read side** (views built from events, like \"balance\" or \"statement\"). You can have many read models for different screens."],q:[
+  ["An auditor asks: \"What was this account's balance on 1 March?\" Event sourcing answers by…", ["Replaying events up to 1 March", "Reading today's balance", "Asking the user", "Checking the cache"], "Full history is the whole point."],
+  ["Which is an event, not a command?", ["\"₹100 was transferred from A to B\"", "\"Please transfer ₹100\"", "\"Try to withdraw ₹50\"", "\"Check my balance\""], "Events are facts in the past tense; commands can still fail."],
+  ["Why must the state machine avoid calling external APIs?", ["Replays must give the same result every time", "APIs are slow", "It saves memory", "Kafka requires it"], "Determinism makes replay trustworthy."],
+  ["Replaying 5 years of events at startup takes hours. Fix?", ["Load the latest snapshot, then replay newer events", "Delete old events", "Skip validation", "Use a bigger server only"], "Snapshots are checkpoints."],
+  ["What does CQRS separate?", ["The write model from the read models", "Java from SQL", "Users from admins", "Cache from CDN"], "Command side and query side scale and change independently."]]},
+ {w:5,id:"boss-payment",t:"Boss: Payment system",i:"💳",hi:"problem-breakdowns/payment-system",lod:["Design a Stripe-like payment processing system.", "https://app.lodely.com/questions/1U5iTcPl8ZOd3UzWYSZY?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin", "OpenAI"],c:[
+  "Reported at OpenAI. Build the payment backend of a shop like Amazon: **pay-in** (buyer pays the shop) and **pay-out** (shop pays sellers). We use a **PSP** (Stripe, Razorpay, Adyen) and never store card numbers ourselves.",
+  "Flow: checkout creates a **payment event** with one or more **payment orders** → the **payment service** saves it and does a risk check → the **payment executor** calls the PSP → on success update the **wallet** (seller balance) and the **ledger**.",
+  "Use a **hosted payment page**: the PSP shows the card form, so card data never touches your servers (much less PCI work). The PSP tells you the result by **webhook**; if it has no webhooks, **poll** its API.",
+  "Failures: retry with **exponential backoff** through a **retry queue**; payments that keep failing go to a **dead-letter queue**. The **payment_order_id** is the idempotency key all the way to the PSP, so a retry never double charges.",
+  "**Reconciliation**: every night the PSP sends a **settlement file**; compare it with your ledger and fix mismatches. Only ~10 payments a second at 1M a day, so pick a boring **SQL database** with ACID, not a fancy one."],q:[
+  ["Why use the PSP's hosted payment page?", ["Card details never reach your servers, so compliance is far easier", "It is faster", "It is free", "It removes the need for a ledger"], "Storing card numbers brings heavy PCI rules."],
+  ["The PSP charged the card, but your service crashed before saving it. How do you find out?", ["The PSP webhook, plus nightly reconciliation with the settlement file", "You never will", "Ask the user", "Charge again to check"], "Webhooks for now, reconciliation as the safety net."],
+  ["What should the idempotency key sent to the PSP be?", ["The payment_order_id", "The user's email", "A random number per retry", "The amount"], "Same order, same key, so the PSP refuses a second charge."],
+  ["A payment fails 5 times in a row. Where does it go?", ["A dead-letter queue to inspect", "Back to the user's card", "Deleted", "A retry loop forever"], "Keep it, alert, investigate."],
+  ["1 million payments a day is about how many per second?", ["About 10", "About 10,000", "About 1,000", "About 1"], "1M / 86,400 s ≈ 12. Correctness matters far more than throughput here."],
+  [">", "Order the pay-in flow", ["User clicks Place order", "Payment service saves the payment event", "Executor calls the PSP with the order id", "Wallet and ledger are updated"], "Save first, then call out, then record the money."]]},
+ {w:5,id:"boss-wallet",t:"Boss: Digital wallet",i:"👛",c:[
+  "Users keep money in the app and send it to each other (like Paytm or PhonePe wallets). Target: **1 million transfers a second**, 99.99% uptime, and a way to **prove** every balance.",
+  "A SQL node does ~1,000 TPS and each transfer touches **two** accounts, so you need about **2,000 nodes** at 1,000 TPS each. Shard accounts by id; then most transfers cross two shards.",
+  "Cross-shard transfer: **2PC** is too slow, so use **TC/C** (parallel, lower latency) or a **saga** (one step after another). Deduct from the sender first.",
+  "For audits use **event sourcing**: commands go into an ordered log, a deterministic state machine turns them into events, and balances are rebuilt by replay. **CQRS** read models answer \"what is my balance?\".",
+  "To make it fast and safe: keep the event log on **local disk** (append-only, mmap), state in **RocksDB**, take **snapshots**, and replicate the log with **Raft** so a node can die. Shard into many Raft groups with a saga or TC/C coordinator on top."],q:[
+  ["Each relational node handles 1,000 TPS. Roughly how many nodes for 1M transfers a second?", ["About 2,000, because each transfer has two legs", "About 1,000", "About 10", "About 1 million"], "1M transfers × 2 accounts = 2M operations."],
+  ["Redis holds balances in memory. What is the big problem?", ["It is not durable and cannot do an atomic transfer across nodes", "It is too slow", "It cannot store numbers", "It needs SQL"], "Speed is fine; safety is not."],
+  ["TC/C vs saga: when does TC/C win?", ["When you need low latency, since its steps can run in parallel", "Never", "When there is only one database", "When you want no coordinator"], "Saga runs steps in order."],
+  ["Which data must be replicated most carefully?", ["The event list, because state and snapshots can be rebuilt from it", "The cache", "The snapshots", "The read views"], "Events are the source of truth; commands may not replay the same way."],
+  ["Why replicate the event log with Raft?", ["A leader and followers keep the same ordered log, so losing one node loses nothing", "To encrypt it", "To shard it", "To compress it"], "Raft keeps going while most nodes are up."]]},
+ {w:5,id:"boss-hotel",t:"Boss: Hotel and ticket booking",i:"🏨",hi:"problem-breakdowns/ticketmaster",lod:["Design a movie ticket booking platform like BookMyShow.", "https://app.lodely.com/questions/iNrZVvrv0qaSuE98SAGl?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin", "Adobe"],c:[
+  "Reported at Adobe (as BookMyShow). Same core as a hotel chain: show availability, **reserve**, pay, cancel, and never sell the same room or seat twice. Hotels also allow **10% overbooking**.",
+  "Book a **room type**, not a room number. Keep one row per day: **room_type_inventory(hotel_id, room_type_id, date, total_inventory, total_reserved)**. A 3-night stay updates 3 rows in one transaction.",
+  "Same user clicks twice → send a **reservation_id** made when the form opens and put a **unique constraint** on it.",
+  "Two users race for the last room → **optimistic locking** (version column) or a **CHECK constraint** like total_reserved ≤ 110% of inventory. Good when conflicts are rare. **Pessimistic locking** (SELECT … FOR UPDATE) also works but holds locks.",
+  "Scale: shard by **hotel_id** (every query has it), cache availability in **Redis** and keep it fresh with **CDC** (Debezium). The database still makes the final yes/no. Keep reservation and inventory in **one service and one DB** so you can use a normal transaction."],q:[
+  ["What does one row of room_type_inventory represent?", ["One hotel, one room type, one date", "One guest", "One booking", "One room number forever"], "Daily rows make range checks simple."],
+  ["The \"Book\" button is clicked twice. Best protection?", ["A reservation_id with a unique constraint", "Disable the button only", "Rate limit", "Two databases"], "Client tricks fail if JavaScript is off."],
+  ["Bookings are rare compared to views and conflicts are rare. Which locking fits?", ["Optimistic locking or a DB constraint", "Lock the whole table", "No locking", "Pessimistic lock on every page view"], "Cheap when conflicts are rare."],
+  ["Redis says a room is free but the DB disagrees. Who wins?", ["The database, which rejects the booking", "Redis", "The user", "The CDN"], "The cache is only a hint."],
+  ["What is the best shard key here?", ["hotel_id", "guest name", "date", "room colour"], "Every query includes hotel_id."],
+  [">", "Order a booking", ["Open the form, get a reservation_id", "Check inventory for each night", "Update total_reserved in one transaction", "Take payment, then confirm"], "Id first, then check and reserve atomically."]]},
+ {w:5,id:"boss-exchange",t:"Boss: Stock exchange",i:"📈",hi:"problem-breakdowns/robinhood",lod:["Design Robinhood.", "https://app.lodely.com/questions/mXVNW5DqhX7cyNHxwhVV?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin", "Uber"],c:[
+  "Reported at Uber (as Robinhood). Brokers send **buy and sell orders**; the exchange matches them, publishes **market data**, and needs very low, very steady latency.",
+  "Each stock has an **order book**: buy orders sorted by highest price, sell orders by lowest price. A buy at ≥ the best sell **matches**. Ties go to the order that came first (**price-time priority**).",
+  "Path of an order: gateway → **risk check** (enough money?) → **sequencer** stamps a sequence number → **matching engine** → fills go out as events to reporting and the **market data** publisher (candlestick charts).",
+  "The matching engine is **deterministic**: same ordered input, same trades. So the order log is **event sourced**, and a backup can replay it and take over.",
+  "For microsecond latency, real exchanges run the critical path on **one big server**: components share memory (**mmap**) instead of the network, each loop is pinned to a CPU core, and a hot standby is ready to take over."],q:[
+  ["Best sell is ₹100. A buy arrives at ₹101. What happens?", ["It matches at ₹100 with the best sell", "It waits", "It is rejected", "It matches at ₹101 with the worst sell"], "Buy price ≥ best ask means a trade."],
+  ["Two sell orders both at ₹100. Who trades first?", ["The one that arrived first", "The bigger one", "A random one", "The newer one"], "Price-time priority."],
+  ["Why does the sequencer stamp every order?", ["A single total order makes matching and replay deterministic", "To encrypt it", "To compress it", "For billing only"], "Same order in, same trades out."],
+  ["Why run the critical path on one server?", ["Network hops cost far more than shared memory", "Servers are expensive", "It is easier to code", "Regulators require it"], "Microseconds matter."],
+  [">", "Order the trading path", ["Client gateway", "Risk check", "Sequencer", "Matching engine", "Market data publisher"], "Validate, order, match, publish."]]},
+ {w:6,id:"boss-idgen",t:"Boss: Unique ID generator",i:"🆔",c:[
+  "Need ids that are **unique**, **64-bit numbers**, **roughly sorted by time**, and made by many servers at 10,000+ a second. A single auto-increment database can't keep up.",
+  "Options: multi-master auto-increment (step by k; breaks when you add servers), **UUID** (128 bits, not sortable), a **ticket server** (one DB hands out numbers; single point of failure), or **Snowflake**.",
+  "**Snowflake** splits 64 bits: **1** sign bit (0) · **41** bits of milliseconds since a custom epoch (~69 years) · **5** datacenter id · **5** machine id · **12** sequence bits (4,096 ids per millisecond per machine).",
+  "Each machine makes ids alone, with no coordination, and ids sort by time because the timestamp sits in the top bits.",
+  "Watch out: clocks must stay in sync (**NTP**); if a clock jumps backwards, refuse to issue ids until it catches up."],q:[
+  ["Why not use UUIDs here?", ["They are 128 bits and not sortable by time", "They repeat often", "They need a central server", "They are too short"], "Requirement was 64-bit and time-ordered."],
+  ["How many bits hold the timestamp in Snowflake?", ["41", "12", "5", "64"], "41 bits of milliseconds ≈ 69 years."],
+  ["One machine needs 3,000 ids in the same millisecond. Is that OK?", ["Yes, the 12-bit sequence allows 4,096", "No, only 1 per ms", "Only with a second datacenter", "Only with UUIDs"], "2¹² = 4,096."],
+  ["Why are Snowflake ids roughly sorted by time?", ["The timestamp is in the highest bits", "They are random", "A central server sorts them", "The sequence goes first"], "Bigger time → bigger number."],
+  ["A server's clock jumps back 2 seconds. Safe response?", ["Stop issuing ids until the clock passes the last timestamp", "Ignore it", "Reuse old ids", "Switch to UUID silently"], "Otherwise duplicates can appear."]]},
+ {w:6,id:"boss-mq",t:"Boss: Distributed message queue",i:"📨",hi:"deep-dives/kafka",lod:["Why use a message queue?", "https://app.lodely.com/questions/mVN26cSmxIvT9YgvFVzx?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin", "Apple"],c:[
+  "Design something like **Kafka**: producers write, consumers read, messages stay for **two weeks**, can be read again, and keep their **order**.",
+  "A **topic** is split into **partitions** spread over **brokers**. A message's **key** (say user_id) picks its partition, so one user's messages stay in order. Each message has an **offset** (its position).",
+  "A **consumer group** shares the work: each partition goes to **one** consumer in the group, so more consumers than partitions sit idle. Each group keeps its **own offset**, so many groups can read the same data.",
+  "Storage is an **append-only log** split into segments: sequential disk writes are fast, and **batching** trades a little latency for big throughput. Consumers **pull** at their own speed.",
+  "Each partition has a **leader** and followers; **in-sync replicas (ISR)** have caught up. **acks=all** waits for all ISR (safest), **acks=1** for the leader only, **acks=0** for nobody (fastest). Commit the offset **after** processing for at-least-once."],q:[
+  ["How does Kafka keep one user's events in order?", ["Use user_id as the key so they all land in one partition", "Use one topic per user", "Sort them in the consumer", "It can't"], "Order holds within a partition."],
+  ["A topic has 4 partitions and a group has 6 consumers. What happens?", ["2 consumers sit idle", "All 6 share every partition", "Kafka adds partitions", "It crashes"], "One partition → one consumer per group."],
+  ["You must not lose a payment event even if a broker dies. Producer setting?", ["acks=all", "acks=0", "acks=1", "No acks"], "Wait for every in-sync replica."],
+  ["For at-least-once processing, when does the consumer commit its offset?", ["After it finishes processing the message", "Before processing", "Never", "When the topic is deleted"], "Crash before commit means a re-read, not a loss."],
+  ["Why is an append-only log on disk fast?", ["Writes and reads are sequential, and the OS caches them", "Disks are faster than RAM", "It is compressed", "It skips the disk"], "Sequential I/O is cheap."]]},
+ {w:6,id:"d-streams",t:"Stream processing: windows and watermarks",i:"🌊",hi:"deep-dives/flink",c:[
+  "**Batch** jobs process a fixed pile of data (yesterday's logs). **Stream** jobs process data that never ends, as it arrives (Flink, Kafka Streams, Spark Streaming).",
+  "**Event time** = when the click happened. **Processing time** = when the server saw it. Network delays make them differ, so aggregate by **event time** for correct numbers.",
+  "A **watermark** says \"I have probably seen everything up to time T\". Wait a little past the window end for late events: a longer wait catches more, but adds delay. Fix the rest with a nightly **reconciliation**.",
+  "Window types: **tumbling** (fixed, no overlap: every minute), **hopping** (fixed, overlapping), **sliding** (last N minutes, moves continuously) and **session** (ends after a gap of no activity).",
+  "Exactly-once in practice = **at-least-once delivery + idempotent or transactional writes** (store the Kafka offset together with the result). **Lambda** runs a batch and a stream path; **Kappa** uses only the stream path and replays raw data to recompute."],q:[
+  ["A click happens at 10:00:58 but reaches the server at 10:01:03. Which minute should it count in for billing?", ["10:00, by event time", "10:01, by processing time", "Neither", "Both"], "Event time gives correct results."],
+  ["What does a longer watermark buy you?", ["Fewer missed late events, but more delay", "Lower delay", "Less memory always", "Exactly-once delivery"], "A trade-off you pick per use case."],
+  ["\"Clicks per ad for every full minute\" needs which window?", ["Tumbling", "Session", "Sliding", "Hopping"], "Fixed, non-overlapping buckets."],
+  ["\"Top 10 ads in the last 5 minutes, updated constantly\" needs…", ["A sliding window", "A tumbling day window", "A session window", "No window"], "It moves with time."],
+  ["How do you get effectively exactly-once results?", ["At-least-once delivery plus idempotent or transactional writes", "UDP", "Disable retries", "Use bigger servers"], "Duplicates arrive but do not change the result."]]},
+ {w:6,id:"boss-adclick",t:"Boss: Ad click aggregator",i:"🖱",hi:"problem-breakdowns/ad-click-aggregator",lod:["Design a click aggregation pipeline for high-volume ads traffic.", "https://app.lodely.com/questions/XcL99Irg27TOMsTcaB6W?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin", "Apple"],c:[
+  "Reported at Apple. Count **clicks per ad per minute** and the **top 100 ads** in the last minutes, for billing. ~10,000 clicks a second at peak; numbers must be right because money depends on them.",
+  "Pipeline: click logs → **Kafka** → **aggregation service** (Flink-style map → aggregate → reduce) → second **Kafka** → **aggregated DB** (Cassandra or an OLAP store). Also keep the **raw clicks** in cheap storage.",
+  "Aggregate by **event time** with a **watermark** for late clicks; **tumbling** 1-minute windows for counts, a **sliding** window for the top ads.",
+  "**Exactly-once**: dedupe duplicate clicks (by click id) and save the Kafka offset together with the result (or make the sink idempotent). A crashed node resumes from the last offset plus a **snapshot** of its in-memory state.",
+  "Fix a bug by **replaying raw clicks** through the same pipeline (Kappa). Hot ads? Give them extra aggregation nodes. Run a **nightly reconciliation** that recomputes totals from raw data and compares."],q:[
+  ["Why keep the raw clicks if you already store totals?", ["To recompute after a bug and to reconcile", "To save money", "For the CDN", "You shouldn't"], "Raw data is the source of truth."],
+  ["An aggregation node crashes mid-minute. How does a new node continue?", ["From the last committed Kafka offset plus the latest state snapshot", "From zero", "From the user", "It can't"], "Offsets + snapshots = fault tolerance."],
+  ["Why is at-least-once not enough here?", ["Duplicates would over-bill advertisers", "It is too slow", "It loses data", "It needs SQL"], "Small errors are big money at scale."],
+  ["One viral ad gets 10× more clicks. Mitigation?", ["Split its events over extra aggregation nodes, then merge", "Drop its clicks", "Ban the ad", "Use a bigger CDN"], "Handle hotspots explicitly."],
+  [">", "Order the pipeline", ["Click logs", "Kafka (raw events)", "Aggregation service", "Kafka (results)", "Aggregated database"], "Queues on both sides decouple the steps."]]},
+ {w:6,id:"boss-metrics",t:"Boss: Metrics and alerting",i:"📊",hi:"problem-breakdowns/metrics-monitoring",lod:["Design a monitoring system for 1000 web servers.", "https://app.lodely.com/questions/pNJ2UsIfvHSQVUwWTbgR?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin", "Amazon, Google"],c:[
+  "Reported at Amazon and Google. Collect CPU, memory, request counts and errors from thousands of servers, show **dashboards**, and **alert** when something is wrong.",
+  "A metric is a **time series**: name + **labels** (host=web-7, region=mumbai) + (timestamp, value) points. Writes are heavy and constant; reads are mostly recent data. Use a **time-series database** (Prometheus, InfluxDB), not plain SQL.",
+  "**Pull** (Prometheus scrapes /metrics; easy to see a dead host) or **push** (an agent sends metrics; works for short jobs and behind firewalls). Put **Kafka** between collectors and the database so a DB outage loses nothing.",
+  "Save space with **downsampling** and **retention**: raw data for 7 days, 1-minute rollups for 30 days, 1-hour rollups for a year. Compress with delta encoding.",
+  "**Alerting**: rules (error rate > 5% for 5 min) are checked on a schedule; the alert manager **dedupes** and routes to email, Slack or PagerDuty. **Grafana** draws the dashboards."],q:[
+  ["Why a time-series database instead of a normal SQL table?", ["It is built for constant writes and time-range queries with compression", "It supports joins better", "It is cheaper per row only", "SQL can't store numbers"], "Different access pattern."],
+  ["One advantage of the pull model?", ["A host that stops answering is visibly down", "It works for 5-second jobs", "It goes through any firewall", "No config needed"], "Pull doubles as a health check."],
+  ["The time-series DB is down for 10 minutes. How do you avoid losing metrics?", ["Buffer them in Kafka", "Drop them", "Write to log files only", "Retry once"], "The queue holds data until the DB is back."],
+  ["Year-old metrics take too much space. Fix?", ["Downsample to hourly averages and keep raw data only for days", "Delete everything", "Buy more disks forever", "Store as JSON"], "Old data rarely needs second-level detail."],
+  ["Twenty servers trip the same alert at once. What stops 20 pages?", ["The alert manager groups and dedupes them", "Turning off alerts", "Fewer servers", "A cache"], "One incident, one page."]]},
+ {w:6,id:"d-replicas",t:"Keeping replicas in sync",i:"🔁",hi:"deep-dives/cassandra",c:[
+  "This is how Dynamo and Cassandra stay available when nodes fail. Keys live on a **consistent hash ring** and are copied to the next **N** nodes clockwise.",
+  "**Vector clocks** track versions as [server, counter] pairs. If one version's counters are all ≤ another's, it is older; otherwise they **conflict** and the app (or last-write-wins) must merge them.",
+  "Finding dead nodes: **gossip**. Each node bumps its heartbeat counter and tells a few random nodes; a counter that stops growing marks the node as down.",
+  "Short outage: a **sloppy quorum** writes to the next healthy node, which keeps a **hint** and hands the data back later (**hinted handoff**). Long outage: compare replicas with **Merkle trees** (hash trees) and copy only the buckets that differ.",
+  "Write path: append to a **commit log** → put in the **memtable** (RAM) → flush to an **SSTable** on disk when full. Read path: memtable first, then a **Bloom filter** tells which SSTables might hold the key."],q:[
+  ["Versions D([S1,2],[S2,1]) and D([S1,1],[S2,2]). What is true?", ["They conflict and must be merged", "The first is newer", "The second is newer", "They are equal"], "Neither is ≤ the other on every counter."],
+  ["How do nodes learn that a node died, with no central server?", ["Gossip heartbeats that stop increasing", "A DNS lookup", "The client says so", "A cron job"], "Usually two sources before you trust it."],
+  ["A node is down for 5 minutes. What keeps writes flowing?", ["Sloppy quorum with hinted handoff", "Rejecting all writes", "2PC", "A CDN"], "Another node holds the data, then hands it back."],
+  ["How do two replicas find which keys differ without sending all data?", ["Compare Merkle tree hashes top-down", "Send everything", "Compare file sizes", "Ask the user"], "Only mismatched buckets are synced."],
+  ["On a read, what does the Bloom filter tell you?", ["Which SSTables might contain the key, so you skip the rest", "The exact value", "The newest version", "The node's health"], "No false negatives, some false positives."]]},
+ {w:6,id:"boss-s3",t:"Boss: S3 object storage",i:"🪣",lod:["Design Amazon Storage.", "https://app.lodely.com/questions/qwvizATxnk7GfcZjPGli?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin", "Amazon"],c:[
+  "Reported at Amazon. Store **objects** (any file) in **buckets**, read them by name, with **99.9999% durability**. Objects are **immutable**: you replace them, you don't edit them.",
+  "Split **metadata** (bucket, name, size, version → object id) from **data**. The API service checks auth, the **metadata store** (a database) maps names to ids, and the **data store** keeps the bytes.",
+  "Data store: a **placement service** (run as a 5–7 node Raft cluster) picks data nodes; the primary node saves the object and copies it to 2 others before saying OK. Many small objects are **packed into big files**, with a table of (object_id, file, offset, size).",
+  "Durability: 3 copies in different racks or zones, or **erasure coding** (8 data + 4 parity chunks: survives 4 lost chunks for only **1.5×** storage instead of 3×). Check **checksums** on read to catch silent corruption.",
+  "Big files use **multipart upload** (parts in parallel, retry one part). **Versioning** keeps old versions; deletes just mark them, and **garbage collection** frees space later."],q:[
+  ["Why keep metadata separate from the object bytes?", ["They have different sizes and access patterns, so each store can scale its own way", "It is required by HTTP", "To save CPU", "It isn't needed"], "Tiny rows vs large blobs."],
+  ["Erasure coding 8+4 vs 3 full copies: main win?", ["Similar durability for 1.5× storage instead of 3×", "Faster reads", "Simpler code", "No network needed"], "Costs more CPU and network to rebuild."],
+  ["Millions of 2 KB objects as separate files hurt because…", ["Each file wastes a disk block and an inode", "Files are slow to name", "Disks reject small files", "HTTP can't send them"], "Pack them into large append-only files."],
+  ["A 5 GB upload fails at 90%. What helps?", ["Multipart upload, so only the failed part is retried", "Uploading slower", "A CDN", "Zipping it"], "Parts upload in parallel too."],
+  ["How do you catch a disk silently flipping bits?", ["Store a checksum and verify it on read", "Read twice", "Use RAID only", "Ignore it"], "Then repair from another copy."]]},
+ {w:6,id:"boss-email",t:"Boss: Email service",i:"✉",c:[
+  "Design Gmail-scale email: send, receive, folders, search, attachments, for about a billion users.",
+  "Protocols: **SMTP** sends mail between servers; **IMAP/POP** let desktop clients fetch it. Web and mobile clients use HTTPS APIs plus a **WebSocket** for new mail in real time.",
+  "Sending: web server → **outgoing queue** → SMTP workers run **spam and virus checks** → look up the recipient's **MX record** in DNS → deliver. Receiving goes the other way through an incoming queue into storage.",
+  "Storage: **metadata** (from, subject, folder, read flag) in a wide-column store partitioned by **user_id** and sorted by time, so \"latest 50 in Inbox\" is one partition read. **Attachments** go to object storage (S3). **Search** uses Elasticsearch or a per-user index.",
+  "**Deliverability** decides whether mail reaches the inbox: set up **SPF, DKIM and DMARC**, warm up new IP addresses slowly, and use separate IPs for marketing and transactional mail."],q:[
+  ["Which protocol carries mail from your server to Gmail's server?", ["SMTP", "IMAP", "POP", "HTTP only"], "IMAP and POP are for reading."],
+  ["How does your server find where to deliver mail for user@example.com?", ["DNS MX record for example.com", "A hard-coded list", "Ask the user", "Broadcast it"], "MX records name the mail servers."],
+  ["What is the best partition key for email metadata?", ["user_id", "subject", "sender domain", "date only"], "Every query is per mailbox."],
+  ["Where do 20 MB attachments go?", ["Object storage like S3, referenced from metadata", "The metadata row", "Redis", "The search index"], "Keep big blobs out of the database."],
+  ["Your mail keeps landing in spam. First things to check?", ["SPF, DKIM, DMARC and IP reputation", "Disk space", "The CDN", "Font size"], "They prove the mail really comes from you."]]},
+ {w:6,id:"boss-leaderboard",t:"Boss: Gaming leaderboard",i:"🏆",hi:"deep-dives/redis",lod:["Design a leaderboard system.", "https://app.lodely.com/questions/VeVlIpjothuZoApMUnzX?preview=claude_plugin&utm_source=claude_plugin&utm_medium=plugin&utm_campaign=claude_plugin&lodely_source=claude_plugin", "Microsoft, Disney"],c:[
+  "Reported at Microsoft and Disney. Show the **top 10** players, each player's **rank**, and update scores in real time for millions of daily players.",
+  "A SQL \"ORDER BY score\" over millions of rows on every request is too slow. Use a **Redis sorted set**: members kept sorted by score with a skip list, so updates and rank lookups are **O(log n)**.",
+  "Commands: **ZINCRBY** board 1 user (add a point), **ZREVRANGE** board 0 9 (top 10), **ZREVRANK** board user (my rank). One sorted set per month: board:2026-12.",
+  "Keep scores in **MySQL** too, so you can rebuild Redis after a crash. Break ties by who reached the score first.",
+  "At 500M users one Redis node isn't enough: **shard by score range** (0–100, 101–200 …) so the top 10 sits in one shard and a rank = rank in shard + users in higher shards. Hash sharding makes top-10 a scatter-gather across all shards."],q:[
+  ["Which data structure fits a live leaderboard?", ["A Redis sorted set", "A SQL table scanned on each request", "A queue", "A Bloom filter"], "Sorted by score, O(log n) updates."],
+  ["Command for \"top 10 players\"?", ["ZREVRANGE board 0 9", "ZINCRBY board 10", "GET board", "LPUSH board"], "REV = highest first."],
+  ["Redis loses its data. How do you recover the leaderboard?", ["Rebuild it from scores stored in MySQL", "Ask players", "Start from zero", "From the CDN"], "Redis is fast; MySQL is the record."],
+  ["Why shard by score range rather than by hash?", ["Top 10 lives in one shard and ranks are easy to compute", "It is random", "It saves memory", "Redis requires it"], "Hash sharding forces asking every shard."],
+  ["Two players both have 980 points. Fair tie-break?", ["Whoever reached 980 first ranks higher", "Alphabetical", "Random", "Higher user id"], "Store the time with the score."]]},
+ {w:7,id:"g-geo",t:"Finding things nearby: geohash and quadtree",i:"🧭",c:[
+  "A normal index can't answer \"what is within 1 km?\" well, because latitude and longitude are **two** dimensions. Geo indexes turn space into something a normal index can search.",
+  "**Geohash** splits the world into a grid again and again and writes each cell as a short string. **Longer string = smaller cell**: 4 chars ≈ 39 km, 5 ≈ 5 km, 6 ≈ 1.2 km × 0.6 km. Places in the same cell share a **prefix**, so \"LIKE 'tdr1w%'\" finds them.",
+  "Edge problem: two places can be close but sit in **different cells**. Always search the user's cell **plus its 8 neighbours**. Too few results? Use a shorter prefix (a bigger area).",
+  "A **quadtree** splits a square into 4 children whenever it holds too many places (say > 100). Dense cities get small squares, empty areas stay big. It lives **in memory**, is built at startup, and is great for \"nearest k\" queries.",
+  "**Google S2** maps the sphere onto a Hilbert curve and handles any shape (geofences). In interviews, geohash is easiest to explain; Redis and Elasticsearch both support it."],q:[
+  ["Which geohash covers a smaller area?", ["tdr1wx (6 chars)", "tdr1 (4 chars)", "tdr (3 chars)", "t (1 char)"], "Each extra character zooms in."],
+  ["A café is 50 m away but in the next geohash cell. How do you still find it?", ["Search the user's cell plus its 8 neighbours", "You can't", "Use a longer geohash", "Sort by name"], "Neighbour cells fix the boundary problem."],
+  ["How does a quadtree decide to split a node?", ["When it holds more than a set number of places", "Every 1 km", "Randomly", "Every hour"], "Splits follow density."],
+  ["Where does a quadtree usually live?", ["In each server's memory, built at startup", "In DNS", "Only on disk", "In the browser"], "Rebuild or update it as places change."],
+  ["Why do geohash queries work with a normal B-tree index?", ["Nearby places share a string prefix", "B-trees understand maps", "It is hashed", "They don't"], "Prefix search is a range scan."]]},
+ {w:7,id:"boss-yelp",t:"Boss: Nearby places (Yelp)",i:"📍",hi:"problem-breakdowns/yelp",c:[
+  "Find businesses near a user within a radius (500 m to 20 km), show details, and let owners add or edit places. 100M daily users, ~5,000 searches a second; new places can appear the **next day**.",
+  "Two services: a **location-based service (LBS)** that is read-only and stateless, and a **business service** for details and edits. Both sit behind a load balancer.",
+  "Data: a **business** table, and a **geospatial index** table of (geohash, business_id). Use a geohash length that fits the radius, search the cell **plus 8 neighbours**, then sort by exact distance.",
+  "The whole index is small (a few GB), so it fits on one database with **read replicas**; no need to shard it. Cache **geohash → business ids** and **business id → details** in Redis.",
+  "Deploy in several regions near users. Owner edits are written to the main database and picked up by a nightly job, which is fine for this use case."],q:[
+  ["Why is the location service easy to scale?", ["It is read-only and stateless, so add servers behind a load balancer", "It uses UDP", "It has no data", "It is written in Go"], "Reads ≫ writes."],
+  ["Do you need to shard a geospatial index of 200M businesses?", ["Probably not: it is a few GB, so replicas are enough", "Yes, into 1,000 shards", "Yes, by user", "Only in Redis"], "Do the maths before sharding."],
+  ["What is a good cache key for nearby searches?", ["The geohash cell", "The exact latitude and longitude", "The user id", "The time"], "Exact coordinates almost never repeat."],
+  ["The user picks a 500 m radius. What do you query?", ["Their 6-character geohash cell plus 8 neighbours", "The whole city", "One cell only", "All businesses"], "Then sort by distance."],
+  [">", "Order a nearby search", ["Turn the location into a geohash", "Get business ids for the cell and neighbours", "Load details from cache", "Sort by distance and return"], "Index first, details second."]]},
+ {w:7,id:"boss-friends",t:"Boss: Nearby friends",i:"👫",c:[
+  "Users who opt in see **friends within 5 miles**, updated every ~30 seconds. 10M users online at once → about **334,000 location updates a second**.",
+  "Each phone keeps a **WebSocket** to a server and sends its location every 30 s. The server saves it in a **location cache** (Redis, with a TTL so inactive users disappear) and in a **history** store (Cassandra).",
+  "Fan-out with **Redis Pub/Sub**: every user has a **channel**. A user's WebSocket server **subscribes** to all their friends' channels. Each update is **published** to the sender's channel.",
+  "The subscriber's WebSocket server receives the friend's new location, **computes the distance**, and pushes it to the phone only if it is within range.",
+  "At this scale Pub/Sub needs **hundreds of Redis servers**; place channels on them with **consistent hashing** stored in ZooKeeper. For \"nearby strangers\", use one channel per **geohash cell** instead."],q:[
+  ["Why a WebSocket instead of HTTP polling?", ["Two-way, low-latency updates without new connections every 30 s", "It is simpler to cache", "It is cheaper for CDNs", "Polling is not allowed"], "The server must push friends' moves."],
+  ["Why give cached locations a TTL?", ["Users who stop sending updates drop off automatically", "To save CPU", "For security", "Redis requires it"], "Inactive = not shown."],
+  ["Where is the distance between two friends calculated?", ["On the subscriber's WebSocket server when an update arrives", "In the database", "On a cron job", "In the CDN"], "Then push only if in range."],
+  ["10M online users, an update every 30 s. Updates per second?", ["About 334,000", "About 3,000", "About 30M", "About 10"], "10,000,000 / 30."],
+  ["How do WebSocket servers know which Redis server holds a channel?", ["A consistent hash ring stored in ZooKeeper", "They ask every server", "DNS", "Random choice"], "Adding a Redis node moves few channels."]]},
+ {w:7,id:"boss-maps",t:"Boss: Google Maps",i:"🗺",hi:"problem-breakdowns/uber",c:[
+  "Focus on three things: **map rendering**, **navigation with ETA**, and **location updates** from a billion users.",
+  "**Map tiles**: the world is pre-rendered as 256×256 images at ~21 **zoom levels** (zoom 0 = whole world in one tile). Tiles are static, so serve them from a **CDN**; the client works out which tile URLs it needs from its position and zoom.",
+  "**Routing**: roads are a **graph** (intersections = nodes, roads = edges), cut into **routing tiles** by region and kept at a few levels of detail (local streets, arterials, highways). A* or Dijkstra stitches tiles together for a route.",
+  "**ETA** uses live traffic and history (often ML). A **ranker** filters routes (avoid tolls) and picks the best. Adaptive **rerouting** watches active trips and suggests a new route when traffic changes.",
+  "**Location updates**: phones **batch** GPS points (say every 15 s) and send them in; they flow through **Kafka** into storage (Cassandra) and feed live traffic, ETA and map updates. **Geocoding** turns an address into coordinates."],q:[
+  ["Why are map tiles perfect for a CDN?", ["They are pre-rendered static images that everyone requests", "They change every second", "They are private", "They are tiny text"], "Cache once, serve everywhere."],
+  ["What does a higher zoom level mean?", ["More tiles, each covering a smaller area in more detail", "Fewer tiles", "The whole world in one tile", "Lower quality"], "Zoom 0 is a single tile."],
+  ["Why keep routing tiles at several levels of detail?", ["Long trips use highway-level tiles instead of every side street", "To save colours", "For the CDN", "For search"], "Like how humans plan a long drive."],
+  ["Why do phones batch location updates?", ["To save battery and network by sending fewer requests", "To hide location", "Because GPS is slow", "To avoid Kafka"], "A billion users × every second is too much."],
+  [">", "Order the navigation request", ["Geocode the destination address", "Load routing tiles", "Find candidate routes (A*)", "Estimate ETA with traffic", "Rank and return the best route"], "Address → graph → routes → ETA → pick."]]}
 ];
 
 const DP_WORLDS=['World 1 · OOP and SOLID','World 2 · Creational patterns','World 3 · Structural patterns','World 4 · Behavioral patterns','World 5 · Boss rounds'];
@@ -2899,11 +3121,141 @@ const ANIMS={
 'rs:s-concepts':{n:'ord=Order service@60,90;bus=Event bus@165,90;bil=Billing@258,40;shp=Shipping@258,140',e:'ord>bus;bus>bil;bus>shp',s:[
  ['**Microservices** own their data and talk by events','hi ord'],['"Order placed" is published','go ord bus event'],['Billing and Shipping react on their own','go bus bil;go bus shp;ok bil;ok shp'],['A call times out → **retry** with backoff','gor bus bil timeout;go bus bil retry'],['Billing is **idempotent**, so the retry doesn\'t double charge','ok bil;lab bil=Billing: skip dup']]},
 'rs:r-story':{chain:[['Situation','**S:** set the scene in one line'],['Task','**T:** what you were responsible for'],['Action','**A:** what **you** did. Spend most time here'],['Result','**R:** the number, and what you learned']]},
+'sd:m-money':{n:"app=App@45,90;ps=Payment svc@150,90;db=Keys table@150,25*;psp=PSP@265,90;led=Ledger@265,155*",e:"app>ps;ps>db;ps>psp;ps>led",s:[
+ ["User taps **Pay** with key **k7**", "go app ps k7"],
+ ["Save k7 under a **unique constraint**", "on db;go ps db insert_k7;ok db"],
+ ["Charge through the provider with the same key", "go ps psp ₹100_k7;ok psp"],
+ ["Write **two ledger rows**: buyer −100, seller +100", "on led;go ps led debit+credit;ok led"],
+ ["Network blip: the app **retries** with k7", "go app ps k7_again"],
+ ["Insert fails (duplicate), so return the saved result. **No second charge**", "gor ps db dup;gog ps app same_result;ok app"]]},
+'sd:m-dist-tx':{n:"co=Coordinator@160,30;a=A ₹500@75,110;c=C ₹0@245,110;st=Phase table@160,160*",e:"co>a;co>c;co>st",s:[
+ ["Move ₹100 from A to C with **TC/C**", "hi co"],
+ ["**Try**: deduct ₹100 from A (local transaction)", "go co a try_−100;lab a=A ₹400"],
+ ["C does nothing yet", "go co c nop"],
+ ["Record progress in a **phase status table** so a crash can resume", "on st;go co st try_done;ok st"],
+ ["**Confirm**: add ₹100 to C", "go co c confirm_+100;lab c=C ₹100;ok c"],
+ ["If Try had failed, **Cancel** would give A its ₹100 back", "gor co a cancel_+100;hi a"]]},
+'sd:m-events':{n:"cmd=Command@45,90;sm=State machine@150,90;ev=Event log@265,40;st=Balance A=500@265,140;rd=Read view@150,160*",e:"cmd>sm;sm>ev;ev>st;ev>rd",s:[
+ ["A command arrives: \"send ₹100 from A\"", "go cmd sm send_100"],
+ ["State machine checks the balance and accepts", "hi sm"],
+ ["It appends an **immutable event**", "go sm ev A−100;ok ev"],
+ ["Applying the event updates the state", "go ev st apply;lab st=Balance A=400"],
+ ["A **read view** (CQRS) builds the statement from the same events", "on rd;go ev rd;ok rd"],
+ ["Crash? **Replay** events from the last snapshot to rebuild the balance", "go ev st replay;ok st"]]},
+'sd:boss-payment':{n:"u=Shopper@40,90;ps=Payment svc@130,90;ex=Executor@215,40;psp=PSP@285,90;wl=Wallet+Ledger@215,150;dlq=Dead-letter@130,160*",e:"u>ps;ps>ex;ex>psp;ps>wl;ps>dlq",s:[
+ ["Shopper places an order", "go u ps checkout"],
+ ["Payment service saves the event, runs a risk check", "hi ps"],
+ ["Executor calls the PSP with **payment_order_id** as the key", "go ps ex;go ex psp po_42"],
+ ["PSP replies by **webhook**: success", "gog psp ps webhook_ok"],
+ ["Update the seller's **wallet** and the **ledger**", "go ps wl +₹999;ok wl"],
+ ["A payment that keeps failing lands in the **dead-letter queue**", "on dlq;gor ps dlq fail×5;bad dlq"],
+ ["Nightly **reconciliation** compares the PSP settlement file with the ledger", "go psp wl settlement;ok wl"]]},
+'sd:boss-wallet':{n:"u=User@40,90;co=Saga coordinator@145,90;p1=Shard 1 (Raft)@265,40;p2=Shard 2 (Raft)@265,140;rd=Read view@145,160*",e:"u>co;co>p1;co>p2;co>rd",s:[
+ ["User sends ₹100 from A to C", "go u co A→C_₹100"],
+ ["Coordinator records the transfer in its **phase table**", "hi co"],
+ ["Shard 1: validate, write event **A −100**, replicate with Raft", "go co p1 A−100;ok p1"],
+ ["Shard 2: write event **C +100**", "go co p2 C+100;ok p2"],
+ ["Read side pushes the new balances back", "on rd;go p2 rd;gog rd co done"],
+ ["User gets the receipt", "gog co u success;ok u"]]},
+'sd:boss-hotel':{n:"u1=User 1@45,40;u2=User 2@45,140;rs=Reservation svc@160,90;inv=Deluxe · 24 Dec 99/100@245,90",e:"u1>rs;u2>rs;rs>inv",s:[
+ ["Both want the **last Deluxe room** on 24 Dec", "go u1 rs res_11;go u2 rs res_12"],
+ ["Each reads version **v7** and sees 99 of 100 booked", "go rs inv read_v7"],
+ ["User 1 updates first: version becomes v8", "go rs inv UPDATE_v7→v8;lab inv=Deluxe · 24 Dec 100/100"],
+ ["User 2's update still expects v7, so it **fails**", "gor rs inv v7?;bad inv"],
+ ["User 2 sees \"sold out\"; User 1 goes to payment", "gor rs u2 sold_out;gog rs u1 pay;ok u1"]]},
+'sd:boss-exchange':{n:"gw=Gateway@40,90;rk=Risk check@110,40;sq=Sequencer@185,90;me=Order book INFY@265,40;md=Market data@265,140",e:"gw>rk;rk>sq;sq>me;me>md",s:[
+ ["A broker sends: buy 10 INFY at ₹1,601", "go gw rk buy"],
+ ["Risk check: enough money? Yes", "gog rk sq ok"],
+ ["Sequencer stamps **#5012** so the order is fixed", "hi sq;lab sq=Sequencer #5012"],
+ ["Matching engine finds a sell at ₹1,600: **match**", "go sq me #5012;ok me"],
+ ["A fill event goes out and the chart updates", "go me md fill_₹1600;ok md"]]},
+'sd:boss-idgen':{n:"t=Time 41 bits@60,40;dc=DC 5@140,40;m=Machine 5@205,40;sq=Seq 12@270,40;id=64-bit id@165,140*",e:"t>id;dc>id;m>id;sq>id",s:[
+ ["Take the milliseconds since the epoch", "hi t"],
+ ["Add the datacenter id", "hi dc"],
+ ["Add the machine id", "hi m"],
+ ["Add a sequence number for this millisecond (0–4095)", "hi sq"],
+ ["Pack them into **one 64-bit number**", "on id;go t id;go dc id;go m id;go sq id;ok id"],
+ ["Next millisecond: the sequence starts again at 0", "lab sq=Seq 0"]]},
+'sd:boss-mq':{n:"pr=Producer@40,90;p0=Partition 0@160,40;p1=Partition 1@160,140;c1=Consumer A@275,40;c2=Consumer B@275,140",e:"pr>p0;pr>p1;p0>c1;p1>c2",s:[
+ ["Message key **user_7** hashes to partition 0", "go pr p0 user_7"],
+ ["It is appended at **offset 42** and copied to replicas", "lab p0=Partition 0 · off 42;ok p0"],
+ ["Key **user_9** goes to partition 1", "go pr p1 user_9"],
+ ["In one group, each partition has **one** consumer", "go p0 c1;go p1 c2"],
+ ["Consumer A finishes, then **commits offset 42**", "gog c1 p0 commit_42;ok c1"]]},
+'sd:d-streams':{n:"src=Clicks@40,90;w1=Window 10:00@160,40;w2=Window 10:01@160,140;out=Totals DB@275,90;wm=Watermark +15s@275,25*",e:"src>w1;src>w2;w1>out;w2>out",s:[
+ ["A click from **10:00:20** goes to the 10:00 window", "go src w1 10:00:20"],
+ ["A click from **10:01:05** goes to the 10:01 window", "go src w2 10:01:05"],
+ ["A **late** click from 10:00:55 arrives at 10:01:08", "go src w1 late"],
+ ["The **watermark** waited 15 s, so it still counts", "on wm;hi wm;ok w1"],
+ ["Window 10:00 closes and writes its total once", "go w1 out 10:00=3;ok out"]]},
+'sd:boss-adclick':{n:"lg=Click logs@40,90;k1=Kafka raw@120,40;ag=Aggregator@200,90;k2=Kafka results@270,40;db=Totals DB@280,140;raw=Raw store@120,150*",e:"lg>k1;k1>ag;ag>k2;k2>db;k1>raw",s:[
+ ["Clicks stream in from ad servers", "go lg k1 clicks"],
+ ["Raw clicks are also kept for replays", "on raw;go k1 raw;ok raw"],
+ ["Aggregator counts per ad per minute (event time)", "go k1 ag;hi ag"],
+ ["Duplicate click id? **Dropped**", "gor k1 ag dup;hi ag"],
+ ["Results and offsets are written together", "go ag k2 ad7=1,204;go k2 db;ok db"],
+ ["Nightly: recompute from raw and compare", "go raw db reconcile;ok db"]]},
+'sd:boss-metrics':{n:"s1=Web servers@40,90;col=Collectors@120,90;k=Kafka@195,90;ts=Time-series DB@275,90;al=Alert manager@195,160*;gf=Grafana@275,25*",e:"s1>col;col>k;k>ts;ts>al;ts>gf",s:[
+ ["Collectors scrape /metrics every 10 s", "go col s1 pull;go s1 col cpu,errors"],
+ ["Metrics go through Kafka", "go col k"],
+ ["Written to the time-series DB", "go k ts;ok ts"],
+ ["Grafana draws the dashboard", "on gf;go ts gf query;ok gf"],
+ ["Error rate > 5% for 5 min: the rule fires", "on al;gor ts al alert;bad al"],
+ ["Alert manager dedupes and pages on-call once", "hi al"]]},
+'sd:d-replicas':{n:"cl=Client@40,90;wa=Commit log@140,30;mt=Memtable (RAM)@140,90;ss=SSTable (disk)@140,150;bf=Bloom filter@265,90",e:"cl>wa;cl>mt;mt>ss;cl>bf;bf>ss",s:[
+ ["Write k=5: first append to the **commit log** (crash safe)", "go cl wa k=5;ok wa"],
+ ["Then put it in the **memtable**", "go cl mt;ok mt"],
+ ["Memtable full → **flush** to an SSTable on disk", "go mt ss flush;ok ss"],
+ ["Read k=5: memtable miss, ask the **Bloom filter**", "go cl bf k=5?"],
+ ["\"Maybe in this SSTable\" → read only that file", "go bf ss;gog ss cl 5;ok cl"]]},
+'sd:boss-s3':{n:"u=Client@40,90;api=API service@120,90;md=Metadata DB@200,30;pl=Placement@200,150;d1=Data node 1@280,90;d2=Replicas@280,160*",e:"u>api;api>md;api>pl;api>d1;d1>d2",s:[
+ ["PUT /photos/cat.jpg", "go u api cat.jpg"],
+ ["Placement service picks the data nodes", "go api pl;gog pl api node1"],
+ ["Primary node appends the bytes to a big file", "go api d1 bytes;ok d1"],
+ ["It copies them to 2 more nodes before replying", "on d2;go d1 d2 copy×2;ok d2"],
+ ["Metadata DB maps **cat.jpg → object id**", "go api md cat.jpg→id_91;ok md"],
+ ["Client gets 200 OK", "gog api u 200_OK"]]},
+'sd:boss-email':{n:"u=Sender@40,90;ws=Web server@120,90;q=Outgoing queue@200,40;sm=SMTP worker@280,90;dns=DNS MX@200,150*;rx=Other mail server@260,160*",e:"u>ws;ws>q;q>sm;sm>dns;sm>rx",s:[
+ ["User clicks **Send**", "go u ws mail"],
+ ["Mail is saved and put on the **outgoing queue**", "go ws q;ok q"],
+ ["SMTP worker runs spam and virus checks", "go q sm;hi sm"],
+ ["Looks up the recipient domain's **MX record**", "on dns;go sm dns example.com?;gog dns sm mx.example.com"],
+ ["Delivers over **SMTP**", "on rx;go sm rx SMTP;ok rx"]]},
+'sd:boss-leaderboard':{n:"g=Game server@45,90;r=Redis sorted set@165,90;db=MySQL@165,160*;p=Player app@280,90",e:"g>r;g>db;p>r",s:[
+ ["Player 7 wins a match", "go g r ZINCRBY_+1"],
+ ["Score is also saved in MySQL for recovery", "on db;go g db +1;ok db"],
+ ["App asks for the **top 10**", "go p r ZREVRANGE_0_9"],
+ ["Redis returns them already sorted", "gog r p top_10;ok p"],
+ ["\"What is my rank?\" → **ZREVRANK**: #1,204", "go p r ZREVRANK;gog r p #1204"]]},
+'sd:g-geo':{n:"me=You · tdr1wx@160,90;n1=tdr1wr@75,40;n2=tdr1wz@245,40;n3=tdr1wq@75,140;n4=tdr1ww@245,140",e:"me>n1;me>n2;me>n3;me>n4",s:[
+ ["Your location encodes to geohash **tdr1wx**", "hi me"],
+ ["Places in tdr1wx share that prefix", "ok me"],
+ ["A café just across the edge is in **tdr1wz**", "hi n2"],
+ ["So also search the **8 neighbour cells**", "go me n1;go me n2;go me n3;go me n4"],
+ ["Merge results and sort by real distance", "gog n2 me café_50m;ok me"]]},
+'sd:boss-yelp':{n:"u=User@40,90;lb=Load balancer@120,90;lbs=Location svc@205,40;rc=Redis geohash→ids@205,150;bs=Business details@265,90",e:"u>lb;lb>lbs;lbs>rc;lbs>bs",s:[
+ ["\"Coffee within 500 m\"", "go u lb lat,lng"],
+ ["Location service computes geohash + 8 neighbours", "go lb lbs;hi lbs"],
+ ["Cache returns business ids for those 9 cells", "go lbs rc 9_cells;gog rc lbs 42_ids"],
+ ["Load details (name, rating) for those ids", "go lbs bs;gog bs lbs details"],
+ ["Sort by distance and reply", "gog lbs u top_20;ok u"]]},
+'sd:boss-friends':{n:"a=Ana's phone@40,40;wa=WS server A@135,40;ps=Pub/Sub ch:Ana@225,90;wb=WS server B@135,140;b=Ben's phone@40,140;lc=Location cache@270,25*",e:"a>wa;wa>ps;ps>wb;wb>b;wa>lc",s:[
+ ["Ana's phone sends a new location", "go a wa lat,lng"],
+ ["Saved in the location cache with a TTL", "on lc;go wa lc ttl_10m;ok lc"],
+ ["Published to **Ana's channel**", "go wa ps publish"],
+ ["Ben's server is subscribed, so it receives it", "go ps wb Ana_moved"],
+ ["Distance 1.2 miles < 5, so push to Ben", "go wb b Ana:_1.2mi;ok b"]]},
+'sd:boss-maps':{n:"ph=Phone@40,90;cdn=CDN tiles@130,30;nav=Navigation@150,120;rt=Routing tiles@265,60;eta=ETA + traffic@265,150",e:"ph>cdn;ph>nav;nav>rt;nav>eta",s:[
+ ["Phone fetches the visible **map tiles** from the CDN", "go ph cdn tiles_z15;gog cdn ph png"],
+ ["User asks for a route to the airport", "go ph nav route?"],
+ ["Navigation loads routing tiles and runs **A***", "go nav rt;gog rt nav graph"],
+ ["ETA service adds live traffic", "go nav eta 3_routes;gog eta nav 42_min"],
+ ["Best route comes back; later traffic may **reroute**", "gog nav ph route;ok ph"]]},
 };
 
 /* ===== Learning paths: game engine (Fun with System Design, Design Patterns) ===== */
 const TRACKS={
- sd:{name:'Fun with System Design',short:'SD Quest',lessons:SD_LESSONS,worlds:SD_WORLDS,box:'sdPath',view:'sdquest',open:[4]},
+ sd:{name:'Fun with System Design',short:'SD Quest',lessons:SD_LESSONS,worlds:SD_WORLDS,box:'sdPath',view:'sdquest',open:[4,5,6,7]},
  dp:{name:'Design Patterns',short:'Patterns',lessons:DP_LESSONS,worlds:DP_WORLDS,box:'dpPath',view:'dpquest'},
  rs:{name:'My Resume',short:'Resume',lessons:RS_LESSONS,worlds:RS_WORLDS,box:'rsPath',view:'resume',open:[0,1,2,3,4]}
 };
