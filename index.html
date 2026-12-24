@@ -524,6 +524,7 @@ body.learn-open{overflow:hidden}
 .rv-world{margin:24px 0 10px;font-size:16px;color:var(--gold)}
 .rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
 .rv-card{display:flex;flex-direction:column}
+.rv-link{display:inline-block;margin:2px 0 8px;font-size:13px;font-weight:700;color:var(--cyan);text-decoration:none}.rv-link:hover{text-decoration:underline}
 .rv-head{display:flex;align-items:center;gap:10px}.rv-head h4{flex:1;margin:0;font-size:15px;line-height:1.3}.rv-i{font-size:22px}
 .rv-pic{margin:10px 0 4px;background:#0b1422;border:1px solid var(--line);border-radius:12px;padding:4px}
 .rv-list,.rv-sec ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5}
@@ -2700,154 +2701,232 @@ const DP_LESSONS=[
   ['interface Machine { print(); scan(); fax(); } forces a basic printer to fake fax(). Which principle?',['Interface Segregation','Dependency Inversion','Liskov','Open/Closed'],'Split into Printer, Scanner, Fax.'],
   ['OrderService does new StripeGateway() inside its code. What does Dependency Inversion suggest?',['Depend on a PaymentGateway interface and inject the implementation','Make it static','Copy Stripe\'s code','Use inheritance'],'Easier testing and swapping.'],
   ['What does Spring\'s @Autowired constructor injection give you?',['Dependency inversion: classes receive their dependencies','Singleton enforcement only','Faster startup','Database access'],'The container wires implementations in.']]},
- {w:1,id:'singleton',t:'Singleton',i:'1️⃣',c:[
+ {w:1,id:'singleton',rg:'singleton',t:'Singleton',i:'1️⃣',c:[
   '**Intent**: exactly one instance, reachable globally. Examples: a config holder, a connection pool, a logger.',
   'Thread-safe options in Java: an **enum** singleton (simplest), or **double-checked locking** with a volatile field.',
-  'Warnings: it is global state, which makes testing harder. In Spring, beans are singletons by default, so you rarely hand-roll one.'],
+  'Warnings: it is global state, which makes testing harder. In Spring, beans are singletons by default, so you rarely hand-roll one.',
+  '**Use it when** there must be exactly one shared thing, like a pool or a cache. **Watch out**: it hides dependencies and is hard to swap in tests, so prefer passing one instance in. **Related**: a Facade or an Abstract Factory is often a singleton.'],
   code:'public enum Config {\n  INSTANCE;\n  private final Properties props = load();\n  public String get(String k) { return props.getProperty(k); }\n}\nConfig.INSTANCE.get("db.url");',q:[
   ['The simplest thread-safe singleton in Java is…',['An enum with one value','A public constructor','A static method that creates a new object each call','A subclass'],'The JVM guarantees one instance, even with serialization.'],
   ['In double-checked locking, the instance field must be…',['volatile','final and public','static only','transient'],'Without volatile another thread can see a half-built object.'],
   ['What is the default scope of a Spring bean?',['Singleton','Prototype','Request','Session'],'One instance per Spring container.'],
   ['The main downside of singletons is…',['Hidden global state that makes testing and changes harder','They use too much memory','They are slow','They can\'t have methods'],'Prefer injection where possible.']]},
- {w:1,id:'factory',t:'Factory Method',i:'🏭',c:[
+ {w:1,id:'factory',rg:'factory-method',t:'Factory Method',i:'🏭',c:[
   '**Intent**: let a method decide which class to create, so callers depend on an interface, not on new ConcreteClass().',
   'A simple factory: NotificationFactory.create("sms") returns an SmsNotification behind a Notification interface.',
-  'Real Java: Calendar.getInstance(), NumberFormat.getInstance(), List.of(…).'],
+  'Real Java: Calendar.getInstance(), NumberFormat.getInstance(), List.of(…).',
+  '**Use it when** the exact class is chosen at runtime, or you want to add new types without editing the callers. **Watch out**: one more class for every product. **Related**: it grows into Abstract Factory, and a Template Method often calls a factory method as one of its steps.'],
   code:'interface Notification { void send(String msg); }\nclass NotificationFactory {\n  static Notification create(String type) {\n    return switch (type) {\n      case "sms"   -> new SmsNotification();\n      case "email" -> new EmailNotification();\n      default -> throw new IllegalArgumentException(type);\n    };\n  }\n}',q:[
   ['The main benefit of a factory is…',['Callers don\'t depend on concrete classes or creation details','Objects are created faster','There is only one object','It removes interfaces'],'Creation logic lives in one place.'],
   ['Calendar.getInstance() returning a locale-specific calendar is an example of…',['Factory method','Observer','Decorator','Builder'],'A method decides the concrete class.'],
   ['Adding a "push" notification type touches…',['Only the factory and the new class','Every caller','The database','Nothing at all'],'Callers keep using the Notification interface.']]},
- {w:1,id:'absfactory',t:'Abstract Factory',i:'🏗',c:[
+ {w:1,id:'absfactory',rg:'abstract-factory',t:'Abstract Factory',i:'🏗',c:[
   '**Intent**: create **families** of related objects that must match, without naming their classes.',
   'Example: a UIFactory with createButton() and createCheckbox(). DarkThemeFactory makes dark ones, LightThemeFactory light ones, so you never mix them.',
-  'Difference from Factory Method: one factory method makes one product; an abstract factory makes a matching set.'],
+  'Difference from Factory Method: one factory method makes one product; an abstract factory makes a matching set.',
+  '**Use it when** products come in families that must match: a UI theme, an operating system, a database vendor. **Watch out**: adding a new kind of product means changing every factory. **Related**: each of its methods is a Factory Method, and the factory itself is often a Singleton.'],
   code:'interface UIFactory { Button button(); Checkbox checkbox(); }\nclass DarkFactory implements UIFactory {\n  public Button button()     { return new DarkButton(); }\n  public Checkbox checkbox() { return new DarkCheckbox(); }\n}',q:[
   ['You must guarantee a Mac button is never paired with a Windows checkbox. Pattern?',['Abstract Factory','Singleton','Iterator','Adapter'],'It makes whole matching families.'],
   ['Abstract Factory vs Factory Method?',['A family of related products vs a single product','They are identical','Abstract Factory makes only one object','Factory Method needs inheritance from Object'],'Family vs one.'],
   ['Switching the whole app from AWS to Azure clients (storage, queue, DB) in one place suggests…',['An abstract factory per cloud','A decorator','A template method','A memento'],'One factory per family of clients.']]},
- {w:1,id:'builder',t:'Builder',i:'🧰',c:[
+ {w:1,id:'builder',rg:'builder',t:'Builder',i:'🧰',c:[
   '**Intent**: build a complex object step by step, especially with many optional fields, instead of a constructor with 9 parameters.',
   'Reads like a sentence, avoids mixing up arguments, and can produce an immutable object.',
-  'Real Java: StringBuilder, HttpRequest.newBuilder(), Lombok @Builder.'],
+  'Real Java: StringBuilder, HttpRequest.newBuilder(), Lombok @Builder.',
+  '**Use it when** an object has many optional parts or must be put together in steps. **Watch out**: for a small object it is more code than a constructor. **Related**: Abstract Factory hands back a product at once, Builder lets you assemble it step by step; builders often build Composite trees.'],
   code:'HttpRequest req = HttpRequest.newBuilder()\n    .uri(URI.create("https://api.x.com/orders"))\n    .header("Content-Type", "application/json")\n    .timeout(Duration.ofSeconds(5))\n    .POST(BodyPublishers.ofString(json))\n    .build();',q:[
   ['A Pizza constructor has 8 parameters, most optional. Pattern?',['Builder','Singleton','Observer','Proxy'],'Set only what you need, then build().'],
   ['Which JDK class is a builder?',['StringBuilder','Thread','ArrayList','Math'],'Append step by step, then toString().'],
   ['A big plus of builders is…',['Readable construction and easy immutable objects','Fewer classes','Faster than constructors','Global access'],'No more guessing what the 5th boolean means.']]},
- {w:1,id:'prototype',t:'Prototype',i:'🧬',c:[
+ {w:1,id:'prototype',rg:'prototype',t:'Prototype',i:'🧬',c:[
   '**Intent**: create new objects by copying an existing one, when building from scratch is expensive or complex.',
   'Watch out for **shallow vs deep copy**: a shallow copy shares inner objects (lists, maps) with the original.',
-  'Java: implement a copy constructor or a copy() method; Object.clone() exists but is awkward.'],
+  'Java: implement a copy constructor or a copy() method; Object.clone() exists but is awkward.',
+  '**Use it when** making an object is expensive, or you want a copy of a configured object without knowing its class. **Watch out**: objects with circular references are hard to deep-copy. **Related**: an alternative to Factory Method that needs no subclass per product.'],
   code:'class Report {\n  List<String> rows;\n  Report(Report other) {                 // copy constructor\n    this.rows = new ArrayList<>(other.rows); // deep enough copy\n  }\n}',q:[
   ['Creating a game level takes 2 seconds of loading; you need 50 similar ones. Pattern?',['Prototype: load once, copy it','Singleton','Facade','Command'],'Copying is cheaper than rebuilding.'],
   ['After copying, editing the copy\'s list also changes the original. Why?',['It was a shallow copy sharing the same list','The JVM is broken','Lists are immutable','It was a deep copy'],'Copy nested collections too.'],
   ['The clean Java way to copy an object is usually…',['A copy constructor or copy() method','Serialization through a file','Reflection','Using == '],'Clear and type-safe.']]},
- {w:2,id:'adapter',t:'Adapter',i:'🔌',c:[
+ {w:2,id:'adapter',rg:'adapter',t:'Adapter',i:'🔌',c:[
   '**Intent**: make an existing class fit the interface your code expects, like a travel plug adapter.',
   'Example: your app expects PaymentGateway.pay(amount); a third-party SDK has makePayment(paise, currency). An adapter wraps the SDK and translates.',
-  'Real Java: Arrays.asList (array → List), InputStreamReader (bytes → chars).'],
+  'Real Java: Arrays.asList (array → List), InputStreamReader (bytes → chars).',
+  '**Use it when** you must use a class whose interface does not match yours: legacy code, a third-party SDK. **Watch out**: it is one more layer; sometimes changing the old code is simpler. **Related**: Adapter changes the interface, Decorator keeps it and adds behaviour, Proxy keeps it and controls access, Facade offers a new, simpler one.'],
   code:'class RazorpayAdapter implements PaymentGateway {\n  private final RazorpaySdk sdk = new RazorpaySdk();\n  public void pay(double rupees) {\n    sdk.makePayment((long)(rupees * 100), "INR");\n  }\n}',q:[
   ['A vendor SDK has the wrong method names for your interface. Pattern?',['Adapter','Decorator','Singleton','State'],'Translate one interface into another.'],
   ['InputStreamReader turning a byte stream into a character stream is…',['Adapter','Builder','Observer','Composite'],'It adapts InputStream to Reader.'],
   ['Adapter vs Decorator?',['Adapter changes the interface; Decorator keeps it and adds behaviour','They are the same','Decorator changes the interface','Adapter adds logging'],'Different goals.']]},
- {w:2,id:'decorator',t:'Decorator',i:'🎀',c:[
+ {w:2,id:'decorator',rg:'decorator',t:'Decorator',i:'🎀',c:[
   '**Intent**: add behaviour to an object by wrapping it in another object with the **same interface**. Wrappers can be stacked.',
   'Example: Coffee → MilkDecorator(Coffee) → SugarDecorator(MilkDecorator(Coffee)); each adds to cost().',
-  'Real Java: new BufferedReader(new FileReader(f)), Collections.synchronizedList(list).'],
+  'Real Java: new BufferedReader(new FileReader(f)), Collections.synchronizedList(list).',
+  '**Use it when** you want to add features to some objects at runtime without a subclass for every combination. **Watch out**: the order of wrappers matters, and a deep stack of small wrappers is hard to debug. **Related**: Composite also wraps, but holds many children; Proxy has the same shape but controls access.'],
   code:'interface DataSource { void write(String d); }\nclass Encrypted implements DataSource {\n  private final DataSource inner;\n  Encrypted(DataSource inner) { this.inner = inner; }\n  public void write(String d) { inner.write(encrypt(d)); }\n}\nnew Compressed(new Encrypted(new FileSource("a.txt")));',q:[
   ['new BufferedReader(new FileReader("a.txt")) uses…',['Decorator','Adapter','Factory','Iterator'],'BufferedReader wraps a Reader and adds buffering.'],
   ['You want logging, then retry, then caching around an API client, mixed per use. Pattern?',['Decorator: stack wrappers with the same interface','Singleton','Template method','Prototype'],'Each wrapper adds one concern.'],
   ['Why not subclass for every combination instead?',['Combinations explode (LoggingRetryingCachingClient…)','Subclassing is illegal','Decorators are faster','No reason'],'Wrapping composes freely.']]},
- {w:2,id:'facade',t:'Facade',i:'🏢',c:[
+ {w:2,id:'facade',rg:'facade',t:'Facade',i:'🏢',c:[
   '**Intent**: give a simple front door to a complicated subsystem.',
   'Example: placeOrder() inside an OrderFacade calls inventory, payment, shipping and email so the controller makes one call.',
-  'It doesn\'t hide the subsystem completely; it just offers an easy path for the common case.'],
+  'It doesn\'t hide the subsystem completely; it just offers an easy path for the common case.',
+  '**Use it when** callers need one simple entry point to a messy subsystem, or you want clean layers. **Watch out**: a facade can grow into a god object that knows everything. **Related**: Mediator also sits in the middle, but its parts talk to it; the classes behind a facade don\'t know it exists.'],
   code:'class OrderFacade {\n  void placeOrder(Cart c) {\n    inventory.reserve(c);\n    payment.charge(c.total());\n    shipping.schedule(c);\n    email.sendConfirmation(c);\n  }\n}',q:[
   ['A controller makes 6 calls to different services to place an order. Simplify with…',['Facade','Prototype','Iterator','Flyweight'],'One simple method in front.'],
   ['Facade vs Adapter?',['Facade simplifies many classes; Adapter converts one interface','Same thing','Adapter simplifies many classes','Facade changes data types'],'Different problems.'],
   ['SLF4J giving one simple logging API over many logging libraries is close to…',['A facade','A singleton','A command','A state machine'],'Its name means Simple Logging Facade for Java.']]},
- {w:2,id:'proxy',t:'Proxy',i:'🛡',c:[
+ {w:2,id:'proxy',rg:'proxy',t:'Proxy',i:'🛡',c:[
   '**Intent**: a stand-in with the same interface that **controls access** to the real object.',
   'Kinds: **virtual proxy** (load lazily), **protection proxy** (check permissions), **remote proxy** (call over the network), **caching proxy**.',
-  'Real Java/Spring: @Transactional and @Cacheable work through proxies; Hibernate lazy-loading uses proxies.'],
+  'Real Java/Spring: @Transactional and @Cacheable work through proxies; Hibernate lazy-loading uses proxies.',
+  '**Use it when** you need lazy loading, access checks, caching, logging or a remote call without changing the client. **Watch out**: the first call can be slower, and the extra layer can hide failures. **Related**: Decorator looks the same, but the client chooses the wrappers; a proxy usually manages its real object itself.'],
   code:'class CachedVideoService implements VideoService {\n  private final VideoService real; private final Map<String,Video> cache = new HashMap<>();\n  public Video get(String id) {\n    return cache.computeIfAbsent(id, real::get);\n  }\n}',q:[
   ['Spring\'s @Transactional starts and commits a transaction around your method using…',['A proxy','A builder','An iterator','A prototype'],'Spring wraps your bean in a proxy.'],
   ['Loading a huge image only when it is first displayed is a…',['Virtual proxy','Decorator for colour','Singleton','Facade'],'Lazy loading behind the same interface.'],
   ['Proxy vs Decorator: the proxy\'s main purpose is…',['Controlling access (lazy, security, remote, cache)','Adding new features to stack','Changing the interface','Creating families'],'Structure looks alike; intent differs.']]},
- {w:2,id:'composite',t:'Composite',i:'🌳',c:[
+ {w:2,id:'composite',rg:'composite',t:'Composite',i:'🌳',c:[
   '**Intent**: treat single objects and groups of objects the same way, in a tree.',
   'Example: a File and a Folder both implement size(); a folder\'s size() sums its children, which may be files or folders.',
-  'Used for menus, org charts, UI component trees, expression trees.'],
+  'Used for menus, org charts, UI component trees, expression trees.',
+  '**Use it when** your data is a tree and callers shouldn\'t care whether they hold one item or a group. **Watch out**: one interface for leaves and groups can be too general (what does add() mean on a file?). **Related**: Iterator and Visitor walk Composite trees, Builder can build them, and Flyweight can share their leaves.'],
   code:'interface Node { long size(); }\nclass FileNode implements Node { long bytes; public long size(){ return bytes; } }\nclass Folder implements Node {\n  List<Node> kids = new ArrayList<>();\n  public long size(){ return kids.stream().mapToLong(Node::size).sum(); }\n}',q:[
   ['Files and folders, where folders contain both, all answering size(). Pattern?',['Composite','Adapter','Observer','Builder'],'A part-whole tree with one interface.'],
   ['An org chart where a manager\'s salaryTotal() includes their team is…',['Composite','Singleton','Strategy','Proxy'],'Leaves and groups share the method.'],
   ['The key idea of Composite is…',['Clients treat a leaf and a group the same way','Only one instance exists','Objects are copied','Requests pass along a chain'],'Uniform treatment of the tree.']]},
- {w:3,id:'strategy',t:'Strategy',i:'♟',c:[
+ {w:2,id:'bridge',rg:'bridge',t:'Bridge',i:'🌉',c:[
+  '**Intent**: split one big class into two hierarchies, the **abstraction** (what callers use) and the **implementation** (how the work is done), joined by a reference so each side can grow on its own.',
+  'The problem it fixes: Shape × Colour gives RedCircle, BlueCircle, RedSquare, BlueSquare… Classes multiply as **M × N**. With a bridge you write M shapes plus N colours: **M + N**.',
+  'Example: a Notification (OrderShipped, Reminder) holds a Sender (Email, SMS, Push). Add WhatsApp as a new sender without touching a single notification.',
+  'Real Java: JDBC. Your code uses the Connection API and each database ships its own driver. SLF4J over Logback or Log4j is the same idea.',
+  '**Use it when** a class varies in two independent ways, or you want to switch the implementation at runtime. **Watch out**: extra indirection for a class that only varies one way. **Related**: Adapter makes two existing parts fit after the fact, Bridge is planned up front; an Abstract Factory can create the matching implementation.'],
+  code:'interface Sender { void send(String to, String text); }\nclass EmailSender implements Sender { public void send(String to, String t) { /* SMTP */ } }\nclass SmsSender   implements Sender { public void send(String to, String t) { /* SMS API */ } }\n\nabstract class Notification {           // abstraction\n  protected final Sender sender;         // the bridge\n  Notification(Sender s) { this.sender = s; }\n  abstract void notify(String user);\n}\nclass OrderShipped extends Notification {\n  OrderShipped(Sender s) { super(s); }\n  void notify(String u) { sender.send(u, "Your order has shipped"); }\n}\nnew OrderShipped(new SmsSender()).notify("paras");',q:[
+  ['RedCircle, BlueCircle, RedSquare, BlueSquare… every new colour doubles the classes. Pattern?',['Bridge','Decorator','Singleton','Iterator'],'Split shape and colour into two hierarchies joined by a reference.'],
+  ['4 notification types × 3 senders would be 12 classes. How many with a bridge?',['7 (4 + 3)','12','1','24'],'M + N instead of M × N.'],
+  ['JDBC lets the same Java code talk to MySQL or Postgres through a driver. Closest pattern?',['Bridge','Memento','Prototype','Observer'],'The API (abstraction) and the driver (implementation) vary separately.'],
+  ['Bridge vs Adapter: the main difference is…',['Bridge is designed up front; Adapter fixes a mismatch afterwards','They are the same','Adapter splits a class into two hierarchies','Bridge changes an interface to fit'],'Similar structure, different moment and intent.']]},
+ {w:2,id:'flyweight',rg:'flyweight',t:'Flyweight',i:'🪶',c:[
+  '**Intent**: fit huge numbers of objects in memory by **sharing** the part that is the same (**intrinsic** state) and keeping the part that differs (**extrinsic** state) outside.',
+  'Example: a forest of 1 million trees. Each tree needs its own x and y, but there are only a few **TreeTypes** (name, colour, texture). Store each TreeType once and point to it.',
+  'Flyweights must be **immutable**, because many objects share them. A **factory** with a map hands out the shared instance.',
+  'Real Java: Integer.valueOf(-128..127) returns cached objects, string literals are interned, Boolean.TRUE is shared.',
+  '**Use it when** you have a huge number of similar objects and RAM is the problem. **Watch out**: the code gets harder to read, and you trade memory for CPU because extrinsic state is passed on every call. **Related**: Composite leaves are often flyweights; the flyweight factory works like one Singleton per key.'],
+  code:'record TreeType(String name, String color) {}      // shared, immutable\nclass TreeTypes {\n  private static final Map<String, TreeType> cache = new HashMap<>();\n  static TreeType get(String name, String color) {\n    return cache.computeIfAbsent(name + "/" + color,\n        k -> new TreeType(name, color));\n  }\n}\nrecord Tree(int x, int y, TreeType type) {}        // unique per tree\n// 1,000,000 Tree objects, but only a handful of TreeType objects',q:[
+  ['A game draws 1 million bullets that share one sprite and colour, and memory blows up. Pattern?',['Flyweight','Builder','Command','Facade'],'Share the common sprite; keep only the position per bullet.'],
+  ['In Flyweight, the shared object stores…',['Intrinsic state, the same for everyone','Extrinsic state, different per object','A mutable counter','The whole object'],'Extrinsic state like x and y stays outside or is passed in.'],
+  ['Why must a flyweight be immutable?',['Many objects share it, so a change would hit all of them','Only for speed','Java requires it','So it can be garbage collected'],'Shared state that changes surprises every user.'],
+  ['Integer.valueOf(100) == Integer.valueOf(100) is true because Java…',['Caches small Integers and hands out the same object','Compares values with ==','Makes Integer a singleton','Uses a proxy'],'The -128..127 cache is a flyweight.']]},
+ {w:3,id:'strategy',rg:'strategy',t:'Strategy',i:'♟',c:[
   '**Intent**: define a family of algorithms, put each in its own class, and swap them at runtime.',
   'Example: pricing (normal, surge, festive) or sorting with different Comparators.',
-  'Real Java: Comparator passed to Collections.sort, ThreadPoolExecutor\'s rejection policies.'],
+  'Real Java: Comparator passed to Collections.sort, ThreadPoolExecutor\'s rejection policies.',
+  '**Use it when** you have many variants of one algorithm and a big if/else choosing between them. **Watch out**: the caller must know the strategies to pick one; with two variants a lambda is enough. **Related**: State has the same shape but states switch each other; Template Method varies steps by subclassing, Strategy by composition.'],
   code:'interface PricingStrategy { double price(Ride r); }\nclass SurgePricing implements PricingStrategy {\n  public double price(Ride r){ return r.base() * 1.8; }\n}\nride.setPricing(isPeak ? new SurgePricing() : new NormalPricing());',q:[
   ['list.sort(Comparator.comparing(User::getAge)) is an example of…',['Strategy','Observer','Command','Composite'],'The comparison algorithm is plugged in.'],
   ['An Uber-like app needs normal, surge and pool pricing, chosen at runtime. Pattern?',['Strategy','Singleton','Facade','Prototype'],'Swap the algorithm behind one interface.'],
   ['Strategy helps follow which SOLID principle most directly?',['Open/Closed','Interface Segregation','Liskov','None'],'New algorithm = new class, no edits.'],
   ['Strategy vs State?',['Strategy is picked by the client; State changes itself as the object\'s state changes','Same thing','State is chosen by the user each call','Strategy stores history'],'Similar shape, different driver.']]},
- {w:3,id:'observer',t:'Observer',i:'👀',c:[
+ {w:3,id:'observer',rg:'observer',t:'Observer',i:'👀',c:[
   '**Intent**: when one object changes, all its subscribers are notified automatically (publish/subscribe inside your code).',
   'Example: an Order publishes "paid"; email, analytics and inventory listeners react without Order knowing them.',
-  'Real Java/Spring: event listeners, ApplicationEventPublisher + @EventListener, PropertyChangeListener. Kafka is the same idea across services.'],
+  'Real Java/Spring: event listeners, ApplicationEventPublisher + @EventListener, PropertyChangeListener. Kafka is the same idea across services.',
+  '**Use it when** a change in one object should reach others that you don\'t want to hard-code. **Watch out**: the order of notifications isn\'t guaranteed, and listeners you forget to remove leak memory. **Related**: a Mediator is often built on Observer; Kafka and pub/sub apply the same idea between services.'],
   code:'interface OrderListener { void onPaid(Order o); }\nclass Order {\n  private final List<OrderListener> listeners = new ArrayList<>();\n  void subscribe(OrderListener l) { listeners.add(l); }\n  void markPaid() { listeners.forEach(l -> l.onPaid(this)); }\n}',q:[
   ['A YouTube channel notifies all subscribers of a new video. Pattern?',['Observer','Builder','Adapter','Prototype'],'One-to-many notifications.'],
   ['Spring\'s @EventListener methods reacting to published events use…',['Observer','Singleton','Template Method','Flyweight'],'Publisher and listeners don\'t know each other.'],
   ['A main benefit of Observer is…',['Loose coupling: the subject doesn\'t know who listens','Exactly one instance','Fewer objects','Faster loops'],'Add listeners without editing the subject.']]},
- {w:3,id:'command',t:'Command',i:'🎮',c:[
+ {w:3,id:'command',rg:'command',t:'Command',i:'🎮',c:[
   '**Intent**: wrap a request as an object, so you can queue it, log it, retry it, or **undo** it.',
   'Example: an editor where each action (TypeText, DeleteLine) is a Command with execute() and undo(); a stack of commands gives undo/redo.',
-  'Real Java: Runnable and Callable passed to an ExecutorService are commands.'],
+  'Real Java: Runnable and Callable passed to an ExecutorService are commands.',
+  '**Use it when** you need undo/redo, queues, retries, scheduling or a log of actions. **Watch out**: one class per action means many small classes. **Related**: Memento holds the state to restore on undo; Chain of Responsibility can pass commands along a chain.'],
   code:'interface Command { void execute(); void undo(); }\nclass TypeText implements Command {\n  public void execute(){ doc.insert(pos, text); }\n  public void undo()   { doc.delete(pos, text.length()); }\n}\nhistory.push(cmd); cmd.execute();   // Ctrl+Z → history.pop().undo()',q:[
   ['Undo and redo in a text editor are usually built with…',['Command','Observer','Facade','Adapter'],'Each action knows how to reverse itself.'],
   ['executor.submit(() -> sendEmail()) hands over a…',['Command (a Runnable)','Builder','Proxy','Composite'],'A request packaged as an object.'],
   ['Queuing actions to run later, and retrying failed ones, fits…',['Command','Singleton','Prototype','Iterator'],'Requests become data you can store.']]},
- {w:3,id:'template',t:'Template Method',i:'📋',c:[
+ {w:3,id:'template',rg:'template-method',t:'Template Method',i:'📋',c:[
   '**Intent**: a base class fixes the steps of an algorithm; subclasses fill in some steps.',
   'Example: DataImporter.run() = open() → parse() → validate() → save(); CsvImporter and JsonImporter only override parse().',
-  'Real Java/Spring: JdbcTemplate, AbstractList, HttpServlet.service() calling doGet/doPost.'],
+  'Real Java/Spring: JdbcTemplate, AbstractList, HttpServlet.service() calling doGet/doPost.',
+  '**Use it when** several classes share the same steps and differ in only a few. **Watch out**: subclasses are tied to the base class, and a long template is hard to follow. **Related**: Strategy swaps the whole algorithm through composition; a Factory Method is often one step of a template.'],
   code:'abstract class DataImporter {\n  public final void run() { open(); parse(); validate(); save(); }\n  protected abstract void parse();\n  void open() {/*…*/} void validate() {/*…*/} void save() {/*…*/}\n}\nclass CsvImporter extends DataImporter { protected void parse(){ /* CSV */ } }',q:[
   ['HttpServlet.service() calling your doGet() or doPost() is…',['Template Method','Strategy','Observer','Adapter'],'The base class owns the flow.'],
   ['Why is run() often final in the template?',['So subclasses can\'t change the order of steps','For speed','Java requires it','To make it a singleton'],'Steps vary, the skeleton doesn\'t.'],
   ['Template Method uses ___, Strategy uses ___.',['inheritance; composition','composition; inheritance','singletons; factories','queues; locks'],'Classic contrast interviewers like.']]},
- {w:3,id:'state',t:'State',i:'🚥',c:[
+ {w:3,id:'state',rg:'state',t:'State',i:'🚥',c:[
   '**Intent**: an object changes its behaviour when its internal state changes, as if it changed class.',
   'Example: a vending machine in Idle, HasCoin or Dispensing state; insertCoin() does something different in each.',
-  'Replaces big switch statements on a status field. Great for order lifecycles, elevators, traffic lights.'],
+  'Replaces big switch statements on a status field. Great for order lifecycles, elevators, traffic lights.',
+  '**Use it when** behaviour depends on a status and you keep writing switches on it. **Watch out**: overkill for two or three simple states. **Related**: Strategy has the same structure, but a state can move the object to another state, while strategies don\'t know each other.'],
   code:'interface MachineState { void insertCoin(Machine m); void dispense(Machine m); }\nclass Idle implements MachineState {\n  public void insertCoin(Machine m){ m.setState(new HasCoin()); }\n  public void dispense(Machine m){ System.out.println("Insert a coin first"); }\n}',q:[
   ['A vending machine behaves differently when idle, holding a coin, or sold out. Pattern?',['State','Builder','Adapter','Prototype'],'One class per state.'],
   ['An order moves Created → Paid → Shipped → Delivered, and cancel() acts differently in each. Pattern?',['State','Observer','Facade','Singleton'],'Behaviour depends on the current state.'],
   ['What does the State pattern usually replace?',['A large switch on a status field repeated in many methods','Constructors','Interfaces','Loops'],'Each state class owns its behaviour.']]},
- {w:3,id:'chain',t:'Chain of Responsibility',i:'⛓',c:[
+ {w:3,id:'chain',rg:'chain-of-responsibility',t:'Chain of Responsibility',i:'⛓',c:[
   '**Intent**: pass a request along a chain of handlers; each handles it or passes it on.',
   'Example: support tickets go to bot → agent → manager. Or request checks: auth → rate limit → validation → controller.',
-  'Real Java/Spring: servlet Filters and Spring Security\'s filter chain, logger hierarchies.'],
+  'Real Java/Spring: servlet Filters and Spring Security\'s filter chain, logger hierarchies.',
+  '**Use it when** several handlers might deal with a request and their order or set should be configurable. **Watch out**: a request can fall off the end unhandled, and long chains are hard to trace. **Related**: Decorator also links objects, but every decorator runs; a chain handler can stop the request.'],
   code:'abstract class Handler {\n  private Handler next;\n  Handler setNext(Handler n){ this.next = n; return n; }\n  void handle(Request r){ if (next != null) next.handle(r); }\n}\nauth.setNext(rateLimit).setNext(validate);',q:[
   ['Spring Security running authentication, then CSRF, then authorization filters is…',['Chain of Responsibility','Composite','Singleton','Builder'],'Each filter handles or passes on.'],
   ['An expense needs approval: under ₹10k team lead, under ₹1L manager, else director. Pattern?',['Chain of Responsibility','Strategy','Prototype','Adapter'],'Pass up the chain until someone can approve.'],
   ['A key benefit is…',['The sender doesn\'t know which handler will process the request','Only one object exists','It removes interfaces','It is always fastest'],'Handlers can be added or reordered freely.']]},
- {w:3,id:'iterator',t:'Iterator',i:'🔁',c:[
+ {w:3,id:'iterator',rg:'iterator',t:'Iterator',i:'🔁',c:[
   '**Intent**: walk through a collection without knowing how it is stored inside.',
   'Real Java: every Collection gives an Iterator; the for-each loop uses it. Implement Iterable to make your own class work in for-each.',
-  'Iterator.remove() is the safe way to delete while looping (otherwise ConcurrentModificationException).'],
+  'Iterator.remove() is the safe way to delete while looping (otherwise ConcurrentModificationException).',
+  '**Use it when** you want one way to walk different collections, or several walks over one collection at the same time. **Watch out**: for a plain list a custom iterator is extra code. **Related**: it walks Composite trees, and a Visitor can be applied to each item it returns.'],
   code:'class Playlist implements Iterable<Song> {\n  private final Song[] songs;\n  public Iterator<Song> iterator() { return Arrays.asList(songs).iterator(); }\n}\nfor (Song s : playlist) play(s);',q:[
   ['for (String s : list) works because List provides…',['An Iterator','A Builder','A Proxy','An Observer'],'for-each is sugar over Iterator.'],
   ['Removing items inside a for-each throws ConcurrentModificationException. Safe way?',['Use iterator.remove() (or removeIf)','Catch the exception','Use a bigger list','Use a while(true)'],'The iterator keeps itself consistent.'],
   ['To let your own class work in for-each, implement…',['Iterable','Comparable','Runnable','Cloneable'],'Return an Iterator from iterator().']]},
+ {w:3,id:'mediator',rg:'mediator',t:'Mediator',i:'🗼',c:[
+  '**Intent**: stop objects talking to each other directly. They talk to one **mediator**, and it decides who should react.',
+  'Example: an air traffic control tower. Planes don\'t call each other; each one asks the tower, and the tower tells the others to wait.',
+  'In code: a sign-up dialog where ticking "I have a company" shows the company field and enables Submit. Each widget only tells the dialog "I changed".',
+  'Real Java/Spring: a chat room object that forwards messages, Spring MVC\'s DispatcherServlet between requests and controllers, an in-app event bus.',
+  '**Use it when** many objects are tangled with direct references and you can\'t reuse one without the others. **Watch out**: the mediator can grow into a god object. **Related**: Facade simplifies calls one way, Mediator coordinates both ways; Observer is a common way to wire the mediator up.'],
+  code:'class ChatRoom {                                   // mediator\n  private final List<User> users = new ArrayList<>();\n  void join(User u) { users.add(u); }\n  void send(String from, String msg) {\n    for (User u : users)\n      if (!u.name.equals(from)) u.receive(from, msg);\n  }\n}\nclass User {\n  final String name; private final ChatRoom room;\n  User(String n, ChatRoom r) { name = n; room = r; r.join(this); }\n  void say(String m) { room.send(name, m); }       // never calls another User\n  void receive(String from, String m) { System.out.println(from + ": " + m); }\n}',q:[
+  ['Planes ask the control tower instead of calling each other. Pattern?',['Mediator','Proxy','Prototype','Adapter'],'One hub coordinates many peers.'],
+  ['10 UI widgets each hold references to the other 9. What does a Mediator change?',['Each widget only knows the mediator','Each widget gets a copy of the others','All widgets merge into one class','Nothing'],'Many-to-many links become many-to-one.'],
+  ['Mediator vs Facade?',['Parts talk to a mediator and it talks back; a facade only simplifies calls into a subsystem','They are identical','The classes behind a facade know the facade','Mediator changes interfaces'],'Two-way coordination vs a one-way front door.'],
+  ['The main risk of Mediator is…',['It grows into a huge god object','Too many copies of objects','Memory leaks from caching','It needs deep inheritance'],'All the coordination logic lives in one place.']]},
+ {w:3,id:'memento',rg:'memento',t:'Memento',i:'💾',c:[
+  '**Intent**: save and restore an object\'s earlier state **without exposing its private fields**.',
+  'Three roles: the **Originator** (the editor) makes a snapshot of itself, the **Memento** is that sealed snapshot, and the **Caretaker** (the history) keeps snapshots without looking inside.',
+  'Example: Ctrl+Z in an editor, a game checkpoint, rolling a form back to its last saved values.',
+  'In Java a memento is usually an immutable object (a record or a private nested class), so only the originator knows how to use it.',
+  '**Use it when** you need undo, checkpoints or rollback, and copying fields from outside would break encapsulation. **Watch out**: many big snapshots eat memory, so cap the history or store only changes. **Related**: Command performs the undo and Memento holds what to restore; Prototype is a simpler copy when the object has nothing to hide.'],
+  code:'class Editor {                                     // originator\n  private String text = ""; private int cursor;\n  Snapshot save() { return new Snapshot(text, cursor); }\n  void restore(Snapshot s) { text = s.text; cursor = s.cursor; }\n\n  static final class Snapshot {                     // memento\n    private final String text; private final int cursor;\n    private Snapshot(String t, int c) { text = t; cursor = c; }\n  }\n}\nDeque<Editor.Snapshot> history = new ArrayDeque<>(); // caretaker\nhistory.push(editor.save());\neditor.type(" oops");\neditor.restore(history.pop());                       // Ctrl+Z',q:[
+  ['A game saves a checkpoint and reloads it after you lose, without other classes seeing its private fields. Pattern?',['Memento','Iterator','Bridge','Flyweight'],'A sealed snapshot of internal state.'],
+  ['In Memento, who keeps the snapshots but can\'t read them?',['The caretaker, for example the history stack','The originator','The memento itself','Nobody keeps them'],'It stores them and hands them back for restore.'],
+  ['Memento vs Command for undo?',['Memento stores the state to go back to; Command stores the action and how to reverse it','They are the same','Command copies the whole object','Memento runs the action'],'They are often used together.'],
+  ['The main cost of Memento is…',['Memory, when snapshots are big or frequent','It breaks encapsulation','It needs a database','It needs a thread pool'],'Cap the history or store only the changes.']]},
+ {w:3,id:'visitor',rg:'visitor',t:'Visitor',i:'🧳',c:[
+  '**Intent**: add a new operation to a family of classes **without changing those classes**. The operation lives in a separate visitor object.',
+  'Each element has one method, accept(visitor), which calls visitor.visit(this). That second call picks the right overload for the element\'s real type: **double dispatch**.',
+  'Example: shapes (Circle, Rect) and operations like Area or ExportToXml. A new export means one new visitor class; the shapes stay untouched.',
+  'Real Java: Files.walkFileTree with a FileVisitor; compilers and linters walk syntax trees with visitors.',
+  '**Use it when** the classes are stable but you keep adding operations over them, often across a Composite tree. **Watch out**: adding a new element class means updating every visitor. **Related**: Visitor runs an operation over a Composite tree, and an Iterator can feed it the elements.'],
+  code:'interface Shape { <R> R accept(ShapeVisitor<R> v); }\nrecord Circle(double r) implements Shape {\n  public <R> R accept(ShapeVisitor<R> v) { return v.visit(this); }\n}\nrecord Rect(double w, double h) implements Shape {\n  public <R> R accept(ShapeVisitor<R> v) { return v.visit(this); }\n}\ninterface ShapeVisitor<R> { R visit(Circle c); R visit(Rect r); }\n\nclass Area implements ShapeVisitor<Double> {\n  public Double visit(Circle c) { return Math.PI * c.r() * c.r(); }\n  public Double visit(Rect r)   { return r.w() * r.h(); }\n}\ndouble total = shapes.stream().mapToDouble(s -> s.accept(new Area())).sum();',q:[
+  ['You must add "export to XML" and "export to JSON" to 10 shape classes without editing each one. Pattern?',['Visitor','Singleton','Adapter','State'],'Each new operation becomes one visitor class.'],
+  ['accept(v) calls v.visit(this). This trick is called…',['Double dispatch','Lazy loading','Dependency injection','Memoization'],'Both the element\'s type and the visitor\'s type choose the method that runs.'],
+  ['When is Visitor a bad fit?',['When you often add new element classes','When the classes are stable','When you add many operations','When the elements form a tree'],'Every new element type needs a new visit method in every visitor.'],
+  ['Files.walkFileTree(path, myVisitor) in Java is an example of…',['Visitor','Builder','Memento','Flyweight'],'Your visitor gets a callback for every file and folder.']]},
  {w:4,id:'spot',t:'Boss: Spot the pattern in Java',i:'🔍',c:[
   'Interviewers love asking "where have you seen this pattern?" Quick map:',
   'Singleton → Spring beans, Runtime.getRuntime(). Factory → Calendar.getInstance(). Builder → StringBuilder, HttpRequest.newBuilder(). Adapter → Arrays.asList, InputStreamReader.',
-  'Decorator → BufferedReader, Collections.synchronizedList. Proxy → @Transactional, Hibernate lazy loading. Strategy → Comparator. Observer → event listeners. Command → Runnable. Template → JdbcTemplate, HttpServlet. Chain → servlet filters. Iterator → for-each.'],q:[
+  'Decorator → BufferedReader, Collections.synchronizedList. Proxy → @Transactional, Hibernate lazy loading. Strategy → Comparator. Observer → event listeners. Command → Runnable. Template → JdbcTemplate, HttpServlet. Chain → servlet filters. Iterator → for-each.',
+  'Bridge → JDBC drivers, SLF4J. Flyweight → Integer.valueOf cache, string interning. Mediator → DispatcherServlet, a chat room. Memento → editor undo snapshots. Visitor → Files.walkFileTree with a FileVisitor.'],q:[
   ['Which pattern is this? Runtime.getRuntime()',['Singleton','Builder','Observer','Composite'],'One Runtime per JVM.'],
   ['Which pattern is this? Collections.synchronizedList(list)',['Decorator','Factory','Iterator','State'],'Same List interface, adds locking.'],
   ['Which pattern is this? Arrays.asList(array)',['Adapter','Singleton','Command','Template Method'],'Makes an array look like a List.'],
   ['Which pattern is this? JdbcTemplate handling connections while you supply the row mapping',['Template Method','Observer','Prototype','Facade only'],'It owns the steps; you fill one in.'],
   ['Which pattern is this? ExecutorService.submit(task)',['Command','Iterator','Adapter','Composite'],'The task is a request object.'],
-  ['Which pattern is this? Spring\'s @Cacheable returning a cached result without running your method',['Proxy','Builder','State','Chain of Responsibility'],'A proxy intercepts the call.']]},
+  ['Which pattern is this? Spring\'s @Cacheable returning a cached result without running your method',['Proxy','Builder','State','Chain of Responsibility'],'A proxy intercepts the call.'],
+  ['Which pattern is this? Integer.valueOf(42) returning the same cached object every time',['Flyweight','Singleton','Prototype','Builder'],'Small Integers are shared objects.'],
+  ['Which pattern is this? Files.walkFileTree(dir, new SimpleFileVisitor<>() { … })',['Visitor','Iterator','Observer','Command'],'Your visitor gets visitFile and preVisitDirectory callbacks.'],
+  ['Which pattern is this? The same JDBC code runs on MySQL or Postgres by swapping the driver',['Bridge','Adapter','Facade','State'],'The API and the driver vary independently.'],
+  ['Which pattern is this? A chat room object that forwards each user\'s message to everyone else',['Mediator','Observer only','Proxy','Composite'],'Users talk to the room, never to each other.'],
+  ['Which pattern is this? A form keeps a saved copy of its fields so Cancel can roll back',['Memento','Command','Strategy','Decorator'],'A snapshot restored later.']]},
  {w:4,id:'lld-parking',t:'Boss: Design a parking lot',i:'🅿',c:[
   'The classic low-level design (LLD) round: a parking lot with floors, spot sizes (bike, car, truck), tickets and payment.',
   'Classes: ParkingLot (often a singleton), Floor, Spot (Small/Medium/Large), Vehicle, Ticket, Payment.',
@@ -3254,6 +3333,16 @@ const ANIMS={
  ['A request enters the chain','go rq au'],['Auth passes it on','ok au;go au rl'],['Rate limit passes it on','ok rl;go rl va'],['Validate passes it on','ok va;on ct;go va ct;ok ct'],['A request with no login **stops at Auth**','go rq au no_token;bad au']]},
 'dp:iterator':{n:'it=Iterator@160,40;a=Song 1@70,130;b=Song 2@160,130;c=Song 3@250,130',e:'it>a;it>b;it>c',s:[
  ['for (Song s : playlist) asks an **Iterator**','hi it'],['next() → Song 1','go it a next();ok a'],['next() → Song 2','go it b next();ok b'],['next() → Song 3; hasNext() is now false','go it c next();ok c'],['You never saw how the playlist stores songs','hi it']]},
+'dp:bridge':{n:'n=Notification@75,40;os=OrderShipped@75,140;s=Sender (interface)@240,40;em=EmailSender@195,140;sm=SmsSender@285,140*',e:'os>n;n>s;em>s;sm>s',s:[
+ ['Two sides: **what** is sent (left) and **how** it is sent (right)','hi n;hi s'],['OrderShipped uses the Notification base class','go os n notify'],['The base holds a **Sender** reference: that is the bridge','go n s send'],['Today the sender is Email','go s em;ok em'],['Add SmsSender: no notification class changes','on sm;ok sm'],['**M + N** classes instead of M × N','ok n;ok s']]},
+'dp:flyweight':{n:'f=TreeType factory@160,30;t1=Tree (10,20)@60,100;t2=Tree (55,80)@160,100;t3=Tree (90,15)@260,100;oak=Oak · green@105,160*;pine=Pine · dark@235,160*',e:'t1>oak;t2>oak;t3>pine',s:[
+ ['A million trees; each keeps only its own **x, y**','hi t1;hi t2;hi t3'],['Tree 1 asks the factory for the Oak type','go t1 f oak?'],['Not cached yet, so the factory creates it **once**','on oak;go f oak new;ok oak'],['Tree 2 is an oak too: it gets the **same** object','go t2 f oak?;gog f t2 shared;ok oak'],['A pine gets its own shared type','on pine;go t3 f pine?;go f pine new;ok pine'],['Millions of trees, only **2** type objects in memory','ok oak;ok pine']]},
+'dp:mediator':{n:'tw=Control tower@160,95;a=Flight A@60,35;b=Flight B@260,35;c=Flight C@60,160;d=Flight D@260,160',e:'a>tw;b>tw;c>tw;d>tw',s:[
+ ['Four planes, and no direct links between them','hi a;hi b;hi c;hi d'],['Flight A: ready to land','go a tw land?;hi tw'],['The tower tells the others to hold','gor tw b hold;gor tw c hold;gor tw d hold'],['…and clears A to land','gog tw a cleared;ok a'],['Each plane only knows the **mediator**','ok tw']]},
+'dp:memento':{n:'ed=Editor: Hi@75,50;h=History stack@245,50;m1=Snapshot: Hi@245,145*',e:'ed>h;h>m1',s:[
+ ['The editor holds the text Hi and a private cursor','hi ed'],['Before a change it makes a **snapshot** of itself','on m1;go ed h save;ok m1'],['The user types: the text is now Hi oops','lab ed=Editor: Hi oops;bad ed'],['Ctrl+Z: the history hands back the last snapshot','gog h ed snapshot;hi h'],['The editor restores itself','lab ed=Editor: Hi;ok ed'],['The history never looked **inside** the snapshot','ok m1']]},
+'dp:visitor':{n:'v=Area visitor@95,35;x=XML export visitor@235,35*;c=Circle r=1@75,145;r=Rect 2×3@245,145',e:'v>c;v>r;x>c;x>r',s:[
+ ['Shapes we do not want to edit','hi c;hi r'],['circle.accept(area) calls area.visit(this)','go c v accept;go v c visit'],['The visitor runs its Circle method: πr² ≈ 3.14','lab c=Circle → 3.14;ok c'],['rect.accept(area) → visit(Rect) = 6','go r v accept;go v r visit;lab r=Rect → 6;ok r'],['New operation? Write **one new visitor**; the shapes stay the same','on x;go x c;go x r;ok x']]},
 'dp:spot':{n:'q=BufferedReader(FileReader)@160,50;ans=?@160,135',e:'q>ans',s:[
  ['Name the pattern…','hi q'],['**Decorator**: wraps a Reader, same interface','lab ans=Decorator;ok ans'],['Runtime.getRuntime()','lab q=Runtime.getRuntime();lab ans=?'],['**Singleton**: one per JVM','lab ans=Singleton;ok ans'],['@Transactional on a Spring bean','lab q=@Transactional;lab ans=?'],['**Proxy**: Spring wraps your bean','lab ans=Proxy;ok ans'],['Comparator passed to sort()','lab q=list.sort(comparator);lab ans=?'],['**Strategy**','lab ans=Strategy;ok ans']]},
 'dp:lld-parking':{n:'car=Car arrives@50,90;lot=ParkingLot@160,90;st=Spot strategy@160,25;sp=Spot M-12@258,90;bd=Display board@160,160',e:'car>lot;lot>st;lot>sp;lot>bd',s:[
@@ -3516,7 +3605,7 @@ const learnDone=(tk,id)=>{const r=learnRec(tk)[id];return!!(r&&r.first);};
 function learnDue(tk){const today=dateStamp(new Date()),rec=learnRec(tk);return TRACKS[tk].lessons.filter(l=>{const r=rec[l.id];return r&&r.first&&Number(r.stage)<REV_DONE&&isStamp(r.due)&&r.due<=today;});}
 function learnNext(tk){return TRACKS[tk].lessons.find(l=>!learnDone(tk,l.id));}
 // A world listed in a track's open list can be started right away; inside it, levels still unlock one by one.
-function learnUnlocked(tk,i){const L=TRACKS[tk].lessons,l=L[i];if(i===0||learnDone(tk,L[i-1].id))return true;if((TRACKS[tk].open||[]).includes(l.w)){const prev=L.slice(0,i).reverse().find(x=>x.w===l.w);return!prev||learnDone(tk,prev.id);}return false;}
+function learnUnlocked(tk,i){const L=TRACKS[tk].lessons,l=L[i];if(i===0||learnDone(tk,l.id)||learnDone(tk,L[i-1].id))return true;if((TRACKS[tk].open||[]).includes(l.w)){const prev=L.slice(0,i).reverse().find(x=>x.w===l.w);return!prev||learnDone(tk,prev.id);}return false;}
 function mdLite(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
 function learnStars(n){return '★'.repeat(n||0)+'☆'.repeat(3-(n||0));}
 function learnTrackXp(tk){return game.log.filter(e=>e.t==='learn'&&e.track===tk).reduce((a,e)=>a+(Number(e.xp)||0),0);}
@@ -3535,6 +3624,7 @@ function renderTrack(tk){
    return `<button type="button" class="lnode ${cls}${isDue?' due':''}" style="--off:${[0,1,2,1][k%4]}" onclick="learnOpen('${tk}','${l.id}')" title="${esc(l.t)}"><span class="lnode-i">${open?l.i:'🔒'}</span><span class="lnode-t"><b>${esc(l.t)}</b><small>${done?learnStars(r.stars)+(Number(r.stage)>=REV_DONE?' · mastered':isDue?' · review due':''):isNext?'Up next':open?'Open':'Locked'}</small></span></button>`;}).join('')}</div></div>`;
  });
  if(tk==='us')html+='<p class="mini">Every world is open, so you can start Gold right away; inside a world, levels unlock one by one. The last card of each level links the full USACO Guide module and real problems on usaco.org.</p>';
+ if(tk==='dp')html+='<p class="mini">Worlds 2 to 4 cover all 22 patterns in the Refactoring Guru catalog: 5 creational, 7 structural and 10 behavioral. The last card of each pattern links its full Refactoring Guru page.</p>';
  if(tk==='sd')html+='<p class="mini">World 4 holds the designs reported most often in Interview Prep DB (via Lodely), each with a link to the real reported question. Each level also links to the matching Hello Interview lesson on your System Design page.</p>';
  box.innerHTML=html;
 }
@@ -3614,7 +3704,7 @@ function renderLearn(){
  let body='';
  if(lp.phase==='cards'){
   const cards=learnCards(lesson),n=cards.length,cur=cards[Math.min(lp.ci,n-1)],isCode=cur.t==='code',isAnim=cur.t==='anim',last=lp.ci===n-1;
-  const links=last?`<div class="lp-links">${lesson.hi?`<button class="btn ghost" type="button" onclick="openHiLesson('${esc(lesson.hi)}')">📘 Full Hello Interview lesson</button>`:''}${lesson.lod?`<a class="btn ghost" href="${esc(lesson.lod[1])}" target="_blank" rel="noopener">The real reported question ↗</a>`:''}${lesson.mod?`<a class="btn ghost" href="${usUrl(lesson.mod.split('/')[0],lesson.mod.split('/')[1])}" target="_blank" rel="noopener">📘 Full USACO Guide module ↗</a>`:''}</div>${lesson.probs&&lesson.probs.length?`<div class="us-probs"><div class="sub">PRACTISE ON USACO.ORG</div>${lesson.probs.map(p=>`<a href="${esc(p[2])}" target="_blank" rel="noopener">${esc(p[0])} <small>${esc(p[1])}</small> ↗</a>`).join('')}</div>`:''}`:'';
+  const links=last?`<div class="lp-links">${lesson.hi?`<button class="btn ghost" type="button" onclick="openHiLesson('${esc(lesson.hi)}')">📘 Full Hello Interview lesson</button>`:''}${lesson.lod?`<a class="btn ghost" href="${esc(lesson.lod[1])}" target="_blank" rel="noopener">The real reported question ↗</a>`:''}${lesson.rg?`<a class="btn ghost" href="https://refactoring.guru/design-patterns/${esc(lesson.rg)}" target="_blank" rel="noopener">📘 Read it on Refactoring Guru ↗</a>`:''}${lesson.mod?`<a class="btn ghost" href="${usUrl(lesson.mod.split('/')[0],lesson.mod.split('/')[1])}" target="_blank" rel="noopener">📘 Full USACO Guide module ↗</a>`:''}</div>${lesson.probs&&lesson.probs.length?`<div class="us-probs"><div class="sub">PRACTISE ON USACO.ORG</div>${lesson.probs.map(p=>`<a href="${esc(p[2])}" target="_blank" rel="noopener">${esc(p[0])} <small>${esc(p[1])}</small> ↗</a>`).join('')}</div>`:''}`:'';
   body=`<div class="lp-card${isAnim?' lp-anim':''}">${isAnim?ANIM_PLAYER_HTML:isCode?`<div class="sub">${esc(lesson.codeLabel||'IN CODE (JAVA)')}</div><pre class="lp-code">${esc(lesson.code)}</pre>`:`<p>${mdLite(lesson.c[cur.i])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
  }else if(lp.phase==='q'){
   const q=lp.queue[lp.qi];
@@ -3981,7 +4071,7 @@ function rvQuiz(q){return `<details class="rv-quiz"><summary>Test yourself · ${
 function rvLessonCard(tk,l){
  const code=l.code?`<details class="rv-code"><summary>${l.codeLabel&&/C\+\+/.test(l.codeLabel)?'C++ example':'Java example'}</summary><pre>${esc(l.code)}</pre></details>`:'';
  const key=(l.t+' '+l.c.join(' ')).toLowerCase();
- return `<article class="card rv-card" data-rv="${esc(key)}"><div class="rv-head"><span class="rv-i">${l.i}</span><h4>${esc(l.t)}</h4><button class="btn rv-play" type="button" onclick="rvPlay('${tk}','${l.id}')">Play</button></div>${rvPic(l.a)}<ul class="rv-list">${rvBullets(l.c)}</ul>${code}${rvQuiz(l.q)}</article>`;
+ return `<article class="card rv-card" data-rv="${esc(key)}"><div class="rv-head"><span class="rv-i">${l.i}</span><h4>${esc(l.t)}</h4><button class="btn rv-play" type="button" onclick="rvPlay('${tk}','${l.id}')">Play</button></div>${rvPic(l.a)}<ul class="rv-list">${rvBullets(l.c)}</ul>${l.rg?`<a class="rv-link" href="https://refactoring.guru/design-patterns/${esc(l.rg)}" target="_blank" rel="noopener">📘 Refactoring Guru: ${esc(l.t)} ↗</a>`:''}${code}${rvQuiz(l.q)}</article>`;
 }
 function rvPlay(tk,id){nav(TRACKS[tk].view);try{if(typeof renderGame==='function')renderGame();}catch(e){}learnOpen(tk,id);}
 function rvDsaCard(k,n){
