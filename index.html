@@ -505,9 +505,6 @@ body.learn-open{overflow:hidden}
 /* Revise notes */
 .rv-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px;position:sticky;top:0;z-index:3}
 .rv-tab.active{background:linear-gradient(120deg,#d4a765,#e9cc8d);color:#211b16}
-.us-tab.active{background:linear-gradient(120deg,#d4a765,#e9cc8d);color:#211b16}
-.us-pane{display:none}.us-pane.show{display:block}
-#usaco:not(.us-notes-on) .us-only-notes{display:none}
 .us-probs{margin-top:12px;display:flex;flex-direction:column;gap:6px}
 .us-probs a{text-decoration:none;color:inherit;padding:7px 10px;border:1px solid rgba(212,167,101,.35);border-radius:9px;font-size:.92em}
 .us-probs a:hover{border-color:#d4a765}
@@ -830,14 +827,11 @@ body.learn-open{overflow:hidden}
 
  <section class="view" id="usaco">
   <div class="section-title">
-   <div><h3>USACO Guide</h3><p>Play the Silver and Gold quest, revise with quick notes, or tick off every module. Links open the C++ version on usaco.guide.</p></div>
+   <div><h3>USACO Guide</h3><p>Bronze → Silver → Gold → Platinum → Advanced. Links open the C++ version on usaco.guide.</p></div>
    <span class="sub" id="usProgress">0 / 0 modules completed</span>
   </div>
-  <div class="hero"><div class="eyebrow">USACO CHALLENGES · BRONZE · SILVER · GOLD</div><h3>Pick a division and take on random questions.</h3><p>Open the Bronze, Silver or Gold challenge: questions come at random from that division until you lose 3 hearts, and your best score is saved. Or draw a random real USACO problem to solve. Under the challenges, the learn path teaches every topic in short levels.</p></div>
-  <div class="card rv-bar us-bar"><button class="btn us-tab" type="button" data-us="play" onclick="usTab('play')">🎮 Play</button><button class="btn us-tab" type="button" data-us="notes" onclick="usTab('notes')">📝 Quick notes</button><button class="btn us-tab" type="button" data-us="mods" onclick="usTab('mods')">📚 All modules</button><input class="rv-search us-only-notes" id="usSearch" type="search" placeholder="Search notes: prefix, dijkstra, knapsack…" oninput="usNotesFilter(this.value)"><span class="mini us-only-notes" id="usNoteCount"></span></div>
-  <div class="us-pane" data-pane="play"><div id="usChallenges"></div><div class="section-title"><div><h3>Learn path</h3><p>Short levels that teach each topic. Play them when a challenge question stumps you.</p></div></div><div id="usPath"></div></div>
-  <div class="us-pane" data-pane="notes"><div id="usNotes"></div></div>
-  <div class="us-pane" data-pane="mods">
+  <div class="section-title"><div><h3>Challenge</h3><p>Pick a division. Questions come at random from it until you lose 3 hearts, and your best score is saved. Or draw a random real USACO problem from it to solve.</p></div></div>
+  <div id="usChallenges"></div>
   <div class="hi-hero card">
    <div class="eyebrow">COMPETITIVE PROGRAMMING TRACK · USACO.GUIDE</div>
    <h2>Climb the divisions one module at a time</h2>
@@ -846,7 +840,6 @@ body.learn-open{overflow:hidden}
    <div class="sd-progress-track"><span id="usProgressBar"></span></div>
   </div>
   <div id="usGroups"></div>
-  </div>
  </section>
 </main>
 <dialog class="sync-dialog" id="syncDialog">
@@ -3503,7 +3496,7 @@ const TRACKS={
  sd:{name:'Fun with System Design',short:'SD Quest',lessons:SD_LESSONS,worlds:SD_WORLDS,box:'sdPath',view:'sdquest',open:[4,5,6,7,8]},
  dp:{name:'Design Patterns',short:'Patterns',lessons:DP_LESSONS,worlds:DP_WORLDS,box:'dpPath',view:'dpquest'},
  rs:{name:'My Resume',short:'Resume',lessons:RS_LESSONS,worlds:RS_WORLDS,box:'rsPath',view:'resume',open:[0,1,2,3,4]},
- us:{name:'USACO Quest',short:'USACO Quest',lessons:US_LESSONS,worlds:US_WORLDS,box:'usPath',view:'usaco',open:[0,1,2,3,4,5,6,7,8,9,10,11],dash:false}
+ us:{name:'USACO Challenge',short:'USACO Challenge',lessons:US_LESSONS,worlds:US_WORLDS,box:'usPath',view:'usaco',open:[0,1,2,3,4,5,6,7,8,9,10,11],dash:false}
 };
 // Attach each level's animation (ANIMS is keyed 'track:levelId').
 Object.entries(TRACKS).forEach(([tk,T])=>T.lessons.forEach(l=>{const a=ANIMS[tk+':'+l.id];if(a)l.a=a;}));
@@ -3622,13 +3615,13 @@ function renderLearn(){
    body=`<p class="lp-q">${q.retry?'<span class="pill todo">Second try</span> ':''}${mdLite(q.q)} <span class="mini">(tap in order)</span></p><div class="lp-order-picked">${lp.order.map((k,pos)=>{const ok=lp.answered?q.shuffled[k]===q.items[pos]:null;return `<span class="lp-chip picked${ok===true?' right':ok===false?' wrong':''}">${pos+1}. ${esc(q.shuffled[k])}</span>`;}).join('')||'<span class="mini">Your order shows here</span>'}</div><div class="lp-order-pool">${q.shuffled.map((it,k)=>`<button type="button" class="lp-chip" ${lp.order.includes(k)||lp.answered?'disabled':''} onclick="learnOrderTap(${k})">${esc(it)}</button>`).join('')}</div>${lp.answered?'':`<div class="lp-foot"><button class="btn ghost" type="button" onclick="learnOrderReset()">Reset</button><button class="btn primary" type="button" onclick="learnOrderCheck()" ${lp.order.length===q.items.length?'':'disabled'}>Check</button></div>`}`;
    if(lp.answered&&!lp.lastOk)body+=`<p class="mini">Right order: ${q.items.map((x,k)=>`${k+1}. ${esc(x)}`).join(' → ')}</p>`;
   }
-  if(lp.answered)body+=`<div class="lp-feedback ${lp.lastOk?'ok':'bad'}"><b>${lp.lastOk?['Nice!','Correct!','Exactly.','Sharp!'][lp.qi%4]:'Not quite.'}</b> ${mdLite(q.why||'')}${lp.mode==='challenge'&&q.src?` <span class="mini">· Level: ${esc(q.src)}</span>`:''}<button class="btn primary" type="button" onclick="learnContinue()">${lp.hearts<=0?'See result':'Continue ›'}</button></div>`;
+  if(lp.answered)body+=`<div class="lp-feedback ${lp.lastOk?'ok':'bad'}"><b>${lp.lastOk?['Nice!','Correct!','Exactly.','Sharp!'][lp.qi%4]:'Not quite.'}</b> ${mdLite(q.why||'')}${lp.mode==='challenge'&&q.src?` <span class="mini">· Topic: ${q.mod?`<a href="${usUrl(q.mod.split('/')[0],q.mod.split('/')[1])}" target="_blank" rel="noopener">${esc(q.src)} ↗</a>`:esc(q.src)}</span>`:''}<button class="btn primary" type="button" onclick="learnContinue()">${lp.hearts<=0?'See result':'Continue ›'}</button></div>`;
  }else if(lp.phase==='done'){
   const r=lp.result,next=learnNext(tk),due=learnDue(tk);
   body=`<div class="lp-end"><div class="lp-stars">${learnStars(r.stars)}</div><h3>${r.mode==='review'?'Review complete':r.stars===3?'Perfect level!':'Level cleared!'}</h3><p><b>+${r.xp} XP</b> · ${lp.correct} right first try · ${lp.mistakes} mistake${lp.mistakes===1?'':'s'}${lp.best>=3?` · best combo x${lp.best}`:''}</p><p class="mini">${r.mode==='review'?(r.stage>=REV_DONE?'Mastered. This level won\'t come back for review.':`Next review in ${REV_STEPS[r.stage]||1} day${(REV_STEPS[r.stage]||1)>1?'s':''}.`):r.first?'This level comes back tomorrow for a 1-minute review.':'Replays keep your best stars.'}</p>${lesson.a?`<details class="lp-rewatch"><summary>🎬 Watch the animation again</summary>${ANIM_PLAYER_HTML}</details>`:''}<div class="lp-foot">${due.length?`<button class="btn ghost" type="button" onclick="learnOpen('${tk}','${due[0].id}','review')">⟳ Review next (${due.length})</button>`:''}<button class="btn ghost" type="button" onclick="learnClose()">Back to map</button>${next?`<button class="btn primary" type="button" onclick="learnOpen('${tk}','${next.id}')">Next level: ${esc(next.t)} ›</button>`:''}</div></div>`;
  }else if(lp.phase==='fail'&&lp.mode==='challenge'){
   const r=lp.result||{};
-  body=`<div class="lp-end"><div class="lp-stars">${r.newBest?'🏆':'⭐'}</div><h3>${r.newBest?'New best score!':'Challenge over'}</h3><p><b>${lp.correct} right</b> before you ran out of hearts · <b>+${r.xp||0} XP</b></p><p class="mini">Best ${esc(US_CH[lp.div].n)} score: ${r.best||0}. The questions you missed come from the levels named under each answer; replay those levels to fix them.</p><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnClose()">Back</button><button class="btn primary" type="button" onclick="usChStart('${lp.div}')">Play again</button></div></div>`;
+  body=`<div class="lp-end"><div class="lp-stars">${r.newBest?'🏆':'⭐'}</div><h3>${r.newBest?'New best score!':'Challenge over'}</h3><p><b>${lp.correct} right</b> before you ran out of hearts · <b>+${r.xp||0} XP</b></p><p class="mini">Best ${esc(US_CH[lp.div].n)} score: ${r.best||0}. Each answer names its topic with a link to that USACO Guide module, so you can read up on the ones you missed.</p><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnClose()">Back</button><button class="btn primary" type="button" onclick="usChStart('${lp.div}')">Play again</button></div></div>`;
  }else if(lp.phase==='fail'){
   body=`<div class="lp-end"><div class="lp-stars">💔</div><h3>Out of hearts</h3><p>You got ${lp.correct} right. Read the cards once more and try again; most people clear it on the second go.</p><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnClose()">Back to map</button><button class="btn primary" type="button" onclick="learnOpen('${tk}','${lesson.id}',${lp.mode==='review'?"'review'":'undefined'})">Try again</button></div></div>`;
  }
@@ -4008,28 +4001,6 @@ function rvFilter(){
  const ct=document.getElementById('rvCount');if(ct)ct.textContent=n+(n===1?' topic':' topics');
 }
 (function(){const b=document.querySelector('.nav-btn[data-view="revnotes"]');if(b)b.addEventListener('click',renderRevise);})();
-/* ===== USACO page tabs: Play · Quick notes · All modules ===== */
-let usTabNow=localStorage.getItem(KEY+'_us_tab')||'play';
-function usTab(t){
- usTabNow=['play','notes','mods'].includes(t)?t:'play';localStorage.setItem(KEY+'_us_tab',usTabNow);
- document.querySelectorAll('.us-tab').forEach(b=>b.classList.toggle('active',b.dataset.us===usTabNow));
- document.querySelectorAll('.us-pane').forEach(p=>p.classList.toggle('show',p.dataset.pane===usTabNow));
- const sec=document.getElementById('usaco');if(sec)sec.classList.toggle('us-notes-on',usTabNow==='notes');
- if(usTabNow==='notes')renderUsNotes();
- if(usTabNow==='play'&&typeof renderTrack==='function')renderTrack('us');
-}
-function renderUsNotes(){
- const box=document.getElementById('usNotes');if(!box)return;
- box.innerHTML=US_WORLDS.map((wn,wi)=>{const ls=US_LESSONS.filter(l=>l.w===wi);return ls.length?`<h3 class="rv-world">${esc(wn)}</h3><div class="rv-grid">${ls.map(l=>rvLessonCard('us',l)).join('')}</div>`:'';}).join('');
- usNotesFilter(document.getElementById('usSearch').value||'');
-}
-function usNotesFilter(v){
- const q=String(v||'').trim().toLowerCase();let n=0;
- document.querySelectorAll('#usNotes .rv-card').forEach(c=>{const ok=!q||c.dataset.rv.includes(q);c.style.display=ok?'':'none';if(ok)n++;});
- document.querySelectorAll('#usNotes .rv-world').forEach(h=>{const g=h.nextElementSibling;const any=g&&[...g.children].some(c=>c.style.display!=='none');h.style.display=any?'':'none';if(g)g.style.display=any?'':'none';});
- const ct=document.getElementById('usNoteCount');if(ct)ct.textContent=n+(n===1?' level':' levels');
-}
-usTab(usTabNow);
 
 /* ===== USACO challenges: random questions and random real problems per division ===== */
 const US_CH={bronze:{n:'Bronze',i:'🥉',w:[0]},silver:{n:'Silver',i:'🥈',w:[1,2,3,4]},gold:{n:'Gold',i:'🥇',w:[5,6,7,8,9,10,11]}};
@@ -4037,7 +4008,7 @@ const US_CH_KEY=KEY+'_us_ch',US_CH_XP_Q=3,US_CH_XP_SOLVE=40;
 let usCh={best:{},runs:{},solved:{},pick:{}};
 try{const x=JSON.parse(localStorage.getItem(US_CH_KEY)||'null');if(x&&typeof x==='object')usCh={best:x.best||{},runs:x.runs||{},solved:x.solved||{},pick:x.pick||{}};}catch(e){}
 function usChSave(){localStorage.setItem(US_CH_KEY,JSON.stringify(usCh));}
-function usChPool(div){return shuffle(US_LESSONS.filter(l=>US_CH[div].w.includes(l.w)).flatMap(l=>learnBuildQs(l,'learn').map(q=>Object.assign(q,{src:l.t}))));}
+function usChPool(div){return shuffle(US_LESSONS.filter(l=>US_CH[div].w.includes(l.w)).flatMap(l=>learnBuildQs(l,'learn').map(q=>Object.assign(q,{src:l.t,mod:l.mod}))));}
 function usChStart(div){
  if(!US_CH[div])return;
  lp={tk:'us',div,lesson:{id:'ch-'+div,t:US_CH[div].n+' challenge',i:US_CH[div].i,w:US_CH[div].w[0],c:[],q:[]},mode:'challenge',phase:'q',ci:0,queue:usChPool(div),qi:0,hearts:LEARN_HEARTS,mistakes:0,correct:0,combo:0,best:0,answered:false,pick:null,order:[],retried:new Set()};
