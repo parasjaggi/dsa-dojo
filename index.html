@@ -876,7 +876,13 @@ const MOVED_KEY=KEY+'_moved_today';
 function movedToday(){try{const x=JSON.parse(localStorage.getItem(MOVED_KEY)||'null');if(x&&x.date===dateStamp(new Date())&&Array.isArray(x.ids))return x;}catch(e){}return{date:dateStamp(new Date()),ids:[]};}
 function dailyTarget(){const n=Math.round(Number(localStorage.getItem(TARGET_KEY)));return n>=TARGET_MIN&&n<=TARGET_MAX?n:3}
 function todayExtra(){try{const x=JSON.parse(localStorage.getItem(KEY+'_extra_today')||'null');return x&&x.date===dateStamp(new Date())?Math.max(0,Number(x.count)||0):0}catch(e){return 0}}
+// KMP (173) and Shortest Palindrome (174), which uses it, come last: they are only scheduled,
+// added to today or quizzed once every other question is done.
+const LAST_IDS=[173,174];
+const isLastQ=q=>LAST_IDS.includes(Number(q&&q.id));
+const othersLeft=qs=>qs.some(q=>!isLastQ(q)&&q.status!=='Done');
 let data=loadData();
+try{if(localStorage.getItem(KEY+'_kmp_last')!=='1'){rescheduleOutstanding(data,new Date(),true);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_kmp_last','1');}}catch(e){}
 let patterns=loadPatterns();
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function dateStamp(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
@@ -884,7 +890,8 @@ function rescheduleOutstanding(qs,startDate=new Date(),preserveToday=false){
  const start=new Date(startDate.getFullYear(),startDate.getMonth(),startDate.getDate());
  const todayKey=dateStamp(start);
  const completedToday=qs.filter(q=>q.status==='Done'&&q.completedAt===todayKey).length;
- const lockedToday=preserveToday?qs.filter(q=>q.status!=='Done'&&(()=>{const d=parseScheduleDate(q.day);return d&&dateStamp(d)===todayKey})()):[];
+ const holdLast=othersLeft(qs);
+ const lockedToday=preserveToday?qs.filter(q=>q.status!=='Done'&&!(holdLast&&isLastQ(q))&&(()=>{const d=parseScheduleDate(q.day);return d&&dateStamp(d)===todayKey})()):[];
  const lockedIds=new Set(lockedToday.map(q=>String(q.id)));
  const pending=qs.filter(q=>q.status!=='Done'&&!lockedIds.has(String(q.id)));
  const patternTotals=new Map(),moduleTotals=new Map(),levelTotals=new Map();
@@ -893,7 +900,8 @@ function rescheduleOutstanding(qs,startDate=new Date(),preserveToday=false){
   patternTotals.set(p,(patternTotals.get(p)||0)+1);moduleTotals.set(m,(moduleTotals.get(m)||0)+1);levelTotals.set(l,(levelTotals.get(l)||0)+1);
  });
  const usedPattern=new Map(),usedModule=new Map(),usedLevel=new Map();
- const remaining=pending.slice(),ordered=[];let prevPattern='',prevModule='',prevLevel='';
+ const lastOnes=LAST_IDS.map(id=>pending.find(q=>Number(q.id)===id)).filter(Boolean);
+ const remaining=pending.filter(q=>!isLastQ(q)),ordered=[];let prevPattern='',prevModule='',prevLevel='';
  while(remaining.length){
   let bestIndex=0,bestScore=Infinity;
   for(let i=0;i<remaining.length;i++){
@@ -906,6 +914,7 @@ function rescheduleOutstanding(qs,startDate=new Date(),preserveToday=false){
   const q=remaining.splice(bestIndex,1)[0],p=q.pattern||q.module||'Other',m=q.module||'Other',l=q.level||'Core';
   ordered.push(q);usedPattern.set(p,(usedPattern.get(p)||0)+1);usedModule.set(m,(usedModule.get(m)||0)+1);usedLevel.set(l,(usedLevel.get(l)||0)+1);prevPattern=p;prevModule=m;prevLevel=l;
  }
+ ordered.push(...lastOnes);
  // A question moved off today keeps today's slot used, and waits until the day it was moved to.
  const moved=todayKey===dateStamp(new Date())?movedToday().ids:[];
  const movedCount=qs.filter(q=>q.status!=='Done'&&moved.includes(String(q.id))&&q.deferUntil&&q.deferUntil>todayKey).length;
@@ -913,13 +922,17 @@ function rescheduleOutstanding(qs,startDate=new Date(),preserveToday=false){
  let cursor=new Date(start),slot=completedToday+lockedToday.length+movedCount;
  // The daily target (default 3, adjustable on the Daily Plan) applies to every day, including weekends.
  const perDay=dailyTarget();
- const queue=ordered.slice();
+ const queue=ordered.slice();let lastStarted=false;
  while(queue.length){
   while(slot>=perDay){cursor.setDate(cursor.getDate()+1);slot=0;}
   const ck=dateStamp(cursor);
-  let idx=queue.findIndex(q=>q.deferUntil===ck);
-  if(idx<0)idx=queue.findIndex(q=>!q.deferUntil||q.deferUntil<=ck);
+  let idx=queue.findIndex(q=>q.deferUntil===ck&&!(isLastQ(q)&&queue.some(o=>!isLastQ(o))));
+  if(idx<0)idx=queue.findIndex(q=>(!q.deferUntil||q.deferUntil<=ck)&&!(isLastQ(q)&&queue.some(o=>!isLastQ(o))));
+  if(idx<0&&queue.every(isLastQ))idx=queue.findIndex(q=>!q.deferUntil||q.deferUntil<=ck);
   if(idx<0){cursor.setDate(cursor.getDate()+1);slot=0;continue;}
+  // the first of the last questions starts on a fresh day, after every other question
+  if(isLastQ(queue[idx])&&!lastStarted&&slot>0&&ordered.some(o=>!isLastQ(o))){lastStarted=true;cursor.setDate(cursor.getDate()+1);slot=0;continue;}
+  if(isLastQ(queue[idx]))lastStarted=true;
   const q=queue.splice(idx,1)[0];
   slot++;
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][cursor.getDay()];
@@ -1167,7 +1180,8 @@ function pickOneRandomToday(silent){
  const todayRecords=data.filter(q=>{const d=parseScheduleDate(q.day);return d&&dateStamp(d)===todayKey;});
  let candidates=data.filter(q=>q.status!=='Done'&&!todayRecords.some(t=>String(t.id)===String(q.id))&&!(q.deferUntil&&q.deferUntil>todayKey));
  if(!candidates.length)candidates=data.filter(q=>q.status!=='Done'&&!todayRecords.some(t=>String(t.id)===String(q.id)));
- if(!candidates.length){if(!silent)toast('No uncompleted questions left in the bank');return false;}
+ if(othersLeft(data))candidates=candidates.filter(q=>!isLastQ(q));
+ if(!candidates.length){if(!silent)toast(othersLeft(data)?'Only KMP and Shortest Palindrome are left, and they come after today\'s questions':'No uncompleted questions left in the bank');return false;}
  const todayPatterns=new Map(),todayModules=new Map(),todayLevels=new Map();
  todayRecords.forEach(q=>{const p=q.pattern||q.module,m=q.module,l=q.level;todayPatterns.set(p,(todayPatterns.get(p)||0)+1);todayModules.set(m,(todayModules.get(m)||0)+1);todayLevels.set(l,(todayLevels.get(l)||0)+1);});
  const scored=candidates.map(q=>({q,score:(todayPatterns.get(q.pattern||q.module)||0)*100+(todayModules.get(q.module)||0)*20+(todayLevels.get(q.level)||0)*4}));
@@ -1810,7 +1824,7 @@ const QUIZ_PATTERNS=[...new Set(QUIZ.map(x=>x[2]))];
 const QUIZ_ROUNDS=10,QUIZ_SECS=10;
 let quiz=null;
 function quizStart(){
- const items=shuffle(QUIZ).slice(0,QUIZ_ROUNDS).map(([id,text,p])=>({id,text,p,opts:shuffle([p,...shuffle(QUIZ_PATTERNS.filter(x=>x!==p)).slice(0,3)])}));
+ const items=shuffle(QUIZ.filter(x=>!(LAST_IDS.includes(x[0])&&othersLeft(data)))).slice(0,QUIZ_ROUNDS).map(([id,text,p])=>({id,text,p,opts:shuffle([p,...shuffle(QUIZ_PATTERNS.filter(x=>x!==p)).slice(0,3)])}));
  quiz={items,i:0,score:0,correct:0,answered:false,pick:null,deadline:0,timer:null};quizAsk();
 }
 function quizAsk(){
