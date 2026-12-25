@@ -627,6 +627,49 @@ body.learn-open{overflow:hidden}
 .nj-running{text-align:center;color:var(--gold)}
 @media(max-width:600px){.nj-waves{grid-template-columns:1fr}.nj-arena{min-height:190px;padding:10px}}
 @media(prefers-reduced-motion:reduce){.nj-idle .nj-svg,.nj-scarf,.nj-band,.nj-eyes,.nj-orb,.nj-fire,.nj-wire,.nj-tier.over rect:first-child{animation:none}}
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.subtabs:empty{display:none}
+.subtab.active{background:linear-gradient(120deg,#f4c96b,#ffd98e);color:#1b1608;border-color:transparent}
+.an-arc{fill:none;stroke:#65e7e8;stroke-width:1.2;stroke-dasharray:3 4;opacity:.6;animation:anArc .5s linear infinite}.an-arc.g{stroke:#6de0ae}.an-arc.r{stroke:#ff8296}
+@keyframes anArc{to{stroke-dashoffset:-7}}
+.an-trail{fill:#65e7e8}.an-trail.g{fill:#6de0ae}.an-trail.r{fill:#ff8296}
+.an-tok circle{filter:drop-shadow(0 0 4px #65e7e8)}.an-tok.g circle{filter:drop-shadow(0 0 4px #6de0ae)}.an-tok.r circle{filter:drop-shadow(0 0 4px #ff8296)}
+.an-node.hi rect:first-child,.an-node.ok rect:first-child,.an-node.bad rect:first-child{transform-box:fill-box;transform-origin:center;animation:anPop .45s ease-out}
+@keyframes anPop{40%{transform:scale(1.14)}}
+.nj-pos{transform:translateX(var(--hx,0px));transition:transform .18s ease-out}.nj-pos.face-l .nj-svg{transform:scaleX(-1)}
+.nj-patrol{animation:njPatrol 5s ease-in-out infinite}@keyframes njPatrol{0%,100%{translate:0 0}25%{translate:-14px 0}50%{translate:6px -4px}75%{translate:14px 0}}
+.nj-hero.nj-idle{animation:njStance 3.2s ease-in-out infinite}@keyframes njStance{0%,70%,100%{translate:0 0}78%{translate:0 -14px}86%{translate:0 0}92%{translate:0 -5px}}
+.nj-hero.running .nj-leg1{transform-box:fill-box;transform-origin:50% 0;animation:njLeg .22s linear infinite alternate}.nj-hero.running .nj-leg2{transform-box:fill-box;transform-origin:50% 0;animation:njLeg .22s linear infinite alternate-reverse}
+@keyframes njLeg{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+.nj-hero.running .nj-svg{filter:drop-shadow(-12px 0 0 #65e7e855) drop-shadow(-24px 0 0 #65e7e822)}
+.nj-hero.aura .nj-svg{filter:drop-shadow(0 0 6px #65e7e8) drop-shadow(0 0 14px #65e7e899);animation:njBob 1.4s ease-in-out infinite}
+.nj-speed{position:absolute;inset:-25%;z-index:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0 3deg,#ffffff1f 3deg 4deg);animation:njSpeed .55s ease-out forwards}.nj-speed.red{background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0 3deg,#ff829626 3deg 4deg)}
+@keyframes njSpeed{0%{opacity:0;transform:scale(1.5)}30%{opacity:1}100%{opacity:0;transform:scale(1) rotate(5deg)}}
+.nj-flash{position:absolute;inset:0;background:#fff;z-index:4;animation:njFlash .2s ease-out forwards}.nj-flash.red{background:#ff8296}@keyframes njFlash{from{opacity:.7}to{opacity:0}}
+.nj-arena.shake{animation:njShakeA .35s}@keyframes njShakeA{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+.nj-spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#ffd166;box-shadow:0 0 8px currentColor;z-index:3;animation:njSpark .65s ease-out forwards}@keyframes njSpark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.nj-slash.x2{transform:rotate(32deg) scaleX(0);animation:njSlash2 .5s .08s ease-out forwards}@keyframes njSlash2{40%{transform:rotate(32deg) scaleX(1);opacity:1}100%{transform:rotate(32deg) scaleX(1.1);opacity:0}}
+.nj-claw{position:absolute;left:14%;top:26%;width:90px;height:90px;z-index:3;background:repeating-linear-gradient(62deg,transparent 0 16px,#ff4d6d 16px 20px,transparent 20px 30px);filter:drop-shadow(0 0 6px #ff4d6d);animation:njClaw .45s ease-out forwards}
+@keyframes njClaw{0%{clip-path:inset(0 100% 0 0)}45%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:0}}
+.nj-cutin{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none}
+.nj-cutin:before{content:'';position:absolute;left:-10%;right:-10%;top:26%;height:48%;background:linear-gradient(100deg,#0b1322,#1d2a42 60%,#2c2533);border-top:3px solid #f4c96b;border-bottom:3px solid #f4c96b;transform:skewY(-6deg);animation:njBand .76s ease-out forwards}
+.nj-cutin .lines{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg at 25% 50%,transparent 0 2.5deg,#ffffff26 2.5deg 3.5deg);animation:njSpeed .76s linear forwards}
+.nj-cutin .pic{position:absolute;left:4%;top:20%;width:26%;animation:njCutPic .76s ease-out forwards;filter:drop-shadow(0 0 10px #65e7e8)}
+.nj-cutin .name{position:absolute;left:32%;right:3%;top:42%;font:900 italic clamp(17px,3.6vw,28px)/1.1 Inter,system-ui,sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.03em;text-shadow:3px 3px 0 #e63946,-1px -1px 0 #000;animation:njCutName .76s ease-out forwards}
+@keyframes njBand{0%{transform:skewY(-6deg) scaleY(0)}15%{transform:skewY(-6deg) scaleY(1)}85%{opacity:1}100%{transform:skewY(-6deg) scaleY(1);opacity:0}}
+@keyframes njCutPic{0%{transform:translateX(-130%)}22%{transform:translateX(0)}80%{transform:translateX(10%)}100%{transform:translateX(40%);opacity:0}}
+@keyframes njCutName{0%{transform:translateX(70%);opacity:0}25%{transform:translateX(0);opacity:1}80%{opacity:1}100%{transform:translateX(-12%);opacity:0}}
+.nj-intro{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.nj-intro .l,.nj-intro .r{position:absolute;top:30%;padding:8px 18px;font:900 italic clamp(16px,3.2vw,24px) Inter,system-ui,sans-serif;text-transform:uppercase;color:#fff;background:#0b1322e6;border:2px solid #f4c96b}
+.nj-intro small{display:block;font:600 10px Inter,system-ui,sans-serif;letter-spacing:.12em;color:var(--gold)}
+.nj-intro .l{left:0;transform:skewX(-12deg);animation:njInL 1.6s ease-out forwards}.nj-intro .r{right:0;top:56%;transform:skewX(-12deg);animation:njInR 1.6s ease-out forwards;border-color:#ff8296}
+.nj-intro .vs{position:absolute;left:50%;top:42%;font:900 italic 54px Inter,system-ui,sans-serif;color:#ffd166;text-shadow:4px 4px 0 #e63946;transform:translate(-50%,-50%);animation:njInVs 1.6s ease-out forwards}
+@keyframes njInL{0%{transform:translateX(-110%) skewX(-12deg)}18%{transform:translateX(0) skewX(-12deg)}80%{opacity:1}100%{transform:translateX(-20%) skewX(-12deg);opacity:0}}
+@keyframes njInR{0%{transform:translateX(110%) skewX(-12deg)}24%{transform:translateX(0) skewX(-12deg)}80%{opacity:1}100%{transform:translateX(20%) skewX(-12deg);opacity:0}}
+@keyframes njInVs{0%,20%{transform:translate(-50%,-50%) scale(3);opacity:0}35%{transform:translate(-50%,-50%) scale(.9);opacity:1}45%{transform:translate(-50%,-50%) scale(1.05)}85%{opacity:1}100%{opacity:0}}
+.nj-ko{position:absolute;inset:0;display:grid;place-items:center;z-index:6;font:900 italic 68px Inter,system-ui,sans-serif;color:#ffd166;text-shadow:5px 5px 0 #e63946,0 0 30px #000;animation:njKoT 1.1s ease-out forwards}
+@keyframes njKoT{0%{transform:scale(3) rotate(-8deg);opacity:0}25%{transform:scale(.9) rotate(-8deg);opacity:1}35%{transform:scale(1.05) rotate(-8deg)}100%{transform:scale(1) rotate(-8deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.nj-patrol,.nj-hero.nj-idle,.an-arc,.an-node rect:first-child{animation:none}}
+.nj-crack,.nj-glow{filter:drop-shadow(0 0 3px #ffb703)}.nj-glow{filter:drop-shadow(0 0 4px #ff3b3b)}.nj-art{filter:drop-shadow(0 3px 0 #0006)}
 </style>
 </head>
 <body>
@@ -639,17 +682,13 @@ body.learn-open{overflow:hidden}
  <nav>
   <button class="nav-btn active" data-view="dashboard"><span class="ico">◈</span> Dashboard</button>
   <button class="nav-btn" data-view="daily"><span class="ico">▤</span> Daily Plan</button>
-  <button class="nav-btn" data-view="bank"><span class="ico">⌘</span> Question Bank</button>
-  <button class="nav-btn" data-view="revision"><span class="ico">✦</span> Revision Hub</button>
-  <button class="nav-btn" data-view="arena"><span class="ico">⚔</span> Arena</button>
+  <button class="nav-btn" data-view="revision"><span class="ico">✦</span> Revision</button>
   <button class="nav-btn" data-view="systemdesign"><span class="ico">▣</span> System Design</button>
-  <button class="nav-btn" data-view="buildlab"><span class="ico">🛠</span> Build Lab</button>
   <button class="nav-btn" data-view="sdquest"><span class="ico">🎮</span> SD Quest</button>
   <button class="nav-btn" data-view="dpquest"><span class="ico">🧩</span> Design Patterns</button>
-  <button class="nav-btn" data-view="ninja"><span class="ico">🥷</span> Ninja Quest</button>
-  <button class="nav-btn" data-view="revnotes"><span class="ico">📒</span> Revise notes</button>
-  <button class="nav-btn" data-view="resume"><span class="ico">📄</span> My Resume</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
+  <button class="nav-btn" data-view="resume"><span class="ico">📄</span> My Resume</button>
+  <button class="nav-btn" data-view="buildlab"><span class="ico">🛠</span> Build Lab</button>
  </nav>
  <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 18 · resume section matches your docs</p></div>
 </aside>
@@ -740,6 +779,7 @@ body.learn-open{overflow:hidden}
  </section>
 
  <section class="view" id="daily">
+  <div class="subtabs" role="tablist"></div>
   <div class="notice">✦ <b>Daily Plan is your main workspace.</b> Update a question here or in Question Bank — both use the same live records. Changes instantly flow into the Dashboard and Revision Hub.</div>
   <div class="card quest-card" id="questBoxDaily"></div>
   <div class="daily-focus">
@@ -758,6 +798,7 @@ body.learn-open{overflow:hidden}
  </section>
 
  <section class="view" id="bank">
+  <div class="subtabs" role="tablist"></div>
   <div class="section-title"><div><h3>Question bank</h3><p>Same live records as Daily Plan. Edit here if that's more convenient.</p></div><span class="sub" id="bankCount"></span></div>
   <div class="filters">
    <input class="filter search" id="bankSearch" placeholder="Find a question…">
@@ -769,6 +810,7 @@ body.learn-open{overflow:hidden}
  </section>
 
  <section class="view" id="revision">
+  <div class="subtabs" role="tablist"></div>
   <div class="hero"><div class="eyebrow">SECOND PASS · MAKE IT STICK</div><h3>Revise the right questions on the right day.</h3><p>Switch “Save for Revision” to Yes in Daily Plan or Question Bank and the question comes back here the next day, then after 3, 7 and 14 days. Press Again if you struggled (back to tomorrow), Good if you got it, Easy to skip a step.</p></div>
   <div class="card rev-today"><div class="card-head"><div><h3>Revise today</h3><div class="sub" id="revTodaySub"></div></div><div class="rev-week" id="revWeek" title="Revisions due on each of the next 7 days"></div></div><div id="revTodayList"></div></div>
   <div class="section-title"><div><h3>All saved questions</h3><p>Every question you saved, with its revision step.</p></div></div>
@@ -778,6 +820,7 @@ body.learn-open{overflow:hidden}
  </section>
 
  <section class="view" id="arena">
+  <div class="subtabs" role="tablist"></div>
   <div class="hero"><div class="eyebrow">THE ARENA · TRAIN FOR THE REAL FIGHT</div><h3>Pick a company. See how ready you are. Beat its boss.</h3><p>Readiness shows how much of each company's most-asked topics you've completed. A boss fight gives you a real 45-minute round with two questions people reported from that company's interviews.</p></div>
   <div class="co-chips" id="coChips"></div>
   <div class="arena-grid">
@@ -895,22 +938,26 @@ body.learn-open{overflow:hidden}
  </section>
 
  <section class="view" id="sdquest">
+  <div class="subtabs" role="tablist"></div>
   <div class="hero"><div class="eyebrow">FUN WITH SYSTEM DESIGN · FROM ZERO TO BOSS DESIGNS</div><h3>Learn system design by playing, one short level at a time.</h3><p>Each level is a few quick cards, then questions: pick the component, spot the bottleneck, put the steps in order. You have 3 hearts, clean runs earn 3 stars, and every cleared level unlocks the next. World 4 is the designs companies ask about most. Worlds 5 to 12 (Docker and Kubernetes, payments, data at scale, maps, interview favourites, database internals, architecture and more designs) are open from the start. Some questions are hands-on: tap the bottleneck, fill in an architecture. Beat your best score in the 90-second Boss rush, and track every famous interview question in the question bank at the bottom.</p></div>
   <div id="sdPath"></div>
  </section>
 
  <section class="view" id="dpquest">
+  <div class="subtabs" role="tablist"></div>
   <div class="hero"><div class="eyebrow">DESIGN PATTERNS · FROM OOP BASICS TO LLD ROUNDS</div><h3>Learn the patterns Java interviews ask about, by playing.</h3><p>Start with OOP and SOLID, then creational, structural and behavioral patterns, each with a small Java example and quick questions. World 5 mixes them like a real low-level design round. World 6 is 12 machine coding problems (Splitwise, BookMyShow, Snake and Ladder, LRU cache, rate limiter, ATM, food delivery and more) and World 7 is Java concurrency; both are open from the start. Read-the-code questions, a 90-second Boss rush and a question bank keep it moving.</p></div>
   <div id="dpPath"></div>
  </section>
 
  <section class="view" id="ninja">
+  <div class="subtabs" role="tablist"></div>
   <div class="hero"><div class="eyebrow">NINJA QUEST · TRAIN, LOOT, DUEL, DEFEND</div><h3>Your ninja grows stronger with every level you clear.</h3><p>Each SD Quest or Design Patterns level you clear drops a weapon, armour or a power-up scroll named after its topic. Train 2 levels in a region to duel its monster: right answers land hits, fast answers are critical hits, wrong ones get you hit back. In Siege, build an architecture from the parts you have unlocked and survive waves of traffic.</p></div>
   <div class="card nj-tabs"><button class="btn nj-tab" type="button" data-nj="map" onclick="njTab='map';njRender()">🗺 Map and duels</button><button class="btn nj-tab" type="button" data-nj="siege" onclick="njTab='siege';njRender()">🏰 Siege</button><button class="btn nj-tab" type="button" data-nj="hero" onclick="njTab='hero';njRender()">🎒 Ninja and shop</button></div>
   <div id="njBody"></div>
  </section>
 
  <section class="view" id="revnotes">
+  <div class="subtabs" role="tablist"></div>
   <div class="hero"><div class="eyebrow">REVISE · BULLET POINTS AND A PICTURE FOR EVERY TOPIC</div><h3>Quick notes for when you are short on time.</h3><p>Every System Design level, every Design Pattern and every DSA pattern from your question bank, as a few bullet points with a diagram. Read a world in minutes, then open "Test yourself" to check you remember. Tap Play to redo a level.</p></div>
   <div class="card rv-bar"><button class="btn rv-tab" type="button" data-rv="sd" onclick="rvTab='sd';renderRevise()">🎮 System Design</button><button class="btn rv-tab" type="button" data-rv="dp" onclick="rvTab='dp';renderRevise()">🧩 Design Patterns</button><button class="btn rv-tab" type="button" data-rv="dsa" onclick="rvTab='dsa';renderRevise()">⚔ DSA patterns</button><input class="rv-search" id="rvSearch" type="search" placeholder="Search notes: kafka, idempotency, sliding window…" oninput="rvQ=this.value;rvFilter()"><span class="mini" id="rvCount"></span></div>
   <div id="rvBody"></div>
@@ -3304,8 +3351,13 @@ function animMount(box,spec){
   box.querySelector('[data-an="prev"]').disabled=ctl.k<=0;box.querySelector('[data-an="next"]').disabled=ctl.k>=total-1;
   box.querySelector('.an-prog i').style.width=Math.round((ctl.k+1)/total*100)+'%';
   const {moves}=animStateAt(A,ctl.k),layer=box.querySelector('.an-tokens');
-  const toks=moves.map(m=>{const a=A.nodes[m.from],b=A.nodes[m.to];const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','an-tok '+m.color);g.innerHTML=`<circle r="5.5"/>${m.label?`<text y="-9">${esc(m.label)}</text>`:''}`;layer.appendChild(g);return{g,a,b};});
-  const place=t=>toks.forEach(o=>o.g.setAttribute('transform',`translate(${o.a.x+(o.b.x-o.a.x)*t},${o.a.y+(o.b.y-o.a.y)*t})`));
+  const NS='http://www.w3.org/2000/svg';
+  const toks=moves.map((m,mi)=>{const a=A.nodes[m.from],b=A.nodes[m.to],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,bend=Math.min(26,len*0.22)*(mi%2?-1:1),cx=(a.x+b.x)/2-dy/len*bend,cy=(a.y+b.y)/2+dx/len*bend;
+   const arc=document.createElementNS(NS,'path');arc.setAttribute('class','an-arc '+m.color);arc.setAttribute('d',`M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`);layer.insertBefore(arc,layer.firstChild);
+   const trail=[0,1,2].map(k=>{const c=document.createElementNS(NS,'circle');c.setAttribute('class','an-trail '+m.color);c.setAttribute('r',String(4.2-k*1.1));layer.appendChild(c);return c;});
+   const g=document.createElementNS(NS,'g');g.setAttribute('class','an-tok '+m.color);g.innerHTML=`<circle r="5.5"/>${m.label?`<text y="-9">${esc(m.label)}</text>`:''}`;layer.appendChild(g);return{g,a,b,cx,cy,trail,arc};});
+  const pt=(o,t)=>{const u=1-t;return[u*u*o.a.x+2*u*t*o.cx+t*t*o.b.x,u*u*o.a.y+2*u*t*o.cy+t*t*o.b.y];};
+  const place=t=>toks.forEach(o=>{const [x,y]=pt(o,t);o.g.setAttribute('transform',`translate(${x},${y}) scale(${(1+0.3*Math.sin(Math.PI*t)).toFixed(3)})`);o.trail.forEach((c,k)=>{const [tx,ty]=pt(o,Math.max(0,t-0.06*(k+1)));c.setAttribute('cx',tx);c.setAttribute('cy',ty);c.setAttribute('opacity',t>=1?'0':String(0.5-k*0.14));});if(t>=1)o.arc.setAttribute('opacity','0.25');});
   cancelAnimationFrame(ctl.raf);
   if(reduce||!toks.length){place(1);}
   else{const t0=performance.now();const tick=now=>{if(animCtl!==ctl)return;const p=Math.min(1,(now-t0)/ANIM_MOVE_MS),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;place(e);if(p<1)ctl.raf=requestAnimationFrame(tick);};place(0);ctl.raf=requestAnimationFrame(tick);}
@@ -5079,20 +5131,51 @@ function njBossStats(tk,w){return{hp:120+w*45,atk:14+w*4};}
 function njWorldDone(tk,w){return TRACKS[tk].lessons.filter(l=>l.w===w&&learnDone(tk,l.id)).length;}
 
 /* ---- Pictures (drawn for this dojo) ---- */
-const NJ_HERO_SVG=`<svg viewBox="0 0 100 120" class="nj-svg" aria-hidden="true"><ellipse cx="50" cy="114" rx="26" ry="5" fill="#0007"/><path class="nj-scarf" d="M40 46 Q22 40 8 50 Q22 48 30 54 Q16 58 10 70 Q28 62 42 52Z" fill="#e63946"/><rect x="38" y="84" width="9" height="25" rx="4" fill="#1b2233"/><rect x="53" y="84" width="9" height="25" rx="4" fill="#1b2233"/><path d="M32 52 Q50 42 68 52 L66 90 Q50 96 34 90Z" fill="#2b3756"/><path d="M50 50 L44 88 M50 50 L56 88" stroke="#22304d" stroke-width="2"/><rect x="33" y="75" width="34" height="5" rx="2" fill="#e63946"/><path d="M34 56 L22 76" stroke="#2b3756" stroke-width="8" stroke-linecap="round"/><g class="nj-arm"><path d="M66 56 L80 68" stroke="#2b3756" stroke-width="8" stroke-linecap="round"/><g transform="rotate(28 80 68)"><rect x="78.3" y="24" width="3.4" height="44" rx="1.5" fill="#e6eefc"/><rect x="78.3" y="24" width="1.2" height="44" fill="#fff"/><rect x="74" y="66" width="12" height="3" rx="1" fill="#f4c96b"/><rect x="78.5" y="69" width="3" height="9" rx="1" fill="#5b3a29"/></g></g><circle cx="50" cy="34" r="17" fill="#2b3756"/><rect x="35" y="28" width="30" height="10" rx="5" fill="#f1d3b3"/><g class="nj-eyes"><path d="M40 33 Q44 30.5 47 33" stroke="#111" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M53 33 Q56 30.5 60 33" stroke="#111" stroke-width="2.2" fill="none" stroke-linecap="round"/></g><rect x="33" y="22" width="34" height="5" rx="2" fill="#e63946"/><circle cx="50" cy="24.5" r="2.6" fill="#f4c96b"/><path class="nj-band" d="M67 23 Q78 18 85 25 Q76 23 67 28Z" fill="#e63946"/></svg>`;
-const NJ_SENSEI_SVG=`<svg viewBox="0 0 80 90" class="nj-svg" aria-hidden="true"><ellipse cx="40" cy="86" rx="22" ry="4" fill="#0006"/><path d="M18 86 Q20 50 40 48 Q60 50 62 86Z" fill="#7a5c3e"/><path d="M40 48 L32 86 M40 48 L48 86" stroke="#5c4330" stroke-width="2"/><rect x="20" y="66" width="40" height="4" fill="#f4c96b"/><circle cx="40" cy="32" r="15" fill="#f1d3b3"/><path d="M28 36 Q40 72 52 36 Q46 46 40 46 Q34 46 28 36Z" fill="#f4f4f4"/><path class="nj-eyes" d="M33 30 h5 M43 30 h5" stroke="#333" stroke-width="2" stroke-linecap="round"/><path d="M31 26 Q35 23 39 26 M42 26 Q46 23 50 26" stroke="#eee" stroke-width="2" fill="none"/><rect x="62" y="40" width="3" height="46" rx="1.5" fill="#8b6b47"/><circle cx="63.5" cy="38" r="4" fill="#65e7e8" class="nj-orb"/></svg>`;
+const NJ_HERO_SVG=`<svg viewBox="0 0 100 120" class="nj-svg nj-art" aria-hidden="true"><defs><linearGradient id="njIris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e3b4a"/><stop offset=".55" stop-color="#1fb6c9"/><stop offset="1" stop-color="#8ff3ff"/></linearGradient><linearGradient id="njBlade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9d8f0"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb4d6"/></linearGradient></defs>
+<ellipse cx="52" cy="114" rx="26" ry="5" fill="#0008"/>
+<g stroke="#0b0f1a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+<path class="nj-scarf" d="M44 48 Q28 42 10 50 Q24 51 31 55 Q15 61 7 72 Q27 64 44 55Z" fill="#e63946"/><path class="nj-scarf" d="M31 55 Q20 60 13 68 Q25 62 37 56Z" fill="#a4161a" stroke="none"/>
+<g class="nj-leg1"><path d="M40 82 L36 106 L45 107 L48 84Z" fill="#1b2236"/><path d="M37 96 L46 97 M37 100 L45 101" stroke="#e8e8f0" stroke-width="1.6"/><path d="M33 106 L46 106 L46 110 L32 110Z" fill="#3b2a20"/></g>
+<g class="nj-leg2"><path d="M54 84 L58 107 L67 106 L62 82Z" fill="#263049"/><path d="M57 96 L65 95 M58 100 L66 99" stroke="#e8e8f0" stroke-width="1.6"/><path d="M56 106 L69 106 L70 110 L56 110Z" fill="#3b2a20"/></g>
+<path d="M38 56 Q30 64 27 74" fill="none" stroke-width="9"/><path d="M38 56 Q30 64 27 74" fill="none" stroke="#1b2236" stroke-width="6.4"/><circle cx="27" cy="76" r="3.4" fill="#f6d2b8"/>
+<path d="M35 52 Q52 45 69 52 L71 82 Q52 89 33 82Z" fill="#2b3756"/><path d="M35 52 Q43 48 50 49 L48 86 Q40 85 33 82Z" fill="#1b2236" stroke="none"/>
+<path d="M45 49 L52 63 L59 49" fill="#3f5279"/><path d="M47 50 L52 60 L57 50" fill="none" stroke="#6c7fa8" stroke-width=".8"/>
+<path d="M33 71 L71 69 L71 76 L33 78Z" fill="#e63946"/><path d="M37 77 L31 92 L36 91 L41 78Z" fill="#c1121f"/>
+<g class="nj-arm"><path d="M66 56 Q74 62 78 68" fill="none" stroke-width="9"/><path d="M66 56 Q74 62 78 68" fill="none" stroke="#2b3756" stroke-width="6.4"/>
+<g transform="rotate(30 80 68)"><path d="M78.6 66 L78.6 18 Q80.3 12 82.2 18 L81.8 66Z" fill="url(#njBlade)"/><path d="M80.2 62 L80.2 20" stroke="#fff" stroke-width=".8"/><ellipse cx="80.2" cy="67" rx="5.4" ry="1.8" fill="#f4c96b"/><rect x="78.6" y="68.4" width="3.2" height="12" rx="1.2" fill="#2b1d16"/><path d="M78.6 71 L81.8 73 M78.6 75 L81.8 77" stroke="#e63946" stroke-width="1"/></g>
+<circle cx="79" cy="69" r="3.6" fill="#f6d2b8"/></g>
+<path d="M41 43 Q52 51 64 42 L65 49 Q53 56 40 50Z" fill="#e63946"/><path d="M41 46 Q52 53 64 45" fill="none" stroke="#a4161a" stroke-width="1"/>
+<path d="M39 26 Q39 42 51 46 Q63 43 65 27 Q52 20 39 26Z" fill="#f6d2b8"/><path d="M58 40 Q63 38 64.5 30 Q62 42 51 46 Q56 44 58 40Z" fill="#e3b597" stroke="none"/>
+<path d="M33 31 L26 24 L35 22 L29 11 L41 15 L42 3 L51 11 L60 2 L62 13 L73 9 L69 20 L78 21 L69 28 Q67 18 52 17 Q38 18 36 31Z" fill="#141a2e"/>
+<path d="M38 21 L42 32 L46 22 L50 33 L53 22 L58 31 L61 21 Q52 15 38 21Z" fill="#141a2e"/><path d="M45 7 L50 14 M60 6 L60 14" stroke="#4b5f88" stroke-width="1.2"/><path d="M42 16 Q52 12 63 15" fill="none" stroke="#3a4a7a" stroke-width="1.4"/>
+</g>
+<g class="nj-eyes"><path d="M43 27.6 L50 28.6" stroke="#0b0f1a" stroke-width="1.6" stroke-linecap="round"/><path d="M55 28.8 L62 27" stroke="#0b0f1a" stroke-width="1.6" stroke-linecap="round"/>
+<ellipse cx="47" cy="33.2" rx="3.2" ry="3.9" fill="#fff"/><ellipse cx="47.6" cy="33.6" rx="2.4" ry="3.3" fill="url(#njIris)"/><ellipse cx="47.8" cy="33.9" rx="1.1" ry="1.7" fill="#06121a"/><circle cx="48.6" cy="32.2" r="1" fill="#fff"/><circle cx="46.8" cy="35.3" r=".5" fill="#fff"/><path d="M43.4 30.4 Q47 28.4 51 30.8" fill="none" stroke="#0b0f1a" stroke-width="1.8" stroke-linecap="round"/>
+<ellipse cx="58.5" cy="33.2" rx="2.8" ry="3.7" fill="#fff"/><ellipse cx="59" cy="33.6" rx="2.1" ry="3.1" fill="url(#njIris)"/><ellipse cx="59.2" cy="33.9" rx="1" ry="1.6" fill="#06121a"/><circle cx="59.9" cy="32.3" r=".9" fill="#fff"/><path d="M55.6 30.8 Q59 28.6 62 30.2" fill="none" stroke="#0b0f1a" stroke-width="1.8" stroke-linecap="round"/></g>
+<path d="M52.6 37.2 L53.4 38.6 L52.4 38.8" fill="none" stroke="#c98f73" stroke-width=".9"/><path d="M50.5 41.6 Q53 42.4 55.5 41.2" fill="none" stroke="#0b0f1a" stroke-width="1.1" stroke-linecap="round"/><path class="nj-band" d="M44 48 Q40 47 38 46" fill="none" stroke="none"/></svg>`;
+const NJ_SENSEI_SVG=`<svg viewBox="0 0 80 90" class="nj-svg nj-art" aria-hidden="true"><ellipse cx="40" cy="86" rx="22" ry="4" fill="#0007"/>
+<g stroke="#0b0f1a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M17 86 Q19 51 40 48 Q61 51 63 86Z" fill="#8a6440"/><path d="M17 86 Q19 51 40 48 L36 86Z" fill="#6b4c30" stroke="none"/><path d="M40 48 L33 86 M40 48 L47 86" fill="none"/><path d="M20 66 L60 65 L60 70 L20 71Z" fill="#f4c96b"/>
+<rect x="62" y="38" width="3.2" height="48" rx="1.5" fill="#8b6b47"/>
+<path d="M26 30 Q26 16 40 15 Q54 16 54 30 Q54 42 40 45 Q26 42 26 30Z" fill="#f6d2b8"/><path d="M47 40 Q54 36 54 28 Q55 42 40 45 Q44 44 47 40Z" fill="#e3b597" stroke="none"/>
+<path d="M27 33 Q30 60 40 70 Q50 60 53 33 Q47 41 40 41 Q33 41 27 33Z" fill="#f4f4f4"/><path d="M33 36 Q37 33 40 36 Q43 33 47 36 Q44 39 40 37 Q36 39 33 36Z" fill="#ffffff"/><path d="M36 50 Q40 56 44 50 M38 58 Q40 63 42 58" fill="none" stroke="#c8c8c8" stroke-width=".9"/>
+<path d="M27 24 Q31 19 38 24 Q32 23 27 26Z M53 24 Q49 19 42 24 Q48 23 53 26Z" fill="#ffffff"/><circle cx="40" cy="14" r="4" fill="#f4f4f4"/></g>
+<g class="nj-eyes"><path d="M31 28 Q34 26 37 28 M43 28 Q46 26 49 28" fill="none" stroke="#0b0f1a" stroke-width="1.6" stroke-linecap="round"/></g>
+<circle cx="63.6" cy="36" r="4.2" fill="#65e7e8" stroke="#0b0f1a" stroke-width="1.2" class="nj-orb"/></svg>`;
 function njBossSvg(shape,c){
- const eyes=(x1,x2,y)=>`<g class="nj-eyes"><circle cx="${x1}" cy="${y}" r="5" fill="#fff"/><circle cx="${x2}" cy="${y}" r="5" fill="#fff"/><circle cx="${x1+1}" cy="${y+1}" r="2.4" fill="#111"/><circle cx="${x2+1}" cy="${y+1}" r="2.4" fill="#111"/></g>`;
- const shadow='<ellipse cx="60" cy="114" rx="38" ry="6" fill="#0007"/>';
+ const I='#0b0f1a';
+ const eye=(x,y,r)=>{const o=r?1:-1;return `<path d="M${x+6*o} ${y-2.5} L${x-6*o} ${y+1} Q${x} ${y+6.5} ${x+6*o} ${y-2.5}Z" fill="#fff"/><circle cx="${x}" cy="${y+1.8}" r="2.5" fill="#ffd60a"/><ellipse cx="${x}" cy="${y+1.8}" rx=".9" ry="2.3" fill="#111" stroke="none"/><circle cx="${x+o*.9}" cy="${y+.6}" r=".7" fill="#fff" stroke="none"/>`;};
+ const eyes=(x1,x2,y)=>`<g class="nj-eyes">${eye(x1,y,false)}${eye(x2,y,true)}</g><path d="M${x1-8} ${y-8} L${x1+5} ${y-3.5} M${x2+8} ${y-8} L${x2-5} ${y-3.5}" stroke="${I}" stroke-width="3.2" fill="none"/>`;
+ const shadow='<ellipse cx="60" cy="114" rx="38" ry="6" fill="#0008"/>';
  const body={
-  slime:`${shadow}<path d="M18 108 Q14 60 60 38 Q106 60 102 108Z" fill="${c}"/><path d="M30 108 q4 10 8 0 M70 108 q4 12 8 0" fill="${c}"/><ellipse cx="44" cy="56" rx="10" ry="6" fill="#fff4"/>${eyes(46,72,74)}<path d="M48 92 Q60 100 72 92" stroke="#1118" stroke-width="3" fill="none"/>`,
-  golem:`${shadow}<rect x="24" y="44" width="72" height="62" rx="10" fill="${c}"/><rect x="38" y="16" width="44" height="34" rx="8" fill="${c}"/><rect x="8" y="52" width="18" height="42" rx="8" fill="${c}"/><rect x="94" y="52" width="18" height="42" rx="8" fill="${c}"/><path d="M34 60 l14 8 M74 74 l12 -6 M50 90 l10 6" stroke="#0004" stroke-width="3"/><g class="nj-eyes"><rect x="46" y="28" width="9" height="6" rx="2" fill="#ffe66d"/><rect x="65" y="28" width="9" height="6" rx="2" fill="#ffe66d"/></g><rect x="50" y="40" width="20" height="3" rx="1" fill="#0005"/>`,
-  hydra:`${shadow}<ellipse cx="60" cy="92" rx="36" ry="20" fill="${c}"/><path d="M42 84 Q26 52 20 34" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M60 80 Q60 44 60 22" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M78 84 Q94 52 100 34" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="20" cy="30" r="11" fill="${c}"/><circle cx="60" cy="18" r="12" fill="${c}"/><circle cx="100" cy="30" r="11" fill="${c}"/><g class="nj-eyes"><circle cx="17" cy="28" r="2.6" fill="#111"/><circle cx="24" cy="28" r="2.6" fill="#111"/><circle cx="56" cy="16" r="2.8" fill="#111"/><circle cx="64" cy="16" r="2.8" fill="#111"/><circle cx="97" cy="28" r="2.6" fill="#111"/><circle cx="104" cy="28" r="2.6" fill="#111"/></g><path d="M14 36 l4 4 l3 -4 M54 24 l3 5 l3 -5 M95 36 l4 4 l3 -4" stroke="#fff" stroke-width="1.6" fill="none"/>`,
-  beast:`${shadow}<ellipse cx="60" cy="74" rx="40" ry="36" fill="${c}"/><path d="M30 46 L22 16 L42 38Z M90 46 L98 16 L78 38Z" fill="#f4f1e8"/><ellipse cx="60" cy="86" rx="22" ry="12" fill="#0003"/>${eyes(46,70,62)}<path d="M44 84 Q60 96 76 84" stroke="#111" stroke-width="3" fill="#7a1f2b"/><path d="M48 85 l3 7 l3 -6 M66 86 l3 6 l3 -7" fill="#fff"/><rect x="26" y="102" width="16" height="10" rx="4" fill="${c}"/><rect x="78" y="102" width="16" height="10" rx="4" fill="${c}"/>`,
-  serpent:`${shadow}<path d="M18 106 Q20 82 50 84 Q84 86 84 66 Q84 46 56 48 Q34 50 38 32" stroke="${c}" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M18 106 Q20 82 50 84 Q84 86 84 66 Q84 46 56 48 Q34 50 38 32" stroke="#fff3" stroke-width="4" stroke-dasharray="3 7" fill="none"/><ellipse cx="42" cy="24" rx="17" ry="13" fill="${c}"/><g class="nj-eyes"><circle cx="36" cy="20" r="3.6" fill="#ffe66d"/><circle cx="48" cy="20" r="3.6" fill="#ffe66d"/><rect x="35.2" y="17" width="1.6" height="6" fill="#111"/><rect x="47.2" y="17" width="1.6" height="6" fill="#111"/></g><path d="M42 34 l-3 8 M42 34 l3 8" stroke="#ff4d6d" stroke-width="2"/>`,
-  dragon:`${shadow}<path d="M44 60 L6 30 L20 66 L4 72 L40 80Z M76 60 L114 30 L100 66 L116 72 L80 80Z" fill="${c}" opacity=".75"/><ellipse cx="60" cy="82" rx="30" ry="26" fill="${c}"/><ellipse cx="60" cy="88" rx="16" ry="14" fill="#fff3"/><path d="M60 62 Q60 40 60 34" stroke="${c}" stroke-width="16" stroke-linecap="round"/><ellipse cx="60" cy="30" rx="18" ry="14" fill="${c}"/><path d="M46 20 L40 6 L52 18Z M74 20 L80 6 L68 18Z" fill="#f4f1e8"/>${eyes(53,67,28)}<path d="M52 38 Q60 44 68 38" stroke="#111" stroke-width="2.4" fill="none"/><path class="nj-fire" d="M60 42 q-6 10 0 16 q6 -6 0 -16Z" fill="#ffb703"/>`
+  slime:`<path d="M18 108 Q12 70 34 52 L30 34 L44 46 L52 26 L60 44 L70 28 L74 48 L88 38 L86 56 Q108 72 102 108Z" fill="${c}"/><path d="M30 108 q4 12 8 0 M70 108 q4 14 8 0" fill="${c}"/><ellipse cx="40" cy="62" rx="9" ry="5" fill="#fff" fill-opacity=".4" stroke="none"/>${eyes(46,74,74)}<path d="M44 92 L50 88 L55 94 L60 88 L65 94 L70 88 L76 92 Q60 102 44 92Z" fill="#3a0d14"/>`,
+  golem:`<path d="M24 50 L34 42 L86 42 L96 50 L98 104 L22 104Z" fill="${c}"/><path d="M38 14 L82 14 L86 46 L34 46Z" fill="${c}"/><path d="M8 54 L26 50 L28 96 L10 92Z M112 54 L94 50 L92 96 L110 92Z" fill="${c}"/><path d="M34 60 L46 70 L42 82 M78 58 L72 72 L82 84 M54 88 L62 96" stroke="#ffb703" stroke-width="2.4" fill="none" class="nj-crack"/><g class="nj-eyes"><path d="M44 26 L56 30 L55 34 L44 32Z M76 26 L64 30 L65 34 L76 32Z" fill="#ff3b3b" class="nj-glow"/></g><path d="M48 40 L72 40" stroke="${I}" stroke-width="3"/>`,
+  hydra:`<ellipse cx="60" cy="92" rx="36" ry="20" fill="${c}"/><path d="M42 84 Q26 52 20 34" stroke="${c}" stroke-width="12" fill="none"/><path d="M60 80 Q60 44 60 22" stroke="${c}" stroke-width="12" fill="none"/><path d="M78 84 Q94 52 100 34" stroke="${c}" stroke-width="12" fill="none"/><path d="M8 30 Q14 18 28 22 L34 34 L22 32 L26 40 Q12 40 8 30Z M48 16 Q54 4 66 8 Q74 14 72 24 L62 22 L64 30 Q48 28 48 16Z M112 30 Q106 18 92 22 L86 34 L98 32 L94 40 Q108 40 112 30Z" fill="${c}"/><g class="nj-eyes"><path d="M14 26 L22 28 L20 31Z M53 12 L62 15 L59 18Z M106 26 L98 28 L100 31Z" fill="#ffd60a"/></g><path d="M24 33 l2 4 l2 -3 M63 23 l2 4 l2 -3 M94 33 l-2 4 l-2 -3" stroke="#fff" stroke-width="1.4" fill="none"/>`,
+  beast:`<path d="M20 76 Q20 38 60 36 Q100 38 100 76 Q100 110 60 110 Q20 110 20 76Z" fill="${c}"/><path d="M30 46 L18 10 L44 36Z M90 46 L102 10 L76 36Z" fill="#f4f1e8"/><path d="M42 40 L48 30 L54 40 L60 28 L66 40 L72 30 L78 40" fill="${c}"/>${eyes(46,74,62)}<path d="M40 82 Q60 102 80 82 Q60 90 40 82Z" fill="#3a0d14"/><path d="M46 85 l3 9 l3 -7 M68 86 l3 7 l3 -9" fill="#fff"/><rect x="26" y="102" width="16" height="10" rx="3" fill="${c}"/><rect x="78" y="102" width="16" height="10" rx="3" fill="${c}"/>`,
+  serpent:`<path d="M18 106 Q20 82 50 84 Q84 86 84 66 Q84 46 56 48 Q34 50 38 32" stroke="${c}" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M18 106 Q20 82 50 84 Q84 86 84 66 Q84 46 56 48 Q34 50 38 32" stroke="#fff" stroke-opacity=".25" stroke-width="4" stroke-dasharray="3 7" fill="none"/><path d="M22 24 Q30 8 48 10 Q62 14 62 24 Q60 36 42 38 Q24 36 22 24Z" fill="${c}"/><path d="M26 12 L22 2 L34 10Z M56 12 L62 2 L50 10Z" fill="#f4f1e8"/>${eyes(34,52,20)}<path d="M38 36 l-4 10 M46 36 l4 10" stroke="#ff4d6d" stroke-width="2"/><path d="M36 33 l2 5 l2 -4 M44 33 l2 4 l2 -5" fill="#fff"/>`,
+  dragon:`<path d="M44 60 L4 24 L18 52 L2 58 L16 66 L4 76 L40 80Z M76 60 L116 24 L102 52 L118 58 L104 66 L116 76 L80 80Z" fill="${c}" opacity=".8"/><path d="M30 82 Q30 56 60 56 Q90 56 90 82 Q90 108 60 108 Q30 108 30 82Z" fill="${c}"/><ellipse cx="60" cy="86" rx="15" ry="18" fill="#fff" fill-opacity=".22" stroke="none"/><path d="M60 62 Q60 40 60 34" stroke="${c}" stroke-width="16"/><path d="M40 30 Q42 14 60 12 Q78 14 80 30 Q78 44 60 46 Q42 44 40 30Z" fill="${c}"/><path d="M44 18 L34 0 L52 14Z M76 18 L86 0 L68 14Z" fill="#f4f1e8"/>${eyes(52,68,26)}<path d="M50 38 L56 40 L60 37 L64 40 L70 38" stroke="${I}" stroke-width="2" fill="none"/><path class="nj-fire" d="M60 44 q-8 12 0 20 q8 -8 0 -20Z" fill="#ffb703"/>`
  }[shape]||'';
- return `<svg viewBox="0 0 120 120" class="nj-svg" aria-hidden="true">${body}</svg>`;
+ return `<svg viewBox="0 0 120 120" class="nj-svg nj-art" aria-hidden="true"><defs><clipPath id="njHalf"><rect x="64" y="0" width="60" height="120"/></clipPath><filter id="njInk"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0.04  0 0 0 .28 0"/></filter></defs>${shadow}<g stroke="${I}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${body}</g><g clip-path="url(#njHalf)" filter="url(#njInk)">${body}</g></svg>`;
 }
 
 /* ---- Loot shown when a level is cleared the first time ---- */
@@ -5112,13 +5195,13 @@ learnFinish=function(){
 let njTab='map',njRealm='sd';
 function njRender(){
  const box=document.getElementById('njBody');if(!box)return;
- document.querySelectorAll('.nj-tab').forEach(b=>b.classList.toggle('active',b.dataset.nj===njTab));
+ if(njRealm==='dp'&&njTab==='siege')njTab='map';
+ document.querySelectorAll('.nj-tab').forEach(b=>{b.classList.toggle('active',b.dataset.nj===njTab);if(b.dataset.nj==='siege')b.style.display=njRealm==='dp'?'none':'';});
  const N=njState(),S=njStats(),lv=S.lv,xpNow=N.xp-njLvXp(lv),xpNeed=njLvXp(lv+1)-njLvXp(lv);
  const heroBar=`<div class="card nj-herobar"><div class="nj-portrait nj-idle">${NJ_HERO_SVG}</div><div class="nj-hb-main"><h3>${esc(njName())} <span class="pill">Lv ${lv}</span></h3><div class="bar"><span style="width:${Math.round(xpNow/xpNeed*100)}%"></span></div><small class="mini">${xpNow} / ${xpNeed} XP to level ${lv+1}</small><div class="nj-stats"><span>❤ ${S.hp} HP</span><span>⚔ ${S.atk} attack</span><span>🛡 ${S.def} defence</span><span>🪙 ${N.gold} gold</span><span>🧪 ${N.potions} potion${N.potions===1?'':'s'}</span><span>🎒 ${S.items.length} items</span></div></div></div>`;
  let html=heroBar;
  if(njTab==='map'){
   const R=NJ_REALMS[njRealm];
-  html+=`<div class="nj-realms">${Object.entries(NJ_REALMS).map(([k,r])=>`<button type="button" class="btn${k===njRealm?' primary':' ghost'}" onclick="njRealm='${k}';njRender()">${r.i} ${esc(r.name)}</button>`).join('')}</div>`;
   html+=`<div class="card nj-sensei"><div class="nj-sensei-pic nj-idle">${NJ_SENSEI_SVG}</div><div class="nj-bubble"><b>Sensei</b><p>${esc(R.intro)}</p><small class="mini">Clear levels to train and earn gear. Clear 2 levels in a region to challenge its guardian.</small></div></div>`;
   html+=`<div class="nj-regions">${TRACKS[njRealm].worlds.map((wn,w)=>{
    const B=NJ_BOSSES[njRealm][w];if(!B)return'';
@@ -5178,7 +5261,7 @@ function njAnswer(i){
   playSound('miss');
  }
  njDraw();njFx(fx);
- if(nb.bhp<=0)setTimeout(()=>njEnd(true),900);else if(nb.hp<=0)setTimeout(()=>njEnd(false),900);
+ if(nb.bhp<=0)setTimeout(()=>njEnd(true),1500);else if(nb.hp<=0)setTimeout(()=>njEnd(false),1300);
 }
 function njSkill(k){
  if(!nb||nb.answered||nb.phase!=='fight'||!(nb.skills[k]>0))return;nb.skills[k]--;
@@ -5206,7 +5289,7 @@ function njClose(){if(nb)clearInterval(nb.timer);nb=null;document.getElementById
 function njDraw(){
  const box=document.getElementById('njBox');if(!box||!nb)return;
  const N=njState(),q=nb.q,pct=(a,b)=>Math.max(0,Math.round(a/b*100));
- const arena=`<div class="nj-arena nj-bg-${nb.tk}"><div class="nj-side"><div class="nj-hp"><i style="width:${pct(nb.hp,nb.S.hp)}%"></i><span>${esc(njName())} · ${nb.hp}/${nb.S.hp}</span></div><div class="nj-fighter nj-hero ${nb.phase==='lost'?'ko':'nj-idle'}" id="njHero">${NJ_HERO_SVG}</div><div class="nj-buffs">${nb.shield?'<span>🔰 Shield</span>':''}${nb.dbl?'<span>💥 Double</span>':''}${nb.combo>=2?`<span>🔥 x${nb.combo}</span>`:''}</div></div><div class="nj-vs">VS</div><div class="nj-side"><div class="nj-hp boss"><i style="width:${pct(nb.bhp,nb.bs.hp)}%"></i><span>${esc(nb.B[0])} · ${nb.bhp}/${nb.bs.hp}</span></div><div class="nj-fighter nj-boss ${nb.phase==='won'?'ko':'nj-idle'}" id="njBoss">${njBossSvg(nb.B[1],nb.B[2])}</div></div><div class="nj-fxlayer" id="njFx"></div></div><p class="nj-msg">${esc(nb.msg||'')}</p>`;
+ const arena=`<div class="nj-arena nj-bg-${nb.tk}"><div class="nj-side"><div class="nj-hp"><i style="width:${pct(nb.hp,nb.S.hp)}%"></i><span>${esc(njName())} · ${nb.hp}/${nb.S.hp}</span></div><div class="nj-pos" id="njHeroPos" style="--hx:${nb.hx||0}px"><div class="nj-fighter nj-hero ${nb.phase==='lost'?'ko':'nj-idle'}${nb.shield||nb.dbl?' aura':''}" id="njHero">${NJ_HERO_SVG}</div></div><div class="nj-buffs">${nb.shield?'<span>🔰 Shield</span>':''}${nb.dbl?'<span>💥 Double</span>':''}${nb.combo>=2?`<span>🔥 x${nb.combo}</span>`:''}</div></div><div class="nj-vs">VS</div><div class="nj-side"><div class="nj-hp boss"><i style="width:${pct(nb.bhp,nb.bs.hp)}%"></i><span>${esc(nb.B[0])} · ${nb.bhp}/${nb.bs.hp}</span></div><div class="nj-fighter nj-boss ${nb.phase==='won'?'ko':'nj-idle nj-patrol'}" id="njBoss">${njBossSvg(nb.B[1],nb.B[2])}</div></div><div class="nj-fxlayer" id="njFx"></div></div><p class="nj-msg">${esc(nb.msg||'')}</p>`;
  let body='';
  if(nb.phase==='fight'){
   body=`<div class="nj-timer"><i style="width:${nb.left/NJ_Q_SECS*100}%"></i><b>${Math.ceil(nb.left)}s</b></div>${q.code?`<pre class="lp-code lp-qcode">${esc(q.code)}</pre>`:''}<p class="lp-q">${mdLite(q.q)}</p><div class="lp-opts">${q.opts.map((o,i)=>{if(nb.hide.includes(o)&&!nb.answered)return'';let c='';if(nb.answered){if(o===q.right)c=' right';else if(o===nb.pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${nb.answered?'disabled':''} onclick="njAnswer(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>`;
@@ -5351,6 +5434,83 @@ document.addEventListener('keydown',e=>{
  else if(nb.answered&&nb.hp>0&&nb.bhp>0&&(e.key==='Enter'||e.key===' ')){e.preventDefault();njNextQ();}
 });
 
+/* ===== Sidebar groups: some pages are tabs inside another page ===== */
+const SUB_GROUPS={daily:[['daily','📅 Today'],['bank','⌘ All questions'],['arena','⚔ Arena']],revision:[['revision','✦ Revision Hub'],['revnotes','📒 Revise notes']],sdquest:[['sdquest','🎮 Levels'],['ninja:sd','🥷 Ninja Quest']],dpquest:[['dpquest','🧩 Levels'],['ninja:dp','🥷 Ninja Quest']]};
+function subParent(v){if(v==='ninja')return njRealm==='dp'?'dpquest':'sdquest';for(const [p,items] of Object.entries(SUB_GROUPS))if(items.some(([id])=>id===v))return p;return v;}
+function subGo(id){if(id.startsWith('ninja:')){njRealm=id.split(':')[1];nav('ninja');njRender();return;}nav(id);if(id==='revnotes')renderRevise();}
+const _navBase=nav;
+nav=function(view){
+ _navBase(view);const p=subParent(view),items=SUB_GROUPS[p];
+ document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===p));
+ if(view==='ninja')document.getElementById('pageTitle').textContent=(njRealm==='dp'?'Design Patterns':'Fun with System Design')+' · Ninja Quest';
+ document.querySelectorAll('.subtabs').forEach(el=>el.innerHTML='');
+ const sec=document.getElementById(view),el=sec&&sec.querySelector('.subtabs');
+ if(el&&items){const cur=view==='ninja'?'ninja:'+njRealm:view;el.innerHTML=items.map(([id,label])=>`<button type="button" role="tab" aria-selected="${id===cur}" class="btn subtab${id===cur?' active':''}" onclick="subGo('${id}')">${label}</button>`).join('');}
+};
+
+/* ===== Ninja Quest: anime-style moves. The ninja runs, jumps, flips and slashes; monsters patrol and charge. ===== */
+const njCanAnim=el=>el&&typeof el.animate==='function'&&!reduceMotion();
+function njGap(){const h=document.getElementById('njHero'),b=document.getElementById('njBoss');if(!h||!b)return 160;const hr=h.getBoundingClientRect(),br=b.getBoundingClientRect();return Math.max(60,br.left-hr.right+hr.width*0.35);}
+function njEl(cls,parent,style){const d=document.createElement('div');d.className=cls;if(style)Object.assign(d.style,style);(parent||document.getElementById('njFx')).appendChild(d);return d;}
+function njSparks(side,n,color){const layer=document.getElementById('njFx');if(!layer)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=40+Math.random()*60;const d=njEl('nj-spark',layer,{[side==='left'?'left':'right']:'24%',top:'44%'});d.style.setProperty('--dx',Math.cos(a)*r+'px');d.style.setProperty('--dy',Math.sin(a)*r+'px');if(color)d.style.background=color;setTimeout(()=>d.remove(),700);}}
+function njShake(){const ar=document.querySelector('#njBox .nj-arena');if(!ar)return;ar.classList.remove('shake');void ar.offsetWidth;ar.classList.add('shake');}
+function njFlash(red){const d=njEl('nj-flash'+(red?' red':''));if(d)setTimeout(()=>d.remove(),250);}
+function njSpeed(red){const ar=document.querySelector('#njBox .nj-arena');if(!ar)return;const d=document.createElement('div');d.className='nj-speed'+(red?' red':'');ar.insertBefore(d,ar.firstChild);setTimeout(()=>d.remove(),600);}
+function njPopTxt(cls,txt,side){const d=njEl('nj-pop '+cls+' '+side);if(d){d.textContent=txt;setTimeout(()=>d.remove(),1300);}}
+function njCutIn(name,cb){
+ const layer=document.getElementById('njFx');if(!layer||reduceMotion()){cb();return;}
+ const d=njEl('nj-cutin',layer);d.innerHTML=`<div class="lines"></div><div class="pic">${NJ_HERO_SVG}</div><div class="name">${esc(name)}</div>`;playSound('quest');
+ setTimeout(()=>{d.remove();cb();},760);
+}
+function njHeroStrike(fx){
+ const hero=document.getElementById('njHero'),boss=document.getElementById('njBoss');
+ const hitBoss=()=>{if(boss){boss.classList.remove('hit');void boss.offsetWidth;boss.classList.add('hit');}const sl=njEl('nj-slash');if(sl)setTimeout(()=>sl.remove(),600);if(fx.crit){const s2=njEl('nj-slash x2');if(s2)setTimeout(()=>s2.remove(),600);}njFlash(false);njShake();njSparks('right',fx.crit?16:9);njPopTxt(fx.crit?'crit':'dmg',(fx.crit?'CRIT ':'')+'-'+fx.dmg,'right');};
+ if(!njCanAnim(hero)){hitBoss();return;}
+ const gx=njGap();hero.classList.add('running');njSpeed(false);
+ const run=hero.animate([{transform:'translate(0,0)'},{transform:`translate(${gx*0.45}px,-8px) rotate(6deg)`},{transform:`translate(${gx*0.8}px,0) rotate(8deg)`}],{duration:300,easing:'ease-in'});
+ run.onfinish=()=>{hero.classList.remove('running');
+  const jump=hero.animate([{transform:`translate(${gx*0.8}px,0)`},{transform:`translate(${gx*0.92}px,-70px) rotate(-30deg)`,offset:.35},{transform:`translate(${gx}px,-46px) rotate(-330deg)`,offset:.7},{transform:`translate(${gx*0.95}px,0) rotate(-360deg)`}],{duration:420,easing:'ease-out'});
+  setTimeout(hitBoss,260);
+  jump.onfinish=()=>{hero.animate([{transform:`translate(${gx*0.95}px,0)`},{transform:`translate(${gx*0.5}px,-60px) rotate(200deg)`,offset:.5},{transform:'translate(0,0) rotate(360deg)'}],{duration:480,easing:'ease-in-out'});};
+ };
+}
+function njBossStrike(fx){
+ const hero=document.getElementById('njHero'),boss=document.getElementById('njBoss');
+ const hitHero=()=>{if(fx.blocked){njPopTxt('buff','BLOCKED','left');njSparks('left',10,'#65e7e8');if(hero){hero.classList.remove('buff');void hero.offsetWidth;hero.classList.add('buff');}return;}
+  const c=njEl('nj-claw');if(c)setTimeout(()=>c.remove(),500);njFlash(true);njShake();njSparks('left',8,'#ff8296');njPopTxt('dmg','-'+fx.dmg,'left');
+  if(njCanAnim(hero))hero.animate([{transform:'translate(0,0)'},{transform:'translate(-34px,-16px) rotate(-14deg)',offset:.3},{transform:'translate(-20px,0) rotate(-4deg)',offset:.7},{transform:'translate(0,0)'}],{duration:520,easing:'ease-out'});
+  else if(hero){hero.classList.remove('hit');void hero.offsetWidth;hero.classList.add('hit');}};
+ if(!njCanAnim(boss)){hitHero();return;}
+ const gx=njGap();njSpeed(true);
+ const charge=boss.animate([{transform:'translate(0,0)'},{transform:'translate(14px,-6px) scale(1.04)',offset:.25},{transform:`translate(${-gx*0.85}px,4px) scale(1.12)`}],{duration:380,easing:'cubic-bezier(.6,0,.9,.4)'});
+ charge.onfinish=()=>{hitHero();boss.animate([{transform:`translate(${-gx*0.85}px,4px) scale(1.12)`},{transform:`translate(${-gx*0.4}px,-30px)`,offset:.5},{transform:'translate(0,0)'}],{duration:520,easing:'ease-out'});};
+}
+njFx=function(fx){
+ if(!fx||!document.getElementById('njFx'))return;
+ if(fx.buff){const h=document.getElementById('njHero');if(h){h.classList.remove('buff');void h.offsetWidth;h.classList.add('buff');}njSparks('left',12,'#6de0ae');njPopTxt('buff','✦ POWER UP','left');return;}
+ if(fx.who==='boss'){const big=fx.crit||(nb&&nb.combo>=3);if(big){const w=nb&&nb.S.weapons[0];njCutIn((fx.crit?'Critical! ':'Combo! ')+(w?w.name:'Shadow Strike'),()=>njHeroStrike(fx));}else njHeroStrike(fx);}
+ else njBossStrike(fx);
+};
+const _njDuelStart=njDuelStart;
+njDuelStart=function(tk,w){
+ _njDuelStart(tk,w);if(!nb)return;nb.hx=0;
+ const layer=document.getElementById('njFx');if(!layer||reduceMotion())return;
+ const d=njEl('nj-intro',layer);d.innerHTML=`<div class="l"><b>${esc(njName())}</b><small>Lv ${nb.S.lv} ninja</small></div><div class="vs">VS</div><div class="r"><b>${esc(nb.B[0])}</b><small>Guardian of region ${nb.w+1}</small></div>`;
+ setTimeout(()=>d.remove(),1700);
+ const boss=document.getElementById('njBoss');if(njCanAnim(boss))boss.animate([{transform:'translate(60px,-120px)',opacity:0},{transform:'translate(0,6px)',opacity:1,offset:.7},{transform:'translate(0,0)'}],{duration:700,easing:'ease-in'});
+};
+const _njEnd=njEnd;
+njEnd=function(won){
+ if(won&&nb&&!nb.koShown){nb.koShown=true;const k=njEl('nj-ko');if(k){k.textContent='K.O.!';playSound('rank');njShake();njSparks('right',20);setTimeout(()=>_njEnd(true),1100);return;}}
+ _njEnd(won);
+};
+// Walk your ninja with ← and →, jump with ↑, during a duel.
+document.addEventListener('keydown',e=>{
+ if(!nb||nb.phase!=='fight')return;if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ const pos=document.getElementById('njHeroPos'),hero=document.getElementById('njHero');if(!pos)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();nb.hx=Math.max(-30,Math.min(njGap()*0.6,(nb.hx||0)+(e.key==='ArrowRight'?18:-18)));pos.style.setProperty('--hx',nb.hx+'px');pos.classList.toggle('face-l',e.key==='ArrowLeft');if(hero){hero.classList.add('running');clearTimeout(nb.runT);nb.runT=setTimeout(()=>hero.classList.remove('running'),260);}}
+ else if(e.key==='ArrowUp'){e.preventDefault();if(njCanAnim(hero))hero.animate([{transform:'translate(0,0)'},{transform:'translate(0,-60px) rotate(-180deg)',offset:.5},{transform:'translate(0,0) rotate(-360deg)'}],{duration:520,easing:'ease-out'});}
+});
 window.__usChReady=true;
 renderUsChallenges();
 
