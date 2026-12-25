@@ -704,6 +704,23 @@ body.learn-open{overflow:hidden}
 .cl-wrap{margin:8px 0 0}.cl-tabs{display:inline-flex;gap:2px;padding:2px;border:1px solid #2b3d5e;border-radius:8px;background:#0a111d;margin-bottom:4px}
 .cl-tab{border:0;background:none;color:#8aa3c7;font:700 11px/1 Inter,system-ui,sans-serif;padding:5px 10px;border-radius:6px;cursor:pointer}.cl-tab.on{background:#2b3d5e;color:#fff}.cl-tab:focus-visible{outline:2px solid #65e7e8}
 .cl-wrap .lp-code{margin-top:0}.rv-code .cl-wrap pre{margin:0}
+
+.pb-stats{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:14px}.pb-stats b{font-size:22px}
+.pb-diff{font-weight:700;font-size:12px;white-space:nowrap}.pb-diff.pb-E{color:#00b8a3}.pb-diff.pb-M{color:#ffb800}.pb-diff.pb-H{color:#ff375f}.pb-stats .pb-diff span{margin-right:4px}
+.pb-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pb-filters input,.pb-filters select{background:#0a111d;border:1px solid #2b3d5e;color:inherit;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}.pb-filters input{flex:1;min-width:160px}
+.pb-list{padding:4px}.pb-row{display:grid;grid-template-columns:22px 34px 1fr auto 64px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #1c2a42;color:inherit;padding:10px 8px;cursor:pointer;font:inherit}.pb-row:last-child{border-bottom:0}.pb-row:nth-child(even){background:#ffffff05}.pb-row:hover,.pb-row:focus-visible{background:#ffffff0d;outline:none}
+.pb-t{font-weight:600;font-size:14px}.pb-t small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;margin-top:2px}.pb-n{color:var(--muted);font-size:13px}.pb-sc{color:var(--muted);font-size:12px}
+.pb-st{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#00b8a3}.pb-st.tried{color:#ffb800}
+.pb-top{margin-bottom:10px}.pb-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
+.pb-q{position:sticky;top:10px}.pb-q h3{margin:8px 0}.pb-q h4,.pb-result h4,.pb-model h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pb-q ul,.pb-model ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55}.pb-q p{font-size:14px;line-height:1.55}
+.pb-head{display:flex;gap:10px;align-items:center}.pb-head small{color:var(--muted)}.pb-scale{font-family:ui-monospace,Menlo,monospace;font-size:12.5px!important;color:#cfe3ff}
+.pb-sec{display:block;margin-bottom:12px}.pb-sec>span{display:block;font-weight:700;font-size:12.5px;margin-bottom:5px}.pb-sec textarea{width:100%;box-sizing:border-box;background:#0a111d;border:1px solid #2b3d5e;border-radius:10px;color:inherit;font:13px/1.5 inherit;padding:10px;resize:vertical}
+.pb-code{font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace!important;white-space:pre;tab-size:4;color:#cfe3ff}
+.pb-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pb-tools small{color:var(--muted)}
+.pb-result{margin-top:14px}.pb-score{display:flex;gap:12px;align-items:baseline}.pb-score b{font-size:32px}
+.pb-rub{list-style:none;padding:0;margin:0}.pb-rub li{padding:6px 0;border-bottom:1px solid #1c2a42;font-size:14px}.pb-rub li.hit{color:#c8f7e1}.pb-rub input{margin-right:8px}
+.pb-model{margin-top:14px}.pb-model>summary{cursor:pointer;font-weight:700}.pb-model p,.pb-model li{font-size:13.5px;line-height:1.55}
+@media(max-width:900px){.pb-grid{grid-template-columns:1fr}.pb-q{position:static}.pb-row{grid-template-columns:22px 1fr auto}.pb-n,.pb-sc{display:none}}
 </style>
 </head>
 <body>
@@ -872,6 +889,7 @@ body.learn-open{overflow:hidden}
 
 
  <section class="view" id="systemdesign">
+  <div class="subtabs" role="tablist"></div>
   <div class="section-title">
    <div><h3>System Design</h3><p>Hello Interview library — go through it in order. Progress and notes are saved in this browser.</p></div>
    <span class="sub" id="hiProgress">0 / 0 lessons completed</span>
@@ -981,6 +999,18 @@ body.learn-open{overflow:hidden}
   <div class="subtabs" role="tablist"></div>
   <div class="hero"><div class="eyebrow">DESIGN PATTERNS · FROM OOP BASICS TO LLD ROUNDS</div><h3>Learn the patterns Java interviews ask about, by playing.</h3><p>Start with OOP and SOLID, then creational, structural and behavioral patterns, each with a small Java example and quick questions. World 5 mixes them like a real low-level design round. World 6 is 12 machine coding problems (Splitwise, BookMyShow, Snake and Ladder, LRU cache, rate limiter, ATM, food delivery and more) and World 7 is Java concurrency; both are open from the start. Read-the-code questions, a 90-second Boss rush and a question bank keep it moving.</p></div>
   <div id="dpPath"></div>
+ </section>
+
+ <section class="view" id="sdprob">
+  <div class="subtabs" role="tablist"></div>
+  <div class="hero"><div class="eyebrow">SYSTEM DESIGN · PROBLEMS</div><h3>Design it from a blank page, like the real interview.</h3><p>Pick a problem, write your answer in the interview sections, then submit to see the key points and a model answer. Turn on the 45-minute timer for practice under pressure.</p></div>
+  <div id="sdProbBody"></div>
+ </section>
+
+ <section class="view" id="dpprob">
+  <div class="subtabs" role="tablist"></div>
+  <div class="hero"><div class="eyebrow">DESIGN PATTERNS · LOW-LEVEL DESIGN PROBLEMS</div><h3>Machine coding practice: classes, patterns and code.</h3><p>Sketch the entities, write the code in Java or C++, and name the patterns you used. Submit to see the key points and a model design.</p></div>
+  <div id="dpProbBody"></div>
  </section>
 
  <section class="view" id="ninja">
@@ -5449,7 +5479,7 @@ Storage.prototype.setItem=function(k,v){_origSetItem.call(this,k,v);if(this===lo
 const syncToken=()=>localStorage.getItem(SYNC_TOKEN_KEY)||'';
 function syncSetStatus(msg,kind){const el=document.getElementById('syncStatus');el.textContent=msg;el.className='sync-status'+(kind?' '+kind:'');document.getElementById('syncBtn').classList.toggle('on',!!syncToken());document.getElementById('syncBtn').textContent=syncToken()?'☁ Synced':'☁ Sync';}
 async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{'Authorization':'Bearer '+syncToken(),'Accept':'application/vnd.github+json','Content-Type':'application/json',...(opt.headers||{})}});if(!r.ok){let m=r.status+'';try{m+=' '+(await r.json()).message}catch(e){}throw Error(r.status===401?'Token not accepted (401). Make a new token with the gist box ticked.':'GitHub said: '+m);}return r.status===204?null:r.json();}
-function syncCollect(){return{app:'dsa-dojo',version:1,updatedAt:localStorage.getItem(SYNC_UPDATED_KEY)||new Date().toISOString(),questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,usch:usCh,game,build:buildState,scheduleDate:localStorage.getItem(KEY+'_schedule_date'),scheduleVersion:localStorage.getItem(KEY+'_schedule_version'),hiLocalFolder:localStorage.getItem(HI_LOCAL_KEY),dailyTarget:dailyTarget()};}
+function syncCollect(){return{app:'dsa-dojo',version:1,updatedAt:localStorage.getItem(SYNC_UPDATED_KEY)||new Date().toISOString(),questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,usch:usCh,game,probs:probState,build:buildState,scheduleDate:localStorage.getItem(KEY+'_schedule_date'),scheduleVersion:localStorage.getItem(KEY+'_schedule_version'),hiLocalFolder:localStorage.getItem(HI_LOCAL_KEY),dailyTarget:dailyTarget()};}
 function syncApply(x){
  syncApplying=true;
  try{
@@ -5459,6 +5489,7 @@ function syncApply(x){
   if(x.usaco){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();}
   if(x.usch&&typeof x.usch==='object'){usCh={best:x.usch.best||{},runs:x.usch.runs||{},solved:x.usch.solved||{},pick:x.usch.pick||{}};usChSave();}
   if(x.build&&typeof x.build==='object'){buildState=buildNorm(x.build);buildPersist();}
+  if(x.probs&&typeof x.probs==='object'&&typeof probNorm==='function'){probState=probNorm(x.probs);probPersist();if(probUI.sd.open===null)probRender('sd');if(probUI.dp.open===null)probRender('dp');}
   if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);localStorage.setItem(GAME_KEY,JSON.stringify(game));}
   if(x.systemDesign){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};localStorage.setItem(SD_KEY,JSON.stringify(sdState));document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;updateSystemDesignProgress();}
   if(x.scheduleDate)localStorage.setItem(KEY+'_schedule_date',x.scheduleDate);
@@ -6021,6 +6052,1653 @@ document.addEventListener('keydown',e=>{
 });
 window.__usChReady=true;
 renderUsChallenges();
+
+// [id, title, difficulty E/M/H, topics, prompt, requirements (| separated), scale, rubric [[label, regex]], model answer]
+const PROB_SD_1=[
+['url-shortener','URL shortener','E','Hashing · Caching · KV store',
+'Design a service like bit.ly that turns a long URL into a short link and redirects anyone who opens it.',
+'Create a short link for a long URL|Redirect a short link to its long URL fast|Optional custom alias and expiry date|Count clicks per link',
+'100M new links a month · reads are 100× writes · redirect in under 50 ms',
+[['Estimate writes, reads and storage','per second|qps|rps|storage|\\btb\\b|\\bgb\\b'],['Short code: base62 of a counter or ID','base ?62|counter|snowflake|id generat|ticket'],['Handle collisions or custom aliases','collision|alias|unique|conflict'],['Key-value store for code → URL','key.?value|dynamo|cassandra|redis|kv\\b|nosql'],['Cache hot links','cache|redis|memcache|cdn'],['301 vs 302 redirect choice','30[12]|redirect'],['Count clicks asynchronously','kafka|queue|async|stream|batch'],['Expiry and cleanup','expir|ttl|cleanup']],
+`## Requirements
+- Create, redirect, custom alias, expiry, click counts. Redirect must be fast and highly available.
+## Estimates
+- 100M links a month ≈ 40 writes/s; reads ≈ 4,000/s, peaks 10×. 5 years ≈ 6B links × 500 B ≈ 3 TB.
+## API
+- POST /links {url, alias?, expiresAt?} → {code}. GET /{code} → 302 Location: url.
+## Data model
+- links(code PK, url, userId, createdAt, expiresAt). Clicks stored separately, aggregated.
+## High-level design
+- Load balancer → stateless app servers → cache (Redis) → key-value store (DynamoDB or Cassandra).
+- Code = base62 of a unique 64-bit ID from a ticket/range service, so no collision checks. 7 chars = 3.5 trillion codes.
+## Deep dives
+- Custom alias: conditional insert (put-if-absent); reject if taken.
+- Redirect: 302 keeps analytics working; 301 lets browsers cache and skip you.
+- Clicks: app emits an event to Kafka; a consumer aggregates counts in batches.
+- Expiry: check on read, plus a background sweep or TTL in the store.
+## Trade-offs
+- Random hashing avoids a central counter but needs collision retries; counter ranges are simpler and collision-free.`],
+
+['rate-limiter','Distributed rate limiter','M','Algorithms · Redis · Consistency',
+'Design a rate limiter that every API server uses to cap how many requests each user or API key can make.',
+'Limit by user, API key or IP with configurable rules|Return 429 with a retry hint when over the limit|Work across many API servers|Add very little latency',
+'1M requests/s across 200 servers · decision in under 1 ms',
+[['Pick an algorithm: token bucket or sliding window','token bucket|sliding window|leaky|fixed window'],['Shared counters in Redis or similar','redis|memcache|shared|central'],['Atomic check-and-update','atomic|lua|incr|cas|transaction'],['Where it runs: gateway or middleware','gateway|middleware|sidecar|proxy'],['429 status and Retry-After header','429|retry.?after|header'],['Rules config per tier or endpoint','rule|config|tier|plan'],['Fail open or closed when Redis is down','fail.?open|fail.?closed|degrad|fallback'],['Local cache or batching to cut latency','local|batch|in.?memory|approximate']],
+`## Requirements
+- Per-key limits (user, API key, IP, endpoint), shared across all servers, sub-millisecond, clear 429 responses.
+## Algorithm
+- Token bucket: capacity B, refill rate R. Allows bursts up to B, average R. Sliding window log is exact but costly; sliding window counter is a cheap approximation.
+## High-level design
+- Limiter runs in the API gateway or as middleware. State lives in a Redis cluster, sharded by key.
+- One Lua script does refill + check + decrement atomically, so two servers can't both spend the last token.
+## Rules
+- Rules (key pattern, limit, window) stored in a config service, cached in each server, refreshed every few seconds.
+## Responses
+- 429 Too Many Requests with Retry-After and X-RateLimit-Remaining headers.
+## Deep dives
+- Hot keys: shard by key; for huge tenants keep a local bucket per server with limit/N.
+- Redis down: fail open for normal traffic (availability), fail closed for expensive endpoints like login.
+- Multi-region: per-region limits, or accept slight overshoot with async sync.
+## Trade-offs
+- Exact global limits cost a network hop per request; local approximations are faster but can overshoot.`],
+
+['pastebin','Pastebin','E','Blob storage · Caching',
+'Design a service where users paste text, get a link, and others can read the paste.',
+'Create a paste and get a short link|Read a paste by link|Optional expiry and private pastes|Pastes up to 10 MB',
+'10M new pastes a day · 10:1 reads · most pastes under 10 KB',
+[['Estimates for writes, reads, storage','per second|qps|storage|\\btb\\b|\\bgb\\b'],['Store text in object storage','s3|blob|object stor'],['Metadata in a database','metadata|database|sql|table'],['Short unique key','base ?62|key gen|unique|id'],['CDN or cache for hot pastes','cdn|cache'],['Expiry cleanup','expir|ttl|cleanup|delete'],['Private pastes access check','private|auth|permission|access']],
+`## Estimates
+- 10M/day ≈ 115 writes/s, 1,150 reads/s. 10M × 10 KB = 100 GB/day, about 36 TB/year.
+## API
+- POST /pastes {text, expiresIn?, private?} → {key}. GET /pastes/{key}.
+## Design
+- Metadata (key, userId, size, expiresAt, private, s3Path) in a SQL or key-value store.
+- Content in object storage (S3), keyed by paste key. Small pastes could live inline in the DB.
+- Key from a pre-generated key pool or base62 IDs.
+- CDN and Redis cache in front for popular public pastes.
+## Deep dives
+- Expiry: lifecycle rule in S3 plus a sweep job over metadata.
+- Private pastes: check the owner or a secret token before serving; never cache them on the CDN.
+## Trade-offs
+- Inline storage is simpler for tiny pastes; object storage scales cheaply for big ones.`],
+
+['news-feed','News feed (Facebook / Twitter home timeline)','H','Fan-out · Caching · Ranking',
+'Design the home feed that shows each user recent posts from the people they follow.',
+'Post text and images|See a feed of followed users, newest or ranked first|Feed loads fast with infinite scroll|Celebrities with millions of followers',
+'500M daily users · 100M posts a day · feed in under 200 ms',
+[['Estimates of posts and feed reads','per second|qps|storage'],['Fan-out on write (push) to follower feeds','fan.?out on write|push|precompute'],['Fan-out on read (pull) for celebrities','fan.?out on read|pull|celebrit|hybrid'],['Feed cache per user (Redis list)','redis|cache|timeline'],['Cursor pagination','cursor|pagination|paginat|offset'],['Media in object storage and CDN','s3|cdn|object stor|blob'],['Ranking step','rank|score|ml|relevance'],['Async workers and a queue','queue|kafka|worker|async']],
+`## Estimates
+- 100M posts/day ≈ 1,200 writes/s. 500M users × 10 feed loads ≈ 60,000 reads/s.
+## API
+- POST /posts. GET /feed?cursor=… returns post IDs + hydrated posts.
+## Data
+- Posts table (sharded by postId), follow graph (followerId, followeeId), per-user feed cache in Redis (list of post IDs, last ~800).
+## High-level design
+- Write: post service stores the post, publishes an event; fan-out workers push the post ID into each follower's feed cache.
+- Read: feed service reads the user's cached IDs, merges in recent posts from followed celebrities (pulled at read time), hydrates posts from cache, ranks, returns a page.
+## Deep dives
+- Hybrid fan-out: push for normal users, pull for accounts with more than ~10k followers, so one celebrity post doesn't trigger 50M writes.
+- Inactive users: skip pushing to them; rebuild their feed on next login.
+- Pagination with a cursor (last post ID / score), not offsets.
+- Media in S3 behind a CDN.
+## Trade-offs
+- Push makes reads fast but writes heavy; pull is the opposite. Hybrid balances both.`],
+
+['chat-app','Chat app (WhatsApp / Messenger)','H','WebSockets · Messaging · Storage',
+'Design a chat app with one-to-one and group messages, delivery receipts and online status.',
+'1:1 and group chats up to 500 people|Messages delivered in real time and stored|Sent, delivered and read receipts|Online / last seen|Works when the receiver is offline',
+'500M daily users · 50B messages a day · delivery under 1 s',
+[['Persistent connections: WebSocket','websocket|long.?poll|persistent connection|mqtt'],['Connection registry: which server holds a user','registry|session|presence|which server|route'],['Message store: wide-column by chat','cassandra|hbase|wide.?column|partition'],['Message IDs and ordering per chat','order|sequence|timestamp|snowflake'],['Offline delivery and push notifications','offline|push notification|apns|fcm|inbox'],['Group fan-out','group|fan.?out'],['Receipts and acks','ack|receipt|delivered|read'],['Presence with heartbeats','heartbeat|presence|last seen|online']],
+`## Estimates
+- 50B messages/day ≈ 600k/s average. 100 B each ≈ 5 TB/day.
+## High-level design
+- Clients keep a WebSocket to a chat gateway. A session service maps userId → gateway server (Redis).
+- Send: client → gateway → chat service assigns a per-chat sequence ID, writes to the message store, then routes to the receiver's gateway. Ack back to sender (sent tick).
+- Receiver offline: message waits in the store; a push notification (APNs/FCM) wakes the app, which syncs from its last seen sequence.
+## Data
+- Messages in Cassandra, partition key = chatId, clustering = sequence. Per-user inbox of chats with last read sequence.
+## Deep dives
+- Groups: the chat service fans out to each member's gateway; large groups via a queue.
+- Receipts are tiny messages flowing back the same path; read receipt = last read sequence per member.
+- Presence: heartbeat every 30 s to the presence service; publish changes only to contacts who are online.
+- Ordering: per-chat sequence from the chat partition owner, not client clocks.
+- End-to-end encryption: server stores ciphertext only.
+## Trade-offs
+- Storing every message server-side enables multi-device sync but costs storage; WhatsApp-style deletes after delivery.`],
+
+['notification-service','Notification service','M','Queues · Retries · Fan-out',
+'Design a service other teams call to send email, SMS and push notifications to users.',
+'Send email, SMS and push via providers|Respect user preferences and quiet hours|Templates|Retries without duplicates|Bulk campaigns to millions',
+'10M notifications a day, campaigns of 50M · providers can be slow or down',
+[['Async queue between API and senders','queue|kafka|sqs|rabbit|async'],['One worker pool per channel','channel|worker|email|sms|push'],['Retries with backoff and a dead-letter queue','retry|backoff|dead.?letter|dlq'],['Idempotency keys to avoid duplicates','idempoten|dedup|duplicate'],['User preferences and opt-outs','preference|opt.?out|unsubscribe|quiet'],['Templates service','template'],['Provider failover','failover|fallback|provider|vendor'],['Rate limits for bulk sends','rate limit|throttl|batch']],
+`## API
+- POST /notify {userId, type, templateId, data, idempotencyKey}. Returns 202 Accepted.
+## High-level design
+- API validates, checks preferences/opt-outs, renders the template, writes a notification record, publishes to a queue per channel (email, SMS, push).
+- Channel workers call providers (SES, Twilio, FCM) and update status.
+## Reliability
+- Idempotency key stored with a unique constraint, so a retried request doesn't send twice.
+- Retries with exponential backoff; after N failures, dead-letter queue and alert.
+- Second provider per channel for failover.
+## Bulk campaigns
+- Campaign service splits the audience into batches and enqueues gradually, respecting provider rate limits.
+## Data
+- notifications(id, userId, channel, status, attempts, createdAt); preferences(userId, channel, enabled, quietHours).
+## Trade-offs
+- At-least-once queues mean a rare duplicate is possible; idempotency at the provider boundary shrinks it.`],
+
+['web-crawler','Web crawler','H','Queues · Politeness · Dedup',
+'Design a crawler that downloads billions of web pages for a search engine and keeps them fresh.',
+'Start from seed URLs and follow links|Respect robots.txt and do not overload any site|Skip duplicate URLs and duplicate content|Recrawl pages that change',
+'1B pages a month · ~400 pages/s · 500 KB average',
+[['URL frontier with priorities','frontier|priority|queue'],['Politeness: per-host queues and delays','polite|per.?host|robots|delay|crawl.?delay'],['DNS caching','dns'],['URL dedup with a set or Bloom filter','bloom|dedup|seen|visited'],['Content dedup with hashes','checksum|hash|simhash|fingerprint|duplicate content'],['Store pages in object storage','s3|blob|object stor|hdfs'],['Distributed workers partitioned by host','partition|shard|worker|consistent hash'],['Recrawl schedule by change rate','recrawl|fresh|change|schedule']],
+`## Estimates
+- 1B pages/month ≈ 400/s; 500 KB each ≈ 500 TB/month raw, less compressed.
+## High-level design
+- Seed URLs → URL frontier → fetcher workers (with DNS cache) → parser → link extractor → URL filter/dedup → back to the frontier. Pages to object storage, metadata to a DB.
+## Frontier
+- Front queues by priority (PageRank, freshness); back queues one per host, so each host is fetched by one worker with a delay between requests.
+## Dedup
+- URL seen-set (Bloom filter + key-value store) after normalising URLs.
+- Content fingerprint (SimHash) to skip mirrors and near-duplicates.
+## Politeness and safety
+- Fetch and cache robots.txt per host. Limit depth and URL length to avoid crawler traps.
+## Scale
+- Partition the frontier by hostname hash across crawler nodes.
+## Freshness
+- Recrawl interval per page adapts to how often it changed before.`],
+
+['search-autocomplete','Search autocomplete (typeahead)','M','Tries · Caching · Aggregation',
+'Design the box that suggests the top searches as the user types each letter.',
+'Top 5–10 suggestions for a prefix|Results in under 100 ms|Suggestions follow popularity and trends|Filter offensive terms',
+'10M daily users · 10 keystrokes per search · billions of past queries',
+[['Trie or prefix index','trie|prefix'],['Top-k stored at each node','top.?k|top 5|top 10|precompute'],['Offline aggregation of query logs','log|aggregat|batch|spark|hadoop|mapreduce'],['Cache at browser, CDN and server','cache|cdn|browser'],['Debounce on the client','debounce|throttl|client'],['Shard the trie by prefix','shard|partition'],['Trending updates','trend|real.?time|stream'],['Filter blocked terms','filter|offensive|block']],
+`## Data flow
+- Query logs → daily (plus hourly) aggregation job counts queries → builds a trie where each node stores its top-k completions → loaded into autocomplete servers.
+## Serving
+- GET /suggest?q=pre returns the node's precomputed top-k: O(prefix length).
+- Client debounces keystrokes (~100 ms); browser caches results; CDN caches popular prefixes.
+## Scale
+- Trie sharded by first characters (balanced by traffic), replicated for reads.
+## Freshness
+- Streaming job (Kafka + Flink) bumps trending queries in a small overlay merged at read time.
+## Safety
+- Blocklist applied when building and at serve time.
+## Trade-offs
+- Precomputed top-k makes reads instant but needs rebuilds; computing at read time is fresher but too slow.`],
+
+['youtube','Video streaming (YouTube)','H','Transcoding · CDN · Blob storage',
+'Design a service where people upload videos and millions watch them on any device.',
+'Upload large videos|Watch with adaptive quality on slow or fast networks|Search and view counts|Start playback in under 2 s',
+'500 hours uploaded each minute · 1B views a day',
+[['Upload to object storage with resumable chunks','resum|chunk|multipart|presigned|s3|blob'],['Transcoding pipeline to many resolutions','transcod|encod|resolution|ffmpeg|bitrate'],['Adaptive streaming (HLS / DASH)','hls|dash|adaptive|segment'],['CDN serves the video segments','cdn|edge'],['Metadata DB separate from video files','metadata'],['Queue and workers for processing','queue|worker|dag|pipeline'],['View counts batched','view count|counter|batch|kafka'],['Thumbnails','thumbnail']],
+`## Upload
+- Client gets a presigned URL and uploads in resumable chunks straight to object storage.
+- Upload event → queue → processing DAG: validate, split into segments, transcode in parallel to 240p…4K and several codecs, make thumbnails, then mark the video ready.
+## Watch
+- Player fetches a manifest (HLS/DASH) listing segments per bitrate; it switches quality as bandwidth changes.
+- Segments served from a CDN; popular videos pre-pushed to edges, long tail pulled from origin.
+## Data
+- Video metadata (title, owner, status, manifest path) in a sharded SQL/NoSQL DB; files in object storage.
+## Deep dives
+- View counts: events to Kafka, aggregated in batches; approximate in real time.
+- Cost: store fewer renditions for videos nobody watches.
+## Trade-offs
+- Pre-transcoding every resolution costs compute and storage but makes playback instant.`],
+
+['ride-hailing','Ride hailing (Uber / Ola)','H','Geo index · Matching · Real-time',
+'Design an app that matches riders with nearby drivers and tracks the trip live.',
+'Riders request a ride and see an ETA|Match the closest available driver|Drivers send location every few seconds|Live trip tracking and fare',
+'1M active drivers sending location every 4 s · 10k ride requests/s at peak',
+[['Location updates: 250k writes/s estimate','per second|250|writes'],['Geo index: geohash, quadtree or H3','geohash|quadtree|h3|s2|geo.?index|spatial'],['In-memory store for driver locations','redis|in.?memory|memory'],['Matching that locks one driver per ride','lock|atomic|offer|reserve|assign'],['WebSocket for live updates','websocket|push|socket'],['Trip state machine','state|status|trip'],['ETA from a routing service','eta|routing|map'],['Surge pricing','surge|pric']],
+`## Estimates
+- 1M drivers / 4 s = 250k location writes/s, kept in memory; history sampled to cold storage.
+## Location service
+- Drivers stream locations over a persistent connection. Store in Redis with a geo index (geohash cells or H3), keyed by cell → set of available driverIds.
+## Matching
+- Ride request → find drivers in the rider's cell and neighbours → rank by ETA from the routing service → offer to the best driver with a short timeout → atomically mark them busy (compare-and-set) so two riders can't get one driver.
+## Trip
+- Trip service runs a state machine: requested → accepted → arrived → in progress → completed → paid. Locations pushed to the rider over WebSocket.
+## Deep dives
+- Shard by city/region. Surge = demand/supply per cell, recomputed every minute.
+- Payments after the trip via an idempotent payment service.
+## Trade-offs
+- Keeping locations only in memory is fast; losing a few seconds of updates on failure is acceptable.`],
+
+['ticket-booking','Ticket booking (BookMyShow)','H','Locking · Consistency · Payments',
+'Design a site to book movie seats, where many people try to grab the same seats at the same time.',
+'Browse shows and the seat map|Pick seats and hold them for 10 minutes|Pay and confirm|Never sell one seat twice',
+'50k concurrent users on a blockbuster release',
+[['Seat hold with a TTL','hold|ttl|expir|10 min|lock'],['Prevent double booking: unique constraint or atomic update','double|unique|atomic|optimistic|version|row lock|for update'],['All-or-nothing for multiple seats','all.?or.?nothing|transaction|atomic'],['Payment flow with idempotency','payment|idempoten'],['Release on timeout or failure','release|timeout|expire'],['Cache the seat map, not the decision','cache|seat map'],['Waiting room or queue for spikes','queue|waiting room|virtual queue|throttl'],['Read replicas for browsing','replica|read']],
+`## Flow
+- Browse (cached, read replicas) → select seats → HOLD → pay → CONFIRM.
+## Holding seats
+- seats(showId, seatId, status, holdUser, holdUntil, version). Hold = one transaction: UPDATE … SET status='HELD', holdUntil=now+10m WHERE seatId IN (…) AND (status='FREE' OR holdUntil < now). If rows updated ≠ seats requested, roll back: all or nothing.
+- Or Redis SET NX with TTL per seat, then the DB on confirm.
+## Confirm
+- Payment with an idempotency key. On success: UPDATE to BOOKED where holdUser = me and still held. On failure or timeout the hold just expires.
+## Spikes
+- Virtual waiting room lets users in at a steady rate. Seat map served from cache, refreshed every few seconds; the hold step is the source of truth.
+## Trade-offs
+- Pessimistic row locks are simple but serialise hot shows; conditional updates (optimistic) scale better.`],
+
+['payment-system','Payment system','H','Idempotency · Ledgers · Sagas',
+'Design the system that charges customers through payment providers and pays out merchants.',
+'Charge a card or UPI via a provider|Never charge twice|Keep an accurate ledger|Refunds|Reconcile with provider reports',
+'1,000 payments/s at peak · money must never be lost',
+[['Idempotency key on every request','idempoten'],['Payment state machine','state|pending|succeeded|failed|status'],['Double-entry ledger','ledger|double.?entry|debit|credit'],['Retries with backoff and timeouts','retry|backoff|timeout'],['Webhooks / callbacks from the provider','webhook|callback'],['Daily reconciliation','reconcil'],['Outbox or saga for multi-step flows','outbox|saga|compensat'],['Strong consistency in a SQL DB','acid|transaction|sql|postgres|mysql']],
+`## Flow
+- POST /payments {amount, currency, method, idempotencyKey}. Create a payment row (PENDING) keyed by the idempotency key, call the provider with the same key, update to SUCCEEDED/FAILED from the response or the provider's webhook.
+## Ledger
+- Append-only double-entry ledger: every movement is a debit and a credit that sum to zero. Balances are derived, never edited.
+## Reliability
+- Unknown result (timeout): don't retry blindly; query the provider status, then retry with the same idempotency key.
+- Outbox pattern: the payment row and an outgoing event are written in one DB transaction, then published.
+- Refunds are new ledger entries, never deletes.
+## Reconciliation
+- Nightly job compares the ledger with provider settlement files; mismatches go to a review queue.
+## Trade-offs
+- Choose consistency over availability: a failed payment is better than a double charge.`],
+
+['distributed-cache','Distributed cache','M','Consistent hashing · Eviction · Replication',
+'Design a cache cluster like Memcached or Redis Cluster that many services share.',
+'get, set and delete with TTL|Scale out by adding nodes|Survive a node failure|Sub-millisecond reads',
+'1M ops/s · 10 TB of data in memory',
+[['Consistent hashing or hash slots','consistent hash|hash slot|ring|virtual node'],['Eviction policy LRU / LFU','lru|lfu|evict'],['TTL expiry','ttl|expir'],['Replication for failover','replica|replication|failover'],['Client-side or proxy routing','client|proxy|route|smart client'],['Cache-aside pattern and invalidation','cache.?aside|invalidat|write.?through|write.?back'],['Hot keys','hot key'],['Thundering herd / stampede protection','stampede|thundering|single.?flight|lock|request coalesc']],
+`## Partitioning
+- Consistent hashing with virtual nodes (or 16,384 hash slots like Redis) so adding a node moves only ~1/N of keys.
+## Node
+- In-memory hash map + LRU list (or approximate LFU); TTL checked lazily on read plus a background sampler.
+## Replication
+- Each shard has a primary and replicas; async replication; failover by a coordinator or gossip. Some writes can be lost on failover.
+## Routing
+- Smart client knows the slot map, or a proxy (Twemproxy, Envoy).
+## Usage patterns
+- Cache-aside: read cache, on miss read DB and set. Invalidate on write (delete the key).
+## Deep dives
+- Hot keys: replicate to many nodes or keep a tiny local cache in the app.
+- Stampede: request coalescing or a short lock so only one caller rebuilds an expired key; jittered TTLs.
+## Trade-offs
+- Async replication keeps latency low but can lose recent writes; a cache must tolerate that.`],
+
+['key-value-store','Distributed key-value store (Dynamo)','H','Partitioning · Replication · Quorums',
+'Design a highly available key-value database like DynamoDB or Cassandra.',
+'put(key, value) and get(key)|Always writable, even during failures|Scales to petabytes|Tunable consistency',
+'Millions of ops/s · hundreds of nodes',
+[['Consistent hashing for partitioning','consistent hash|ring|partition|virtual node'],['Replication factor N','replica|replication factor|n ?= ?3'],['Quorum reads and writes (R + W > N)','quorum|r ?\\+ ?w|tunable'],['Conflict handling: versions or last-write-wins','vector clock|version|last.?write|lww|conflict'],['Hinted handoff for down nodes','hinted handoff|sloppy'],['Anti-entropy with Merkle trees','merkle|anti.?entropy|read repair'],['Gossip for membership','gossip|membership|failure detect'],['Storage engine: LSM tree','lsm|sstable|memtable|commit log|wal']],
+`## Partitioning and replication
+- Consistent hashing ring with virtual nodes; each key stored on the next N=3 nodes.
+## Consistency
+- Coordinator writes to N replicas and waits for W acks; reads wait for R. R + W > N gives read-your-writes; W=1 favours availability.
+- Conflicts: vector clocks returned to the client, or last-write-wins by timestamp.
+## Failures
+- Gossip spreads membership and failure suspicion.
+- Hinted handoff: a neighbour stores writes for a down node and replays them later.
+- Read repair and Merkle-tree anti-entropy fix drift between replicas.
+## Storage
+- Each node: commit log + memtable + SSTables (LSM tree), compaction, Bloom filters for reads.
+## Trade-offs
+- AP design: always writable, eventually consistent, conflicts pushed to the app.`],
+
+['unique-id','Unique ID generator','E','Snowflake · Clocks',
+'Design a service that gives every new object a unique 64-bit ID that roughly sorts by time.',
+'IDs unique across all servers|64-bit and roughly time-ordered|No single point of failure|Very high throughput',
+'100k IDs/s per data centre',
+[['Snowflake layout: timestamp + machine + sequence','snowflake|timestamp|sequence|machine|worker id'],['Bit budget explained','41|10|12|bit'],['Assign machine IDs safely','zookeeper|etcd|machine id|worker id|assign'],['Clock going backwards','clock|ntp|backward|skew'],['Alternatives: UUID, DB sequence, ticket server','uuid|auto.?increment|ticket|sequence'],['Sequence overflow in one millisecond','overflow|wait|next millisecond|4096']],
+`## Options
+- UUID v4: no coordination but 128-bit and random (bad for index locality).
+- DB auto-increment / ticket server: simple, but a bottleneck unless ranges are handed out.
+- Snowflake: chosen.
+## Snowflake
+- 1 sign bit + 41 bits milliseconds since a custom epoch (~69 years) + 10 bits machine ID (1,024 nodes) + 12 bits sequence (4,096 IDs per ms per node).
+- Machine IDs leased from ZooKeeper/etcd at startup.
+## Edge cases
+- Sequence exhausted in a millisecond: spin until the next millisecond.
+- Clock moves backwards (NTP): refuse to issue until it catches up, or alarm if the jump is large.
+## Trade-offs
+- IDs are only roughly ordered across machines; good enough for sorting feeds and index locality.`],
+
+['file-storage','File storage and sync (Dropbox / Google Drive)','H','Chunking · Sync · Metadata',
+'Design a service that stores users\' files and keeps them in sync across their devices.',
+'Upload, download and share files|Sync changes to all devices|Handle large files and flaky networks|Version history',
+'50M users · files up to 10 GB · most edits are small',
+[['Split files into chunks','chunk|block'],['Deduplicate chunks by hash','dedup|hash|sha|content.?address'],['Upload only changed chunks (delta sync)','delta|changed|diff|only.*chunk'],['Metadata DB for files, versions, chunks','metadata|version'],['Object storage for chunks','s3|blob|object stor'],['Notify devices: long polling or WebSocket','long.?poll|websocket|notif|push'],['Conflict handling','conflict|copy'],['Resumable uploads','resum|retry|presigned']],
+`## Client
+- Watches the folder, splits files into ~4 MB chunks, hashes each, and uploads only chunks the server doesn't have (dedup + delta sync). Resumable via presigned URLs.
+## Server
+- Metadata service (SQL, sharded by user/namespace): files, versions, list of chunk hashes per version, sharing ACLs.
+- Chunks in object storage keyed by hash.
+## Sync
+- On commit, metadata service bumps the namespace cursor and notifies the user's other devices via long polling / WebSocket; they fetch the changed file's chunk list and download missing chunks.
+## Deep dives
+- Conflicts: two devices edit the same base version → keep both, create "conflicted copy".
+- Versions: a new version is just a new chunk list; old chunks are kept until history expires.
+## Trade-offs
+- Bigger chunks mean fewer requests; smaller chunks dedup better and resend less after edits.`],
+
+['google-docs','Collaborative editor (Google Docs)','H','OT / CRDT · WebSockets',
+'Design a document editor where many people type in the same document at the same time.',
+'Many users edit the same doc live|Everyone sees changes within a second|See other people\'s cursors|Works with short network drops|Version history',
+'Up to 100 editors per document · millions of documents',
+[['Operational transform or CRDT','operational transform|\\bot\\b|crdt'],['WebSocket session per document','websocket|socket'],['One server owns each document session','owner|sticky|single server|session server|shard by doc'],['Operation log with versions','log|version|revision'],['Snapshots plus ops for loading','snapshot'],['Cursor and presence updates','cursor|presence'],['Offline edits rebased on reconnect','offline|reconnect|rebase|queue'],['Comments and permissions','permission|acl|comment']],
+`## Model
+- Every edit is an operation (insert/delete at a position) with the revision it was based on.
+## Concurrency
+- Operational Transformation: the server orders ops per document and transforms each incoming op against ops it missed. (CRDTs are the alternative: no central ordering, bigger metadata.)
+## Architecture
+- Clients connect by WebSocket to the document's session server (route by docId). It applies ops in order, appends to an op log, broadcasts to other clients.
+- Snapshots every N ops; loading = latest snapshot + later ops.
+## Deep dives
+- Cursors and presence are ephemeral messages, not stored.
+- Offline: client keeps pending ops and transforms them against server ops on reconnect.
+- History: op log gives version history and "who changed what".
+## Trade-offs
+- One owner per document makes ordering easy; very large docs or huge audiences need sharding by section.`],
+
+['metrics-monitoring','Metrics and monitoring (Datadog / Prometheus)','H','Time series · Aggregation · Alerting',
+'Design a system that collects metrics from thousands of servers, draws dashboards and fires alerts.',
+'Collect CPU, latency and custom metrics|Dashboards over minutes to months|Alert rules with notifications|Keep 1 year of data cheaply',
+'100k servers × 1,000 metrics every 10 s = 10M points/s',
+[['Agents push or the server pulls','push|pull|agent|scrape'],['Queue in front of ingestion','kafka|queue'],['Time-series DB','time.?series|tsdb|influx|prometheus|cassandra'],['Downsampling / rollups for old data','downsampl|rollup|aggregat|retention'],['Compression (delta, Gorilla)','compress|gorilla|delta'],['Alert evaluator','alert'],['High cardinality labels','cardinality|label|tag'],['Hot and cold storage tiers','cold|tier|s3|object stor']],
+`## Ingestion
+- Agents batch points and push to collectors → Kafka (buffers spikes) → writers into a time-series DB.
+## Storage
+- Series = metric name + labels. Points stored in time-sharded blocks with delta-of-delta / XOR compression (~1.5 bytes/point).
+- Recent data in memory/SSD; older data rolled up to 1-min and 1-hour resolutions and moved to object storage.
+## Query
+- Query service fans out by time range and series shards, merges, caches dashboard queries.
+## Alerting
+- Alert evaluator runs rules every minute on recent data, with "for 5 minutes" conditions to avoid flapping; sends to a notification service with dedup and silencing.
+## Deep dives
+- Cardinality: limit labels like userId; reject series explosions per tenant.
+## Trade-offs
+- Rollups lose detail but keep a year of data affordable.`],
+
+['logging-system','Centralised logging','M','Ingestion · Indexing · Retention',
+'Design a system that gathers logs from every service and lets engineers search them in seconds.',
+'Collect logs from all hosts|Search by text, service and time|Live tail|Keep 30 days hot, 1 year archived',
+'5 TB of logs a day · search results in under 5 s',
+[['Agents ship logs (Fluentd / Filebeat)','agent|fluent|filebeat|vector|ship'],['Kafka buffer','kafka|queue|buffer'],['Index for search (Elasticsearch / OpenSearch)','elastic|opensearch|index|lucene|inverted'],['Time-based indices and retention','daily index|time.?based|retention|rollover|ilm'],['Archive to object storage','s3|archive|object stor|glacier'],['Structured logs with fields','structured|json|field'],['Sampling or dropping noisy logs','sampl|drop|noise|rate'],['Access control and PII redaction','pii|redact|mask|access']],
+`## Pipeline
+- Apps write structured JSON logs → node agent (Fluent Bit/Vector) → Kafka → indexers → Elasticsearch/OpenSearch with daily indices.
+## Search
+- Query by service, level, time range and full text; dashboards via Kibana. Live tail reads straight from Kafka.
+## Retention
+- Hot (SSD) for 7 days, warm for 30, then snapshots to S3 for a year; searchable on demand.
+## Cost
+- Drop or sample debug logs in production; per-team quotas.
+## Safety
+- Redact secrets and PII in the agent; restrict indices by team.
+## Trade-offs
+- Full-text indexing is costly; some systems (Loki) index only labels and grep the rest.`],
+
+['top-k','Top-K heavy hitters (trending)','M','Streaming · Count-min sketch',
+'Design a service that shows the top 100 most-played songs (or trending hashtags) in the last hour, day and week.',
+'Top K items per time window|Updates within a minute|Handle billions of events',
+'1M play events/s',
+[['Stream processing (Kafka + Flink / Spark)','kafka|flink|spark|stream'],['Count-min sketch or approximate counts','count.?min|sketch|approximate|heavy hitter|space.?saving'],['Min-heap of size K','heap|priority queue'],['Time windows (tumbling / sliding)','window|tumbling|sliding'],['Partition by item then merge','partition|shard|merge'],['Batch job for exact daily results','batch|exact|lambda|mapreduce'],['Store results for fast reads','cache|redis|store|precompute']],
+`## Fast path
+- Events → Kafka → stream jobs partitioned by songId keep counts per 1-minute window (exact per partition, or a count-min sketch to save memory), and a min-heap of the local top K.
+- An aggregator merges partition top-Ks every minute into global top K for 1h/1d/1w windows (sum of minute buckets).
+## Slow path
+- Daily batch job over the raw log computes exact results and corrects the approximate ones (lambda architecture).
+## Serving
+- Results written to Redis/DB; API reads precomputed lists.
+## Trade-offs
+- Merging local top-Ks can miss an item that is moderately popular everywhere; keeping top 10K per partition reduces that.`],
+
+['proximity-service','Nearby places (Yelp)','M','Geo index · Read heavy',
+'Design a service that finds restaurants and shops near a user\'s location.',
+'Search businesses within a radius, with filters|Business details and reviews|Owners add and edit businesses|Results in under 200 ms',
+'100M daily users · 200M businesses · reads ≫ writes',
+[['Geo index: geohash, quadtree or S2','geohash|quadtree|s2|h3|spatial|geo'],['Search neighbouring cells too','neighbo|adjacent|nearby cells'],['Read replicas and caching','replica|cache'],['Business DB separate from geo index','business|database|sql'],['Index rebuilt periodically, not per write','rebuild|batch|nightly|periodic'],['Filters and ranking','rank|filter|rating|distance']],
+`## Estimates
+- 100M users × 5 searches ≈ 6,000 searches/s; writes are rare.
+## Design
+- Business service + DB (SQL, sharded by businessId) for details and reviews.
+- Location service keeps a geo index: geohash prefix → list of businessIds (or a quadtree in memory, ~2 GB for 200M points).
+- Search: compute the user's geohash at a precision matching the radius, read that cell and its 8 neighbours, filter by exact distance and filters, rank by distance/rating, page.
+## Updates
+- New/edited businesses appear after the next index refresh (minutes or nightly is fine).
+## Scale
+- Geo index replicated on many read servers; popular areas cached.
+## Trade-offs
+- Geohash is simple to shard; quadtrees adapt better to dense cities.`],
+
+['email-service','Email service (Gmail)','H','Storage · Search · Delivery',
+'Design a web email service with sending, receiving, folders and search.',
+'Send and receive via SMTP|Inbox with folders and labels|Full-text search|Attachments|Spam filtering',
+'1B users · 100B emails stored per day of traffic',
+[['SMTP servers for in and out','smtp|mx'],['Mailbox store per user','mailbox|wide.?column|bigtable|cassandra|shard by user'],['Attachments in object storage','attachment|s3|blob|object stor'],['Search index per user','search|index|elastic|inverted'],['Spam and virus checks','spam|virus|filter'],['Real-time updates to the client','websocket|push|long.?poll|imap idle'],['Outbound queue with retries','queue|retry|bounce'],['Threads and labels','thread|label|folder']],
+`## Receive
+- MX → SMTP servers → spam/virus filters → mail processing → write to the recipient's mailbox store (sharded by userId), attachments to object storage (deduped by hash), index for search → notify connected clients.
+## Send
+- Web app → outbound queue → SMTP senders with retries, DKIM/SPF signing, bounce handling.
+## Storage
+- Wide-column store: row per user, messages by time; labels as fields; threads grouped by thread ID.
+## Search
+- Per-user inverted index (or shards by user) updated asynchronously.
+## Trade-offs
+- Sharding by user keeps a mailbox on one partition; huge mailboxes need sub-partitioning.`],
+
+['stock-exchange','Stock exchange matching engine','H','Low latency · Order book · Determinism',
+'Design the core of a stock exchange that matches buy and sell orders.',
+'Place limit and market orders, cancel orders|Match by price then time|Publish trades and market data|Never lose or reorder an order',
+'Millions of orders/s · microsecond latency',
+[['Order book per symbol with price levels','order book|price level'],['Price-time priority','price.?time|fifo|priority'],['Single-threaded matching per symbol','single.?thread|one thread|sequential|deterministic'],['Sequencer gives every event an order','sequencer|sequence number|ordered log'],['Event sourcing / replay for recovery','event sourc|replay|journal|log'],['Risk checks before matching','risk|balance|pre.?trade'],['Market data feed (multicast)','market data|multicast|feed'],['Hot standby replica','standby|replica|failover']],
+`## Path
+- Gateway → risk checks (balance, limits) → sequencer stamps a global sequence number and writes to a replicated journal → matching engine → trades + market data out.
+## Matching engine
+- One thread per symbol (or symbol group), all in memory. Order book = two sides; each price level is a FIFO queue of orders; best bid/ask found via sorted maps or arrays.
+- Match by price then arrival time.
+## Recovery
+- Engine state is a pure function of the journal, so a hot standby replays the same log and can take over instantly.
+## Market data
+- Trades and book updates published over multicast/UDP to subscribers.
+## Trade-offs
+- Single-threaded per symbol avoids locks and gives determinism; scale by splitting symbols across engines.`],
+
+['leaderboard','Gaming leaderboard','M','Sorted sets · Sharding',
+'Design a real-time leaderboard for a game with millions of players.',
+'Update a player\'s score after each match|Show top 100 and the player\'s own rank|Daily and all-time boards',
+'25M daily players · 50k score updates/s',
+[['Redis sorted set (ZADD / ZREVRANGE)','sorted set|zadd|zrevrange|zrank|skip list'],['Get a player\'s rank fast','rank'],['Separate boards per period','daily|weekly|monthly|period|season'],['Shard for huge boards','shard|partition'],['Durable store as source of truth','database|mysql|durable|source of truth|persist'],['Ties','tie']],
+`## Design
+- Score updates go to the game service, which writes the match result to a durable DB and calls ZINCRBY on a Redis sorted set per board (e.g. board:2026-12-26).
+- Top 100: ZREVRANGE 0 99 WITHSCORES. My rank: ZREVRANK.
+## Scale
+- One sorted set handles ~100M members. Beyond that, shard by score range and keep counts per shard to compute global rank, or approximate the rank for low scorers.
+## Periods
+- New key per day/week; old ones archived from Redis to the DB.
+## Recovery
+- Rebuild the sorted set from the DB if Redis is lost.
+## Ties
+- Encode score + earlier timestamp into the sort value.`],
+
+['hotel-booking','Hotel reservation (Booking.com)','M','Inventory · Consistency · Overbooking',
+'Design a hotel booking site that shows availability and takes reservations.',
+'Search hotels by city and dates|Book a room type for a date range|Cancel|No double booking (or controlled overbooking)',
+'5,000 hotels · 1M rooms · 3 bookings/s, spikes in sales',
+[['Inventory per room type per date','inventory|per date|room type'],['Atomic decrement with a check','atomic|optimistic|version|for update|transaction|constraint'],['Idempotent reservation API','idempoten'],['Search served from a cache or replica','cache|replica|search'],['Payment then confirm, or hold then pay','payment|hold|pending'],['Overbooking limit','overbook'],['SQL for strong consistency','sql|acid|transaction']],
+`## Data
+- room_type_inventory(hotelId, roomTypeId, date, total, reserved). One row per day.
+## Booking
+- One transaction: for each night, UPDATE … SET reserved = reserved + 1 WHERE … AND reserved < total*1.1 (10% overbooking) — or optimistic locking with a version column. If any night fails, roll back.
+- Reservation row with an idempotency key from the client so a double-click doesn't book twice. Status PENDING → PAID → CONFIRMED, or CANCELLED (inventory released).
+## Search
+- Search service reads cached availability (seconds stale is fine); the booking step is authoritative.
+## Scale
+- Low write rate: a single SQL primary sharded by hotelId is plenty.
+## Trade-offs
+- Exact availability in search is expensive; stale search + strict booking check is the standard compromise.`],
+
+['distributed-queue','Distributed message queue (Kafka)','H','Log · Partitions · Replication',
+'Design a durable, high-throughput message queue that producers write to and many consumers read from.',
+'Publish to topics|Many consumer groups read independently|Keep messages for days|Ordering within a key|Survive broker failures',
+'1M messages/s · 1 KB each · 7 days retention',
+[['Append-only log per partition','append|log|segment'],['Partitions for parallelism; key-based routing','partition'],['Consumer groups with offsets','consumer group|offset'],['Replication with leader and followers (ISR)','replica|leader|follower|isr'],['Acks setting and durability','acks|durab|fsync'],['Ordering only within a partition','order'],['Retention and compaction','retention|compaction'],['Delivery semantics: at-least-once / exactly-once','at.?least|exactly.?once|at.?most|idempoten']],
+`## Storage
+- Each topic split into partitions; each partition is an append-only log of segment files on disk. Sequential writes and zero-copy reads make it fast.
+## Producers
+- Choose a partition by key hash (ordering per key) or round-robin. acks=all waits for in-sync replicas.
+## Consumers
+- Consumer groups: each partition read by one consumer in the group; offsets committed to the broker. Rebalance on join/leave.
+## Replication
+- Leader + followers per partition; in-sync replica set; controller (KRaft/ZooKeeper) elects new leaders.
+## Retention
+- Delete by time/size, or log compaction keeps the latest value per key.
+## Semantics
+- At-least-once by default (commit after processing); exactly-once with idempotent producers + transactions.
+## Trade-offs
+- Ordering is only per partition; more partitions = more throughput but more rebalancing.`],
+
+['api-gateway','API gateway','M','Routing · Auth · Rate limiting',
+'Design the gateway that sits in front of all your microservices.',
+'Route requests to services|Authenticate tokens|Rate limit|Request logging and metrics|Zero-downtime config changes',
+'200k requests/s · adds under 5 ms',
+[['Routing table by path / host','rout|path|host'],['Auth: validate JWT or call auth service','jwt|token|auth|oauth'],['Rate limiting','rate limit'],['Stateless and horizontally scaled','stateless|horizontal|scale out'],['Service discovery','discovery|consul|registry|kubernetes|dns'],['Timeouts, retries and circuit breakers','timeout|retry|circuit'],['TLS termination','tls|ssl|https'],['Observability: logs, metrics, tracing','trac|metric|log']],
+`## Responsibilities
+- TLS termination, routing by host/path, auth (verify JWT signature locally, cache introspection results), rate limiting, request/response transforms, CORS, metrics and tracing headers.
+## Design
+- Stateless gateway nodes behind a load balancer (Envoy/Kong/NGINX). Routes and plugins from a config store, hot reloaded.
+- Upstreams found via service discovery; per-route timeouts, retries (idempotent methods only) and circuit breakers.
+## Deep dives
+- Keep the gateway thin: no business logic, or it becomes a monolith bottleneck.
+- Backend-for-frontend gateways per client type if needs differ.
+## Trade-offs
+- A central gateway simplifies cross-cutting concerns but is a critical dependency; run it redundant across zones.`],
+
+['cdn','Content delivery network','H','Edge caching · DNS · Origin shield',
+'Design a CDN that serves images, videos and static files from servers close to users.',
+'Serve cached files from edge locations|Fetch from origin on a miss|Purge content quickly|Protect the origin from spikes',
+'Hundreds of edge locations · Tbps of traffic',
+[['Route users to the nearest edge (Anycast / GeoDNS)','anycast|geo.?dns|dns|nearest'],['Edge cache with TTL and Cache-Control','cache.?control|ttl|edge cache'],['Pull on miss, or push popular content','pull|push|miss'],['Origin shield / tiered caching','shield|tier|mid.?tier'],['Purge / invalidation','purge|invalidat'],['Versioned URLs for static assets','version|hash in|fingerprint'],['Request coalescing for hot misses','coalesc|collapse|single'],['TLS at the edge','tls|ssl|certificate']],
+`## Routing
+- Anycast IPs or GeoDNS send each user to the nearest healthy edge PoP.
+## Edge
+- Each PoP has many cache servers (SSD + RAM). Key = URL (+ selected headers). Respect Cache-Control/TTL.
+- Miss: ask a regional shield (tiered cache) before the origin, so the origin sees one request per object per region. Coalesce concurrent misses.
+## Invalidation
+- Purge API fans out to PoPs; better: versioned file names (app.3f2a.js) so new content never needs a purge.
+## Extras
+- TLS termination at the edge, compression, DDoS absorption.
+## Trade-offs
+- Long TTLs mean high hit rates but stale content; versioned URLs give both.`],
+
+['job-scheduler','Distributed job scheduler (cron at scale)','M','Queues · Leases · Exactly-once-ish',
+'Design a service that runs millions of scheduled and recurring jobs reliably.',
+'Schedule one-off and cron jobs|Run each job once at its time|Retry failures|Show job history and status',
+'10M jobs/day · trigger within seconds of the due time',
+[['Jobs table indexed by next run time','next.?run|due|index'],['Scheduler polls due jobs and enqueues','poll|scan|enqueue'],['Workers pull from a queue','worker|queue'],['Avoid double runs: leases or locks','lease|lock|claim|select .*skip locked|visibility timeout'],['Retries with backoff and max attempts','retry|backoff|attempt'],['Idempotent job handlers','idempoten'],['Partition scheduling across nodes','partition|shard|bucket'],['Execution history','history|log|status']],
+`## Data
+- jobs(id, cron, payload, nextRunAt, status, owner); runs(jobId, startedAt, status, attempt).
+## Scheduling
+- Scheduler nodes each own some partitions (by job ID hash). Every second: SELECT jobs WHERE nextRunAt <= now FOR UPDATE SKIP LOCKED, push to a queue, set nextRunAt to the following occurrence.
+## Execution
+- Workers pull from the queue with a visibility timeout (lease). Success: ack and record. Failure or lease expiry: retried with backoff, up to N attempts, then dead-letter.
+- Handlers must be idempotent because at-least-once delivery can repeat a run.
+## Scale
+- Time-bucketed tables (minute buckets) avoid scanning a huge index.
+## Trade-offs
+- True exactly-once is impractical; at-least-once + idempotency is the norm.`],
+
+['instagram','Photo sharing (Instagram)','H','Media · Feed · CDN',
+'Design an app where users post photos, follow others and scroll a feed.',
+'Upload photos with captions|Follow users|Home feed|Likes and comments|Profile pages',
+'500M daily users · 100M photos a day',
+[['Photos in object storage behind a CDN','s3|blob|object stor|cdn'],['Several resized versions','resiz|thumbnail|variant'],['Metadata DB sharded','shard|metadata|database'],['Feed generation: fan-out','fan.?out|feed'],['Like and comment counters','counter|like'],['Follow graph storage','follow|graph'],['Presigned uploads','presigned|direct upload']],
+`## Upload
+- Client asks for a presigned URL, uploads to object storage; an async job makes resized versions; metadata row created (postId, userId, caption, sizes).
+## Feed
+- Same as a news feed: hybrid fan-out into per-user feed caches; celebrities pulled at read time.
+## Data
+- Posts and comments sharded by postId/userId (Cassandra or sharded Postgres). Follow graph in its own store. Like counts kept as counters updated asynchronously.
+## Serving
+- Images via CDN; feed API returns IDs + CDN URLs.
+## Trade-offs
+- Counters are eventually consistent; exact like counts aren't worth hot-row contention.`]
+];
+const PROB_SD_2=[
+['twitter-search','Search for posts (Twitter search)','H','Inverted index · Sharding',
+'Design search over all public posts, with new posts searchable within seconds.',
+'Keyword search over posts|New posts searchable in seconds|Rank by recency and engagement|Billions of posts',
+'500M posts a day · 50k searches/s',
+[['Inverted index (term → post IDs)','inverted|index|posting'],['Real-time ingestion pipeline','kafka|stream|real.?time|ingest'],['Shard by time and/or term','shard|partition|time'],['Scatter-gather query','scatter|gather|fan.?out|merge'],['Ranking','rank|score|engagement'],['Caching popular queries','cache']],
+`## Ingestion
+- New post → Kafka → indexer tokenises text → appends post ID to posting lists in an in-memory index for the current time slice.
+## Index
+- Time-sharded: recent shards in memory (fast to append), older shards on disk/SSD. Each shard replicated.
+## Query
+- Broker scatters the query to shards (newest first), each returns top hits; broker merges, ranks by recency + engagement, returns a page. Early stop once enough fresh results.
+## Extras
+- Cache hot queries for seconds; spell correction; filters (from:, lang:).
+## Trade-offs
+- Time sharding makes recent search fast; deep historical search hits more shards.`],
+
+['google-maps','Maps and navigation (Google Maps)','H','Graphs · Tiles · ETA',
+'Design a maps app that shows the map, finds routes and estimates arrival times.',
+'Show map tiles at many zoom levels|Directions from A to B|ETA with live traffic|Rerouting during a trip',
+'1B users · 100k route requests/s',
+[['Pre-rendered map tiles served by CDN','tile|cdn'],['Road graph','graph|node|edge'],['Routing algorithm: Dijkstra / A* / contraction hierarchies','dijkstra|a\\*|a-star|contraction|hierarch'],['Partition the graph into regions','partition|region|shard'],['Live traffic from phone locations','traffic|location|gps'],['ETA model','eta|predict|machine learning|ml'],['Geocoding addresses','geocod|address']],
+`## Map display
+- World pre-rendered into tiles per zoom level (vector tiles today), stored in object storage, served by CDN.
+## Routing
+- Road network as a weighted graph. Plain Dijkstra is too slow at country scale; use contraction hierarchies / A* with precomputed shortcuts, and partition the graph into regions with boundary nodes.
+## Traffic and ETA
+- Phones stream anonymised location updates → stream processing computes speeds per road segment → edge weights updated every minute; ML model predicts ETA from live + historical speeds.
+## Navigation
+- Client follows the route; server pushes reroute if traffic changes a lot.
+## Trade-offs
+- Precomputation makes queries fast but must be refreshed when weights change; live weights are applied as overlays.`],
+
+['ad-click-aggregation','Ad click aggregation','H','Streaming · Exactly-once · Reconciliation',
+'Design a system that counts ad clicks per ad per minute for billing and dashboards.',
+'Count clicks per ad per minute|Results within a few minutes|Accurate enough to bill advertisers|Filter bot clicks',
+'1B clicks a day · peak 50k/s',
+[['Click log to Kafka','kafka|log|queue'],['Stream aggregation by ad and minute window','flink|spark|stream|window|aggregat'],['Exactly-once or dedup by click ID','exactly.?once|dedup|idempoten|click id'],['Handle late events with watermarks','late|watermark'],['Batch reconciliation for billing','batch|reconcil|lambda'],['OLAP store for queries','olap|druid|clickhouse|pinot|bigquery'],['Fraud / bot filtering','fraud|bot|filter']],
+`## Pipeline
+- Click → redirect server logs event (clickId, adId, time) → Kafka → Flink job keyed by adId, 1-minute tumbling windows with watermarks for late events → results to an OLAP store (Druid/ClickHouse/Pinot).
+## Accuracy
+- Dedup on clickId within the window; Flink checkpoints + transactional sink give exactly-once results.
+- Raw events also land in a data lake; a daily batch recomputes exact counts and reconciles with the stream for billing.
+## Fraud
+- Filter by IP/device rate, known bots, before counting billable clicks.
+## Trade-offs
+- Streaming gives fast dashboards; batch remains the billing source of truth.`],
+
+['live-comments','Live comments on a live stream','M','Pub/sub · Fan-out · WebSockets',
+'Design live comments for a video stream watched by millions at once.',
+'Viewers post comments|Everyone watching sees them within a second|Huge streams with a million viewers',
+'1M viewers on one stream · 5k comments/s',
+[['WebSocket / SSE connections to edge servers','websocket|sse|server.?sent|long.?poll'],['Pub/sub per stream','pub.?sub|channel|topic|redis'],['Edge servers subscribe only to streams their viewers watch','subscribe|edge|gateway'],['Sample or throttle comments for huge streams','sampl|throttl|rate|drop'],['Store comments for replay','store|persist|database|replay'],['Moderation filter','moderat|filter|spam']],
+`## Flow
+- Viewer posts → comment service (moderation, rate limit) → stores it → publishes to the stream's pub/sub channel.
+- Viewers hold WebSocket/SSE connections to gateway servers; each gateway subscribes to the channels its viewers watch and fans out locally.
+## Huge streams
+- A million viewers can't read 5k comments/s: sample to ~20/s per viewer, prefer friends' comments and highlighted ones.
+## Scale
+- Two-level fan-out: pub/sub → thousands of gateways → their connections. Gateways scale horizontally.
+## Trade-offs
+- Dropping comments is fine; viewers can't read them all anyway.`],
+
+['web-cache-invalidation','Cache consistency with the database','M','Invalidation · CDC',
+'Design how a busy service keeps a Redis cache in sync with its database.',
+'Reads mostly from cache|Writes go to the database|Cache never stays stale for long|No stampede when a hot key expires',
+'100k reads/s · 2k writes/s',
+[['Cache-aside read path','cache.?aside|lazy'],['Delete (not update) the key on write','delete|invalidat'],['Change data capture to invalidate','cdc|debezium|binlog|change data'],['TTL as a safety net','ttl|expir'],['Race between read and write explained','race|stale|order'],['Stampede protection','stampede|thundering|lock|single.?flight|coalesc'],['Write-through / write-behind compared','write.?through|write.?behind|write.?back']],
+`## Read
+- Cache-aside: read Redis; on miss read the DB and SET with a TTL.
+## Write
+- Update the DB, then DELETE the cache key (not SET, which races with concurrent readers writing old values).
+- Better: change data capture (Debezium on the binlog) emits row changes → invalidator deletes keys. Survives app crashes between DB write and cache delete.
+## Races
+- Reader misses, reads old row, writer updates + deletes, reader then sets the old value: a short TTL or a delayed second delete (double delete) bounds the staleness.
+## Stampede
+- Single-flight lock per key, or serve stale while one caller refreshes; jitter TTLs.
+## Trade-offs
+- Write-through keeps cache fresh but caches cold data; cache-aside caches only what is read.`],
+
+['shopping-cart','E-commerce checkout (Amazon)','H','Inventory · Orders · Sagas',
+'Design the cart, checkout and order flow for a large online store.',
+'Add items to a cart|Checkout with address and payment|Reserve stock so we don\'t oversell|Order tracking',
+'50k orders/min on sale days',
+[['Cart store (key-value per user)','cart|redis|dynamo|key.?value'],['Inventory reservation with expiry','reserv|inventory|stock'],['Order service with a state machine','order|state|status'],['Saga across inventory, payment and shipping','saga|compensat|orchestrat|choreograph'],['Idempotent payment','idempoten|payment'],['Events to downstream services','event|kafka|queue'],['Handling flash sales','flash|spike|queue|waiting room']],
+`## Cart
+- Cart service stores carts per user in a key-value store (DynamoDB); guest carts by session.
+## Checkout (saga)
+- Order service creates order PENDING → inventory service reserves stock (conditional decrement, expires in 15 min) → payment service charges with an idempotency key → order CONFIRMED → event to shipping and notifications.
+- Any step fails → compensations: release stock, refund, mark CANCELLED.
+## Inventory
+- Per SKU per warehouse counts; reserve with UPDATE … WHERE available >= qty. Hot SKUs on sale: split stock into buckets or pre-allocate.
+## Sale days
+- Queue checkout requests, autoscale, show "high demand" waiting room.
+## Trade-offs
+- Sagas give availability across services at the cost of temporary inconsistency handled by compensation.`],
+
+['social-graph','Social graph (followers / friends)','M','Graph storage · Sharding',
+'Design storage for who-follows-whom that powers follower lists, "people you may know" and feed fan-out.',
+'Follow and unfollow|List followers and following with pagination|Check if A follows B|Mutual friends',
+'1B users · 100B edges',
+[['Edges table in both directions','edge|both direction|reverse|follower|following'],['Shard by user ID','shard|partition'],['Pagination by cursor','cursor|paginat'],['Counts stored separately','count'],['Cache hot lists','cache'],['Mutual friends via set intersection','intersect|mutual']],
+`## Data
+- Two tables (or one with both directions): following(userId, targetId, createdAt) and followers(userId, sourceId, createdAt). Each sharded by the first column, so each list lives on one shard.
+- Follow = write both rows (async repair if one fails), increment counters.
+## Queries
+- Lists: range scan with cursor on createdAt. Does A follow B: point lookup.
+- Mutual friends: intersect two sorted lists (cache for popular users).
+## Scale
+- Celebrities with 100M followers: their follower list split across sub-partitions.
+## Trade-offs
+- A graph database helps for multi-hop queries; for 1-hop at this scale, sharded key-value tables win.`],
+
+['spotify','Music streaming (Spotify)','M','CDN · Metadata · Recommendations',
+'Design a music streaming app with search, playlists and instant playback.',
+'Stream songs with no gaps|Search artists and songs|Playlists|Offline downloads',
+'500M users · 100M tracks',
+[['Audio files in object storage + CDN','s3|blob|object stor|cdn'],['Several bitrates','bitrate|quality'],['Metadata DB and search index','metadata|search|elastic|index'],['Prefetch the next track','prefetch|buffer|next track'],['Playlists storage','playlist'],['Offline with encrypted downloads and licences','offline|drm|licen|encrypt']],
+`## Playback
+- Tracks encoded in several bitrates, stored in object storage, served via CDN in small chunks. Client buffers ahead and prefetches the next song for gapless play.
+## Catalogue
+- Metadata (artists, albums, tracks) in SQL; search via Elasticsearch.
+## Users
+- Playlists, likes and history in a key-value store sharded by userId.
+## Offline
+- Encrypted downloads with licences that expire unless the app checks in.
+## Extras
+- Play events to Kafka for royalties and recommendations.`],
+
+['parking-garage-system','Parking reservation platform','E','Inventory · Payments',
+'Design a system where drivers reserve spots in garages across a city.',
+'Search garages near a place|Reserve a spot for a time window|Pay and get a ticket|Garages see occupancy',
+'1,000 garages · 10k reservations an hour',
+[['Spots/time-slot inventory','inventory|slot|availability'],['Prevent double booking with a transaction','transaction|lock|unique|constraint|atomic'],['Geo search for garages','geo|nearby|location'],['Payment with idempotency','payment|idempoten'],['Cancellation and no-show rules','cancel|no.?show|refund'],['SQL is enough at this scale','sql|postgres|mysql']],
+`## Data
+- garages, spots(garageId, type), reservations(spotId, start, end, status). Exclusion constraint or check-then-insert in a transaction prevents overlapping reservations.
+## Search
+- Garages by geohash/radius, then availability = spots minus overlapping reservations (cached per hour slot).
+## Booking
+- Reserve (PENDING, 10 min) → pay (idempotent) → CONFIRMED + QR ticket. Cancel before start for a refund.
+## Scale
+- Low traffic: one SQL primary + replicas is fine.`],
+
+['digital-wallet','Digital wallet (Paytm / PayPal balance)','H','Ledger · Consistency · Transfers',
+'Design a wallet where users hold a balance and send money to each other.',
+'Add money from a bank|Transfer between users instantly|Balance always correct|Statement history',
+'10k transfers/s',
+[['Double-entry ledger','ledger|double.?entry|debit|credit'],['Atomic transfer in one transaction','transaction|atomic|acid'],['Shard by account; cross-shard transfers','shard|partition|cross.?shard|two.?phase|saga'],['Idempotency keys','idempoten'],['No negative balances','negative|overdraft|check balance'],['Event sourcing / audit trail','event sourc|audit|immutable|append'],['Reconciliation','reconcil']],
+`## Ledger
+- Append-only entries; each transfer = debit A + credit B in one DB transaction, with a check that A's balance stays ≥ 0 (row lock on A's balance row or conditional update).
+## Scale
+- Shard accounts by ID. Same-shard transfers are local transactions; cross-shard uses a saga: debit A with a pending entry → credit B → finalise; compensate on failure. (Or a ledger built for it, like TigerBeetle.)
+## Safety
+- Idempotency key per transfer request; every entry immutable; balances can be recomputed from the ledger.
+## Reconciliation
+- Daily match against bank settlement files.
+## Trade-offs
+- Strong consistency per account limits hot-account throughput; batch or split hot merchant accounts.`],
+
+['flash-sale','Flash sale (limited stock, huge spike)','H','Spikes · Inventory · Queues',
+'Design a flash sale where 1,000 phones go on sale at noon and a million people click Buy.',
+'Sell exactly the stock, never more|Stay up under the spike|Fair: first come, first served|Unpaid orders return stock',
+'1M users in the first seconds · 1,000 items',
+[['Static pages and CDN for browsing','cdn|static'],['Stock counter in Redis with atomic decrement','redis|decr|atomic|lua'],['Queue orders after a successful decrement','queue|kafka|async'],['Rate limit and bot protection','rate limit|captcha|bot'],['Payment deadline returns stock','timeout|expire|return stock|release'],['Reject early once sold out','sold out|reject|early'],['DB as final record with idempotent writes','database|idempoten|unique']],
+`## Before the sale
+- Product page fully static on the CDN; countdown on the client; stock count preloaded into Redis.
+## At noon
+- Gateway rate-limits per user/IP, blocks bots. Buy → Redis DECR (Lua script checks > 0). Only the first 1,000 succeed; everyone else gets "sold out" instantly without touching the DB.
+- Winners get a token; order creation is queued (Kafka) and written to the DB by workers at a steady pace, idempotent by userId+saleId.
+## After
+- 10-minute payment window; unpaid orders INCR the stock back.
+## Trade-offs
+- Redis is the gatekeeper; if it fails over and loses a decrement, the DB unique checks still prevent overselling.`],
+
+['config-service','Feature flags and config service','M','Push · Caching · Consistency',
+'Design a service that lets engineers change feature flags and config without redeploying.',
+'Create flags with targeting rules (% rollout, user lists)|Apps see changes within seconds|Apps keep working if the service is down|Audit log',
+'10k app instances · 100k flag checks/s per instance',
+[['Evaluate flags locally in an SDK','sdk|local|in.?memory|client.?side'],['Push updates via streaming or polling','stream|sse|websocket|poll|push|watch'],['Cache last known config on disk','cache|disk|fallback|last known'],['Percentage rollout with consistent hashing','percent|hash|bucket|rollout'],['Versioning and audit','version|audit'],['Strongly consistent store (etcd / DB)','etcd|zookeeper|consul|database']],
+`## Design
+- Admin UI → config API → strongly consistent store (Postgres or etcd), each change versioned with an audit entry.
+- SDK in every app keeps all flags in memory and evaluates locally (no network per check). It gets updates via SSE stream or polling with ETags; falls back to the last copy on disk if the service is down.
+## Rollouts
+- % rollout: hash(flagKey + userId) mod 100 < percent — stable per user.
+## Safety
+- Kill switch flags, gradual rollout, change approvals for production.`],
+
+['url-preview','Link preview service (unfurling)','E','Fetching · Caching · Safety',
+'Design the service that shows a title, image and description when someone pastes a link in chat.',
+'Fetch a page and extract title, description and image|Fast for popular links|Safe against malicious URLs',
+'50k links/s pasted · 80% are repeats',
+[['Cache previews by normalised URL','cache|normali'],['Async fetch with a placeholder','async|queue|worker|placeholder'],['Parse Open Graph tags','open graph|og:|meta tag'],['Timeouts and size limits','timeout|size limit|limit'],['SSRF protection: block private IPs','ssrf|private ip|internal|metadata'],['Proxy and re-host images','proxy|re.?host|image']],
+`## Flow
+- Message with a URL → preview service checks cache (key = normalised URL). Hit: return. Miss: return a placeholder, queue a fetch job.
+- Fetcher downloads with strict timeout and size cap, parses Open Graph/Twitter meta tags, downloads the image through an image proxy (resized, re-hosted), stores the result with a TTL, pushes an update to the chat.
+## Safety
+- SSRF: resolve DNS and block private/internal IP ranges and cloud metadata addresses; limit redirects; no cookies.
+## Trade-offs
+- Caching shared previews saves fetches but can show stale titles; TTL of a day is typical.`],
+
+['recommendation','Recommendations ("You may also like")','H','Offline training · Online serving',
+'Design recommendations for an online store\'s home page and product pages.',
+'Personalised home page items|"Similar items" on product pages|Update as the user browses|Serve in under 100 ms',
+'100M users · 10M products',
+[['Collect events (views, buys) in a log','event|kafka|log|click'],['Candidate generation then ranking','candidate|ranking|two.?stage|retriev'],['Embeddings and nearest-neighbour search','embedding|vector|ann|nearest|faiss'],['Offline training pipeline','offline|training|batch|model'],['Feature store','feature store|feature'],['Cache precomputed lists','precompute|cache'],['Cold start','cold.?start|popular'],['A/B testing','a/b|experiment']],
+`## Data
+- User events → Kafka → data lake. Features (user history, item stats) in a feature store.
+## Model
+- Offline: train item and user embeddings (two-tower / matrix factorisation) daily; build an ANN index of item vectors.
+## Serving
+- Candidate generation: ANN lookup from the user vector + co-purchase lists + popular items (hundreds). Ranking: a heavier model scores candidates with fresh features. Business rules filter out-of-stock.
+- "Similar items": precomputed per product.
+## Extras
+- Cold start: popular in category, then adapt after a few clicks. A/B test every model change.`],
+
+['online-judge','Online judge (LeetCode itself)','M','Sandboxing · Queues',
+'Design a site where users submit code that is run against hidden tests.',
+'Submit code in many languages|Run against tests with time and memory limits|Results in seconds|Contests with leaderboards',
+'Contest peak: 5k submissions/min',
+[['Queue submissions to workers','queue|worker|kafka|sqs'],['Sandbox: containers with limits, no network','sandbox|container|docker|gvisor|firecracker|seccomp|isolat'],['Time and memory limits','time limit|memory limit|cgroup'],['Test cases stored securely','test case|hidden|s3'],['Return results via polling or WebSocket','poll|websocket|push'],['Leaderboard during contests','leaderboard|sorted set|redis'],['Autoscale workers for contests','autoscal|scale']],
+`## Flow
+- Submit → API stores the submission (PENDING) → queue → judge workers pull, run the code in a sandbox (container/microVM, no network, CPU/memory cgroups, read-only FS), compile, run each test with limits, compare output.
+- Result saved; client polls or gets a WebSocket push.
+## Contests
+- Pre-scale workers before start; leaderboard in a Redis sorted set by score and penalty time.
+## Safety
+- Run as an unprivileged user, kill on timeout, wipe the sandbox after each run.`],
+
+['airbnb','Home rentals (Airbnb)','M','Search · Availability · Bookings',
+'Design a marketplace for booking homes for date ranges.',
+'Hosts list homes with a calendar|Guests search by place, dates and price|Book and pay|Reviews',
+'10M listings · 100k bookings a day',
+[['Search with geo and filters (Elasticsearch)','elastic|search|geo|filter'],['Availability calendar per listing per date','calendar|availability|per date|per night'],['Booking with a transaction or lock to avoid double booking','transaction|lock|double|atomic|constraint'],['Payment hold then capture','payment|hold|capture|escrow'],['Cache search results','cache'],['Reviews after the stay','review']],
+`## Search
+- Listings indexed in Elasticsearch (location, price, amenities). Availability filter via a per-night availability bitmap per listing kept in the index or checked after retrieval.
+## Booking
+- availability(listingId, date) rows; booking transaction locks the date rows and fails if any is taken; reservation PENDING → host accepts (or instant book) → payment captured → CONFIRMED.
+## Payments
+- Charge guest at booking, pay host after check-in.
+## Trade-offs
+- Search availability can be slightly stale; the booking transaction is authoritative.`],
+
+['food-delivery','Food delivery (Swiggy / Zomato)','H','Dispatch · Geo · Real-time',
+'Design a food delivery app connecting customers, restaurants and delivery partners.',
+'Browse restaurants near me|Place and pay for an order|Assign a delivery partner|Live tracking',
+'1M orders a day · peaks at lunch and dinner',
+[['Restaurant search by location','geo|nearby|location|search'],['Order state machine','state|status|placed|accepted|picked'],['Dispatch: assign a nearby partner','dispatch|assign|match|nearest'],['Partner location stream and geo index','location|geohash|redis|stream'],['Live tracking over WebSocket','websocket|push|tracking'],['Payment and refunds','payment|refund'],['ETA prediction','eta|predict']],
+`## Ordering
+- Search restaurants by geohash + open status + delivery radius. Cart → order (PLACED) → payment → restaurant accepts → PREPARING.
+## Dispatch
+- Partners stream location to a location service (Redis geo index). Dispatcher picks candidates near the restaurant, scores by distance, current load and ETA to food-ready time, offers with a timeout, locks the assignment atomically. Batch two orders from one area when it helps.
+## Tracking
+- Partner app sends location every few seconds; customer app gets updates over WebSocket.
+## Peaks
+- Autoscale stateless services; shard by city.`],
+
+['counter-service','Distributed counter (likes / views)','M','Sharded counters · Batching',
+'Design a counter service for likes and views on posts that get millions of hits.',
+'Increment counts at very high rates|Read counts fast|Approximate in real time, exact eventually|Unlike / remove',
+'1M increments/s on hot posts',
+[['Sharded counters to avoid a hot row','shard|split|sub.?counter|bucket'],['Batch increments in memory or a queue','batch|buffer|queue|kafka|aggregat'],['Redis INCR for real-time counts','redis|incr'],['Periodic flush to the DB','flush|persist|database|write back'],['Dedup likes per user','dedup|unique|set|per user'],['Cache reads','cache']],
+`## Writes
+- Likes: store (userId, postId) uniquely to prevent double likes; then increment the counter.
+- Counter: N sub-counters per hot key (counter:post:k for k in 0..N-1), increment a random one; or buffer increments in a queue and aggregate per second.
+## Reads
+- Sum sub-counters (cached for a second) or read a Redis value maintained by the aggregator.
+## Durability
+- Aggregator flushes totals to the DB periodically; events in Kafka allow replay.
+## Trade-offs
+- Exact real-time counts on hot rows don't scale; a second of lag is fine for likes and views.`],
+
+['message-board','Q&A site (Stack Overflow / Reddit)','M','Voting · Ranking · Caching',
+'Design a site with posts, comments, votes and a ranked front page.',
+'Post questions and answers|Vote up/down|Ranked lists: hot, new, top|Threaded comments',
+'10M daily users · reads ≫ writes',
+[['SQL for posts, comments, votes','sql|postgres|mysql|relational'],['Unique vote per user per item','unique|one vote|per user'],['Hot ranking formula with time decay','hot|decay|score|wilson|rank'],['Precompute ranked lists in a cache','precompute|cache|redis|sorted set'],['Comment trees (adjacency or path)','tree|parent|path|nested'],['Full-text search','search|elastic|full.?text'],['CDN / page cache for anonymous users','cdn|page cache|anonymous']],
+`## Data
+- posts, comments(parentId, path), votes(userId, itemId, value) with a unique key; vote counts denormalised on posts.
+## Ranking
+- Hot score = log10(votes) + age/45000 (Reddit-style); Wilson score for "best" comments. Background job keeps ranked lists in Redis sorted sets per board.
+## Reads
+- Anonymous pages cached at the CDN for seconds; logged-in pages from cache + replicas.
+## Comments
+- Stored with a materialised path for quick subtree loads; paginate big threads.`],
+
+['multiplayer-game','Real-time multiplayer game backend','H','UDP · Authoritative server · Matchmaking',
+'Design the backend for a fast online multiplayer game (like a battle royale).',
+'Matchmaking by skill and region|Game state synced to all players in real time|Cheat resistant|Stats after the match',
+'1M concurrent players · 100 players per match · 30 updates/s',
+[['Matchmaking queue by skill and region','matchmak|skill|elo|mmr|region'],['Dedicated authoritative game servers','authoritative|dedicated|game server'],['UDP with client prediction / interpolation','udp|prediction|interpolat|lag compens'],['Tick rate and state deltas','tick|delta|snapshot'],['Interest management (only nearby players)','interest|area of interest|nearby|visibility'],['Anti-cheat: server validates moves','cheat|validat'],['Allocate servers per region, autoscale','allocat|autoscal|fleet|agones']],
+`## Matchmaking
+- Players join a queue per region/mode; matcher groups by skill rating and wait time, then asks the fleet manager for a game server.
+## Game server
+- Authoritative simulation at 30 ticks/s; clients send inputs, server validates and sends state deltas over UDP. Clients predict their own movement and interpolate others; server does lag compensation for hits.
+- Interest management: each client only gets entities near it.
+## Fleet
+- Game servers as containers (Agones on Kubernetes) per region, autoscaled.
+## After the match
+- Results to a stats service and leaderboards via a queue.`],
+
+['news-aggregator','News aggregator (Google News)','M','Crawling · Clustering · Ranking',
+'Design an app that collects articles from thousands of publishers and groups them into stories.',
+'Fetch new articles from RSS and sites|Group articles about the same story|Personalised and top stories|Fresh within minutes',
+'50k publishers · 1M new articles a day',
+[['Fetch via RSS polling / crawler','rss|crawl|poll|fetch'],['Dedup and cluster similar articles','cluster|dedup|similar|simhash|embedding'],['Rank stories by freshness and source authority','rank|fresh|authority|score'],['Per-user personalisation','personal|interest|user profile'],['Cache front pages per region','cache|region'],['Search index','search|index']],
+`## Ingestion
+- Scheduler polls RSS feeds (frequency by publisher activity) and crawls sites without feeds; extracts article text and metadata.
+## Clustering
+- Embed article text; near-duplicate detection (SimHash) + online clustering groups articles into stories.
+## Ranking
+- Story score = freshness + number/authority of sources + engagement. Personalised ranking adds the user's topic interests.
+## Serving
+- Top stories precomputed per region every few minutes and cached; personalised pages assembled from cached stories.`],
+
+['webhook-delivery','Webhook delivery service','M','Retries · Ordering · Isolation',
+'Design a service (like Stripe webhooks) that sends events to thousands of customer URLs.',
+'Deliver events to customer endpoints|Retry for up to 3 days|Signed payloads|Slow customers must not slow others',
+'50k events/s',
+[['Queue per customer or partition by customer','per customer|partition|queue'],['Retries with exponential backoff','retry|backoff|exponential'],['Signed payloads (HMAC)','hmac|sign'],['Timeouts and isolation of slow endpoints','timeout|isolat|bulkhead|slow'],['Dead-letter and manual replay','dead.?letter|replay|dlq'],['At-least-once and idempotency for receivers','at.?least|idempoten|event id'],['Disable endpoints that keep failing','disable|circuit']],
+`## Flow
+- Producer services publish events → event store (durable) → dispatcher enqueues deliveries partitioned by customer endpoint.
+- Delivery workers POST with an HMAC signature header and event ID, 10 s timeout.
+## Retries
+- Non-2xx: retry with exponential backoff (1 min … 12 h) for 3 days; then dead-letter, visible in the dashboard with manual replay.
+## Isolation
+- Per-endpoint concurrency limits so one slow customer only backs up its own queue; circuit-break and auto-disable endpoints failing for days.
+## Semantics
+- At-least-once; receivers dedup by event ID. Ordering not guaranteed; include timestamps.`],
+
+['video-conferencing','Video calls (Zoom / Meet)','H','WebRTC · SFU · Signalling',
+'Design group video calls with screen sharing.',
+'1:1 and group calls up to 100|Low latency audio and video|Screen sharing|Join by link',
+'1M concurrent meetings',
+[['Signalling server for joining','signal'],['WebRTC media over UDP','webrtc|udp|rtp|srtp'],['STUN / TURN for NAT traversal','stun|turn|nat'],['SFU forwards streams (not MCU mixing)','sfu|selective forward|mcu'],['Simulcast / adaptive bitrate','simulcast|bitrate|layers|svc'],['Region-based media servers','region|nearest|geo'],['Recording via a bot participant','record']],
+`## Join
+- Client opens the meeting link → signalling service (WebSocket) authenticates and exchanges SDP offers/answers and ICE candidates.
+## Media
+- WebRTC over UDP (SRTP). STUN finds public addresses; TURN relays when direct paths are blocked.
+- Groups: each client sends its stream once to an SFU (selective forwarding unit) which forwards to others — cheap compared with MCU mixing.
+- Simulcast: clients send several qualities; the SFU picks per receiver based on bandwidth and layout.
+## Scale
+- SFUs in many regions; a meeting lives on one SFU (or cascaded SFUs for global meetings).
+## Extras
+- Recording: a headless participant writes streams to storage.`],
+
+['distributed-lock','Distributed lock service','M','Leases · Consensus · Fencing',
+'Design a lock service that lets processes on different machines take exclusive locks.',
+'Acquire and release named locks|Locks expire if the holder dies|Never two holders at once|Highly available',
+'10k lock operations/s',
+[['Consensus store (ZooKeeper / etcd / Raft)','zookeeper|etcd|raft|paxos|consensus'],['Leases with TTL and heartbeats','lease|ttl|heartbeat|expir'],['Fencing tokens to stop stale holders','fencing|token|epoch|monotonic'],['Redis single-node SET NX PX and its limits','set nx|redlock|redis'],['Watch / notify waiters','watch|notify|wait'],['GC pauses and clock issues','gc|pause|clock']],
+`## Design
+- Lock state in a Raft-replicated store (etcd/ZooKeeper). Acquire = create key if absent with a lease; holder keeps the lease alive with heartbeats; lease expiry frees the lock.
+- Waiters watch the key (or ephemeral sequential nodes in ZooKeeper to avoid herding).
+## Safety
+- A paused holder can wake after its lease expired. Each grant returns a fencing token (increasing revision); the protected resource rejects writes with an older token.
+## Redis option
+- SET key value NX PX 30000 is fine for efficiency locks; for correctness, use consensus + fencing (Redlock is debated).`],
+
+['analytics-dashboard','Product analytics (event tracking)','M','Ingestion · OLAP · Funnels',
+'Design a system like Mixpanel that tracks user events and shows funnels and retention charts.',
+'SDK sends events from apps|Queries over billions of events in seconds|Funnels and retention|Custom properties',
+'5B events a day',
+[['Collector API and Kafka','collector|kafka|ingest'],['Columnar OLAP store','columnar|olap|clickhouse|druid|pinot|bigquery|parquet'],['Partition by time and project','partition|time'],['Pre-aggregations for common charts','pre.?aggregat|rollup|materiali'],['Funnel query by user and order of events','funnel'],['Schema for flexible properties','schema|json|propert']],
+`## Ingestion
+- SDK batches events → collector API (validates, enriches with geo/device) → Kafka → loaders write to a columnar store (ClickHouse) partitioned by project and day; raw copy in the data lake.
+## Queries
+- Columnar scans with compression make "count by property" fast. Funnels: group events by user ordered by time and check step order (windowFunnel in ClickHouse). Retention: cohorts by first-seen week.
+- Materialised rollups for dashboards.
+## Properties
+- Common fields as columns; custom properties in a map column.`],
+
+['blob-storage','Object storage (S3)','H','Durability · Erasure coding · Metadata',
+'Design an object store that keeps files safely for years.',
+'PUT, GET, DELETE objects in buckets|99.999999999% durability|Objects from bytes to terabytes|List by prefix',
+'Exabytes of data · millions of requests/s',
+[['Separate metadata service from data nodes','metadata'],['Replication or erasure coding','erasure|replicat|reed.?solomon'],['Multipart upload for large objects','multipart|chunk|part'],['Checksums and background scrubbing','checksum|scrub|bit rot|integrity'],['Placement across racks / zones','rack|zone|placement|failure domain'],['Listing via sorted metadata index','list|prefix|sorted'],['Garbage collection of deleted data','garbage|compaction|delete']],
+`## Architecture
+- API servers → metadata service (bucket/key → object version, size, chunk locations; stored in a sharded, replicated KV sorted by key for prefix listing) → data nodes that store chunks.
+## Durability
+- Small objects: 3 replicas across zones. Large/cold: erasure coding (e.g. 10 data + 4 parity) — survives 4 losses at 1.4× overhead.
+- Checksums on write and read; background scrubbers re-heal corrupted or lost chunks.
+## Uploads
+- Multipart: parts uploaded in parallel, then committed atomically in metadata.
+## Deletes
+- Mark deleted in metadata; garbage collector frees chunks later.`],
+
+['sms-otp','OTP / two-factor login service','E','Security · Rate limiting · Expiry',
+'Design the service that sends a one-time code by SMS or email and verifies it at login.',
+'Send a 6-digit code|Verify within 5 minutes|Block brute force|Works when one SMS provider fails',
+'5k OTPs/s at peak',
+[['Store hashed code with a TTL','hash|ttl|expir|redis'],['Attempt limits and lockout','attempt|lockout|brute|limit'],['Rate limit sends per number','rate limit|resend|throttl|cooldown'],['Multiple SMS providers with failover','provider|failover|fallback'],['Single use: delete after success','single use|delete|invalidat|one.?time'],['Constant-time compare','constant.?time|timing']],
+`## Send
+- Generate a random 6-digit code (CSPRNG), store hash(code) in Redis with 5-min TTL and an attempts counter, keyed by user/session. Send via SMS provider (fail over to a second provider); limit resends per number (e.g. 1/min, 5/hour).
+## Verify
+- Compare hashes in constant time; on success delete the key (single use); on failure increment attempts, lock after 5.
+## Extras
+- Prefer authenticator apps/passkeys where possible; watch for SMS pumping fraud by capping sends per country/prefix.`],
+
+['inventory-warehouse','Warehouse inventory system','M','Consistency · Events',
+'Design inventory tracking across many warehouses for an online store.',
+'Stock per product per warehouse|Reserve on order, deduct on ship|Show availability on product pages|Restocks and returns',
+'10M SKUs · 500 warehouses',
+[['Stock table per SKU per warehouse','sku|warehouse|stock'],['Reserve vs on-hand quantities','reserve|on.?hand|available'],['Atomic conditional updates','atomic|conditional|where .*>=|optimistic|version'],['Event log of movements','event|ledger|movement|audit'],['Cached availability for product pages','cache'],['Reconciliation with physical counts','reconcil|cycle count|audit']],
+`## Data
+- stock(sku, warehouseId, onHand, reserved). Available = onHand − reserved. Every change also appended to a movements log (received, reserved, shipped, returned).
+## Flows
+- Order: UPDATE stock SET reserved = reserved + q WHERE available >= q (choose warehouse by distance/stock). Ship: onHand −= q, reserved −= q. Cancel: reserved −= q.
+## Reads
+- Product page availability from a cache updated by stock events (slightly stale is fine).
+## Accuracy
+- Periodic cycle counts reconcile system numbers with shelves.`],
+
+['code-deploy','Deployment system (CI/CD)','M','Pipelines · Rollouts · Rollback',
+'Design a system that builds code and deploys it to thousands of servers safely.',
+'Build and test on each commit|Deploy to staging then production|Gradual rollout with automatic rollback|Audit of who deployed what',
+'500 deploys a day · 10k servers',
+[['Pipeline stages: build, test, artifact','pipeline|build|artifact|stage'],['Immutable artifacts / container images in a registry','artifact|image|registry|immutable'],['Canary or rolling deployment','canary|rolling|blue.?green|gradual'],['Health checks and automatic rollback','health|rollback|roll back'],['Deployment state machine and audit','state|audit|history'],['Queue and workers for jobs','queue|worker|runner']],
+`## Build
+- Commit → CI queue → runners build and test → immutable artifact (container image) pushed to a registry with the commit SHA.
+## Deploy
+- Deploy service runs a state machine per release: staging → canary (1% of hosts) → 10% → 50% → 100%, waiting at each step while checking error rate and latency against the baseline.
+- Bad metrics → automatic rollback to the previous artifact.
+## Agents
+- Hosts (or Kubernetes) pull the desired version; rolling updates keep capacity.
+## Audit
+- Every release, approval and rollback recorded.`]
+];
+// [id, title, difficulty, topics, prompt, requirements, starter classes, rubric, model answer]
+const PROB_LLD=[
+['parking-lot','Parking lot','E','Strategy · Enums · Concurrency',
+'Design the classes for a multi-floor parking lot that issues tickets and charges fees.',
+'Floors with spots for bikes, cars and trucks|Park a vehicle in a suitable free spot and issue a ticket|Exit, compute the fee and free the spot|Show free spots per type',
+'ParkingLot,Floor,Spot,Vehicle,Ticket,FeeStrategy',
+[['Enums for vehicle and spot types','enum|vehicletype|spottype'],['Spot fit rules per vehicle type','fit|canpark|suitable|size'],['Fee calculation as a Strategy','strategy|feestrategy|pricing'],['Ticket with entry time','ticket|entry'],['Spot allocation strategy (nearest first)','allocat|nearest|find.*spot'],['Thread safety when two cars take one spot','synchronized|lock|mutex|atomic|concurrent'],['Singleton or single entry point for the lot','singleton|parkinglot']],
+`## Entities
+- ParkingLot (floors, entry/exit), Floor (spots), Spot (id, type, occupied), Vehicle (plate, type), Ticket (id, vehicle, spot, entryTime), enums VehicleType, SpotType.
+## Behaviour
+- park(vehicle): SpotAllocationStrategy finds a free fitting spot (nearest floor first), marks it occupied, returns a Ticket.
+- exit(ticket): FeeStrategy.fee(ticket, now) (hourly, flat, per-type), free the spot, return the amount.
+## Patterns
+- Strategy for fees and spot allocation; Factory for vehicles; ParkingLot as the facade.
+## Concurrency
+- Two gates can pick the same spot: claim with a lock per floor or an atomic compareAndSet on spot.occupied.
+## Extensions
+- Electric charging spots, reservations, multiple entry gates, display boards (Observer on spot changes).`],
+
+['elevator','Elevator system','M','State · Scheduling · Strategy',
+'Design the controller for a building with several elevators.',
+'N elevators, M floors|Hall calls (up/down) and car calls (floor buttons)|Choose which elevator serves a call|Doors, direction and idle states',
+'ElevatorController,Elevator,Request,Direction,SchedulingStrategy',
+[['Elevator state: direction, floor, doors','state|direction|idle|moving'],['Separate up and down stops (two sets / heaps)','treeset|heap|priority|up.?stops|down.?stops|sorted'],['SCAN / LOOK algorithm','scan|look|sweep|same direction'],['Dispatcher picks the best elevator','dispatch|assign|best elevator|nearest|cost'],['Scheduling strategy is swappable','strategy'],['step() / tick to move one floor','step|tick|move'],['Thread-safe request queue','synchronized|lock|concurrent|queue']],
+`## Entities
+- ElevatorController (elevators, dispatcher), Elevator (id, currentFloor, direction, doorState, upStops TreeSet, downStops TreeSet), Request (floor, direction or target), enums Direction, DoorState.
+## Behaviour
+- Hall call → SchedulingStrategy picks the elevator with lowest cost (idle and close, or moving toward the floor in the same direction).
+- Elevator.step(): move one floor toward the next stop in its direction (LOOK); when it reaches a stop, open doors, remove it; when no stops left in this direction, reverse or go idle.
+## Patterns
+- Strategy for dispatching; State for elevator behaviour (Idle, MovingUp, MovingDown, DoorsOpen).
+## Concurrency
+- Requests arrive from many threads: a concurrent queue per elevator or synchronized addStop.
+## Extensions
+- Express elevators, weight limits, emergency mode, energy-saving parking floors.`],
+
+['vending-machine','Vending machine','E','State pattern',
+'Design a vending machine that takes coins, lets you pick a product and returns change.',
+'Insert coins/notes|Select a product|Dispense and return change|Cancel and refund|Admin restocks',
+'VendingMachine,State,IdleState,HasMoneyState,Inventory,Product',
+[['State pattern: Idle, HasMoney, Dispensing','state|idle|hasmoney|dispens'],['Inventory with counts','inventory|stock|count'],['Change making with coin denominations','change|denomination|coin'],['Refund on cancel','cancel|refund'],['Out of stock / not enough money handling','out of stock|insufficient|not enough|exception'],['Admin restock','restock|admin']],
+`## Entities
+- VendingMachine (state, balance, inventory, coin box), Product, Inventory (product → count), Coin enum.
+## State pattern
+- IdleState: insertCoin → HasMoneyState. HasMoneyState: insertCoin adds; select(product) checks stock and price → DispensingState; cancel refunds → Idle. DispensingState: release item, return change (greedy over denominations, verify the coin box can make it), → Idle.
+## Errors
+- SoldOut, InsufficientFunds, CannotMakeChange → stay in HasMoney and tell the user.
+## Extensions
+- Card payments (Strategy), admin mode state, telemetry when stock is low (Observer).`],
+
+['splitwise','Splitwise (expense sharing)','M','Strategy · Graph simplification',
+'Design an app that records shared expenses and shows who owes whom.',
+'Add an expense split equally, by exact amounts or by percent|Show balances per user|Settle up|Groups',
+'ExpenseService,User,Expense,Split,SplitStrategy,BalanceSheet',
+[['Split strategies: Equal, Exact, Percent','strategy|equal|exact|percent'],['Validation (amounts sum, percents total 100)','validat|sum|100'],['Money in paise / cents, not doubles','paise|cents|long|bigdecimal|integer'],['Balance map user → user → amount','balance|map'],['Rounding remainder handled','round|remainder|extra'],['Simplify debts (min transactions)','simplif|minimi|greedy|heap'],['Groups','group']],
+`## Entities
+- User, Group, Expense (paidBy, total in paise, splits, type), Split (user, amount), SplitStrategy (Equal/Exact/Percent), BalanceSheet (Map<user, Map<user, long>>).
+## Flow
+- addExpense: strategy computes splits and validates (exact must sum to total, percents to 100); equal split gives the remainder paise to the first users.
+- For each split, balance[split.user][paidBy] += amount (and the reverse negative).
+## Simplify debts
+- Net balance per user; repeatedly match the biggest debtor with the biggest creditor (two heaps) — at most n−1 transfers.
+## Patterns
+- Strategy for splits, Factory to pick it from the type; service layer separate from models.`],
+
+['bookmyshow','Movie ticket booking (BookMyShow)','M','Locking · Concurrency',
+'Design the classes for booking movie seats with temporary holds.',
+'Cities, theatres, screens, shows|Seat map per show|Hold seats for 10 minutes while paying|Confirm or release',
+'BookingService,Show,Screen,Seat,SeatLock,Booking,PaymentService',
+[['Entities: Theatre, Screen, Show, Seat, Booking','theatre|screen|show|seat|booking'],['Seat hold with expiry','hold|lock|expir|ttl|timeout'],['All-or-nothing for multiple seats','all.?or.?nothing|rollback|undo|atomic'],['Concurrency: ConcurrentHashMap / locks','concurrenthashmap|putifabsent|synchronized|lock|mutex'],['Booking status enum','status|enum|pending|confirmed'],['Payment separated behind an interface','payment|interface'],['Lock seats in sorted order to avoid deadlock','sort|order|deadlock']],
+`## Entities
+- Movie, Theatre, Screen, Seat (row, number, type), Show (movie, screen, start), Booking (user, show, seats, status), SeatLockProvider, PaymentService.
+## Flow
+- holdSeats(show, seats, user): SeatLockProvider locks each seat (sorted order) with an expiry; if any is held by someone else, release the ones taken and fail.
+- confirm(booking): validate locks still mine, pay, mark seats BOOKED, booking CONFIRMED.
+- Expired holds are treated as free.
+## Concurrency
+- In-memory: ConcurrentHashMap<seatKey, Hold> with putIfAbsent/replace. Distributed: DB conditional updates or Redis SET NX PX.
+## Patterns
+- Strategy for pricing (weekday/weekend/seat type), interface for SeatLockProvider so the in-memory version can be swapped for Redis.`],
+
+['snake-ladder','Snake and ladder','E','Game loop · Queues',
+'Design a snake and ladder game for N players.',
+'Board of 100 cells with snakes and ladders|N players take turns rolling a die|Exact 100 to win|Configurable board',
+'Game,Board,Player,Dice,Jump',
+[['Board holds jumps map (snakes and ladders)','map|jump|snake|ladder'],['Turn order with a queue','queue|deque|turn'],['Dice as its own class (can be mocked)','dice'],['Overshoot rule','overshoot|> ?100|exceed|exact'],['Win check','win|winner'],['Validation: no cycles, no jump on 100','validat|cycle|100']],
+`## Entities
+- Board (size, Map<Integer, Integer> jumps), Player (name, position), Dice (roll(), can be seeded or mocked), Game (board, Deque<Player>, dice).
+## Loop
+- Take the next player from the queue, roll, move if not past 100, apply a snake/ladder jump, check win, else put them back at the end.
+## Rules
+- Validate the board: no jump starts at 100, no chains that loop.
+## Extensions
+- Multiple dice (Strategy for movement), crooked dice, save/restore game.`],
+
+['tic-tac-toe','Tic-tac-toe (N×N)','E','O(1) win check',
+'Design tic-tac-toe for an N×N board where each move\'s win check is O(1).',
+'Two players, N×N board|Reject invalid moves|Detect win or draw after each move',
+'Game,Board,Player,Move',
+[['Row, column and diagonal counters','row|col|diag|counter'],['+1 / -1 per player','\\+1|-1|player value'],['Validate moves (in bounds, empty)','validat|bounds|empty|occupied'],['Draw detection with a move count','draw|count|full'],['Separate Board from Game','board'],['Undo support (Command / Memento)','undo|command|memento']],
+`## Entities
+- Board (N, cells), Player (symbol, value +1/-1), Game (board, players, turn, state).
+## O(1) win check
+- rows[N], cols[N], diag, anti. Move (r, c) by value v: add v to rows[r], cols[c], diag if r==c, anti if r+c==N-1. |any| == N → win.
+## Other rules
+- Invalid move: outside or occupied → error, same player plays again.
+- Draw: moves == N*N without a win.
+## Extensions
+- Undo with a Command stack; AI player as a strategy (minimax for 3×3).`],
+
+['lru-cache','LRU cache','M','HashMap + doubly linked list',
+'Design an LRU cache with O(1) get and put.',
+'get(key) returns the value or null|put(key, value) inserts or updates|Evict the least recently used when full|Thread-safe version',
+'LRUCache,Node',
+[['HashMap key → node','hashmap|map|unordered_map'],['Doubly linked list for recency','doubly|linked list|prev|next|std::list'],['Move to front on get and put','front|move|splice|head'],['Evict from the tail','tail|evict|back'],['O(1) for both operations','o\\(1\\)|constant'],['Thread safety (lock / synchronized)','synchronized|lock|mutex|concurrent'],['Sentinel head/tail nodes','sentinel|dummy']],
+`## Structure
+- Map<K, Node> plus a doubly linked list with dummy head and tail. Front = most recent.
+## Operations
+- get: look up node; if found, unlink and insert after head; return value.
+- put: existing → update and move to front. New → if full, remove tail.prev from list and map; insert new node at front.
+## Thread safety
+- Simple: synchronized methods / one mutex. Faster: segment the cache by key hash, each with its own lock.
+## Alternatives
+- Java: LinkedHashMap(accessOrder=true) + removeEldestEntry. C++: std::list + unordered_map of iterators with splice.`],
+
+['rate-limiter-lld','Rate limiter (LLD)','M','Token bucket · Strategy',
+'Design the classes for an in-process rate limiter with pluggable algorithms.',
+'Limit per client key|Token bucket and sliding window algorithms|Thread-safe|Config per client tier',
+'RateLimiter,RateLimitAlgorithm,TokenBucket,SlidingWindowLog,RateLimiterFactory',
+[['Algorithm interface (Strategy)','strategy|interface|algorithm'],['Token bucket with refill on demand','token bucket|refill'],['Sliding window log or counter','sliding|window|deque|timestamps'],['Per-key buckets in a ConcurrentHashMap','concurrenthashmap|computeifabsent|per.?key|map'],['Thread safety per bucket','synchronized|lock|mutex|atomic'],['Inject a clock for tests','clock|time source|now'],['Factory by tier / config','factory|tier|config']],
+`## Classes
+- RateLimiter (Map<String, RateLimitAlgorithm> per key, created lazily), RateLimitAlgorithm interface allow(), TokenBucket (capacity, refillRate, tokens, lastRefill), SlidingWindowLog (Deque of timestamps, limit, window), RateLimiterFactory (tier → algorithm config), Clock interface.
+## Token bucket
+- allow(): refill = (now − last) × rate, tokens = min(cap, tokens + refill); if tokens ≥ 1 spend one → true.
+## Sliding window log
+- Drop timestamps older than now − window; if size < limit add now → true.
+## Concurrency
+- Each algorithm instance synchronized (fine-grained per key); map via computeIfAbsent.
+## Testing
+- Inject a fake Clock to test refills without sleeping.`],
+
+['logger','Logging framework','M','Chain of responsibility · Singleton · Observer',
+'Design a logging library like Log4j / spdlog.',
+'Levels DEBUG to FATAL with a minimum level|Multiple outputs: console, file, remote|Formatters|Async logging that does not block the app',
+'Logger,LogLevel,LogMessage,Appender,Formatter,AsyncDispatcher',
+[['Log levels enum and filtering','enum|level|debug|error|filter'],['Appenders / sinks interface','appender|sink|handler|interface'],['Formatter separate from appender','format'],['Async queue with a background thread','async|queue|background|thread'],['Singleton or registry for loggers','singleton|registry|getlogger'],['Chain of responsibility by level (optional)','chain'],['Thread-safe appends','synchronized|lock|mutex|thread.?safe']],
+`## Classes
+- LogLevel enum, LogMessage (level, text, time, thread), Formatter interface, Appender interface (ConsoleAppender, FileAppender with rotation, RemoteAppender), Logger (name, minLevel, appenders), LoggerFactory/registry.
+## Flow
+- log(level, msg): drop if below minLevel; build LogMessage; hand to appenders (each with its own formatter and level).
+## Async
+- Logger puts messages on a bounded blocking queue; one background thread drains and writes. When the queue is full: block, or drop DEBUG.
+## Patterns
+- Strategy (formatters), Observer-like fan-out to appenders, Singleton registry, optional Chain of Responsibility where each handler takes certain levels.`],
+
+['pub-sub','In-memory pub/sub (message queue)','M','Observer · Producer–consumer',
+'Design an in-memory message broker with topics, publishers and subscribers.',
+'Create topics|Publish messages|Many subscribers per topic, each with its own position|Subscribers can replay from an offset',
+'Broker,Topic,Message,Subscriber,TopicSubscriber,SubscriberWorker',
+[['Topic keeps an ordered message list','topic|list|log'],['Per-subscriber offset','offset'],['Worker thread per subscriber','worker|thread|runnable'],['wait/notify or condition variable when no new messages','wait|notify|condition|blocking'],['Reset offset to replay','reset|replay|seek'],['Observer relationship between topic and subscribers','observer|subscribe']],
+`## Classes
+- Message, Topic (name, List<Message>), Subscriber interface consume(msg), TopicSubscriber (subscriber, AtomicInteger offset), SubscriberWorker (Runnable per TopicSubscriber), Broker (topics, workers).
+## Flow
+- publish(topic, msg): append, then notify all of the topic's workers.
+- Worker loop: while offset ≥ size → wait; read message at offset, increment, consume.
+- resetOffset(sub, n): set offset and wake the worker (replay).
+## Concurrency
+- Synchronise on each TopicSubscriber for wait/notify (C++: mutex + condition_variable). Append to the topic under a lock or use a CopyOnWriteArrayList.`],
+
+['atm','ATM machine','M','State · Chain of responsibility',
+'Design an ATM that lets users check balance, withdraw and deposit.',
+'Insert card and enter PIN|Withdraw cash in available notes|Deposit|Check balance|Talk to the bank for authorisation',
+'ATM,ATMState,Card,BankService,CashDispenser,NoteDispenser',
+[['State pattern: Idle, CardInserted, Authenticated, Transaction','state|idle|cardinserted|authenticat'],['Chain of responsibility for notes (2000, 500, 100)','chain|dispenser|denomination|note'],['Bank service behind an interface','bank|interface|service'],['PIN attempts limit','pin|attempt'],['Atomic debit with the bank before dispensing','debit|transaction|atomic|rollback'],['Insufficient cash in the machine','insufficient|not enough cash|cannot dispense']],
+`## Classes
+- ATM (state, cash dispenser, bank service), states: Idle → CardInserted → Authenticated → (TransactionSelected) → Idle. Card, Account, BankService interface (validatePin, debit, credit, balance).
+## Withdraw
+- Check the dispenser can make the amount (chain 2000 → 500 → 200 → 100), ask the bank to debit, then dispense; if dispensing fails, reverse the debit.
+## Safety
+- 3 wrong PINs → retain card. Timeouts return to Idle.
+## Patterns
+- State for the session, Chain of Responsibility for notes, Facade for the ATM API.`],
+
+['library','Library management','E','Entities · Search · Fines',
+'Design a library system for books, members, loans and fines.',
+'Catalogue with search by title, author, subject|Members borrow and return copies|Due dates and fines|Reservations when all copies are out',
+'Library,Book,BookCopy,Member,Loan,FineCalculator,Catalog',
+[['Book vs BookCopy distinction','bookcopy|copy|book item'],['Loan with due date','loan|due'],['Fine calculation strategy','fine|strategy'],['Reservations queue','reserv|hold|queue'],['Search index by title/author','search|index|catalog'],['Member limits','limit|max books']],
+`## Entities
+- Book (ISBN, title, authors), BookCopy (id, status), Member (id, loans, limit), Loan (copy, member, issued, due, returned), Reservation, Catalog (maps title/author → books).
+## Flows
+- checkout: member under limit, copy AVAILABLE (or reserved for them) → Loan, status LOANED.
+- return: compute fine via FineCalculator strategy (per day late), status AVAILABLE or hand to the next reservation and notify.
+## Patterns
+- Strategy for fines, Observer to notify members when a reserved book is back.`],
+
+['hotel-management','Hotel management','M','Booking · Payments',
+'Design classes for a hotel booking and check-in system.',
+'Room types and prices|Search availability for dates|Book, check in, check out|Housekeeping status|Invoices',
+'Hotel,Room,RoomType,Reservation,Guest,Invoice,PricingStrategy',
+[['Room, RoomType, Reservation entities','room|reservation'],['Availability by date range overlap check','overlap|date range|availability'],['Reservation status flow','status|booked|checked.?in|checked.?out|cancel'],['Pricing strategy (season, weekend)','pricing|strategy|season'],['Invoice with extras','invoice|bill|charge'],['Concurrency on booking','synchronized|lock|transaction']],
+`## Entities
+- Hotel, Room (number, type, status), RoomType (beds, basePrice), Guest, Reservation (room, guest, from, to, status), Invoice (lines).
+## Logic
+- available(type, from, to): rooms of that type with no reservation overlapping [from, to).
+- book: lock on the room while checking overlap and saving.
+- checkIn/checkOut move status; checkout builds an Invoice from nights × PricingStrategy + extras (minibar, room service).
+## Patterns
+- Strategy for pricing, State for reservation status, Observer for housekeeping when a room is vacated.`],
+
+['chess','Chess game','H','Polymorphism · Move validation',
+'Design classes for a two-player chess game with move validation.',
+'Board and pieces|Validate legal moves per piece|Check, checkmate and stalemate|Castling, en passant and promotion|Move history and undo',
+'Game,Board,Cell,Piece,King,Queen,Move,Player',
+[['Piece base class with canMove per subclass','piece|canmove|polymorph|abstract'],['Board / cell model','board|cell|square'],['Move object (from, to, captured)','move'],['Check detection: is king attacked after the move','check|attacked|king'],['Special moves: castling, en passant, promotion','castl|en passant|promot'],['Move history for undo','history|undo|stack'],['Game status enum','status|checkmate|stalemate']],
+`## Classes
+- Piece (color, abstract canMove(board, from, to)) with King, Queen, Rook, Bishop, Knight, Pawn. Board (8×8 cells). Move (from, to, piece, captured, special flags). Game (board, players, turn, history, status).
+## Making a move
+- Validate: piece belongs to the player, piece-specific rule, path clear for sliders, and the move doesn't leave the own king attacked (apply, test, undo).
+- After the move: switch turn; status = CHECK if opponent king attacked; CHECKMATE / STALEMATE if opponent has no legal moves.
+## Special moves
+- Castling: king/rook unmoved, squares empty and not attacked. En passant: last move was a double pawn push. Promotion: choose piece.
+## Undo
+- Stack of Moves (Command pattern).`],
+
+['online-shopping','Online shopping cart','M','Cart · Orders · Discounts',
+'Design the classes behind an online store\'s cart, discounts and orders.',
+'Products and inventory|Cart add/remove/update|Coupons and discounts|Place an order and pay|Order status tracking',
+'Product,Cart,CartItem,Order,DiscountRule,PaymentStrategy,OrderService',
+[['Cart and CartItem with quantities','cart|cartitem|quantity'],['Discount rules (Strategy / Chain)','discount|coupon|strategy|chain'],['Payment strategy (UPI, card)','payment|strategy'],['Order state machine','state|status|placed|shipped'],['Inventory check / reserve on order','inventory|stock|reserve'],['Money as integer paise / BigDecimal','paise|cents|bigdecimal|long'],['Observer for notifications','observer|notify|event']],
+`## Classes
+- Product, Inventory, Cart (Map<productId, CartItem>), Order (items snapshot, total, status), DiscountRule interface (PercentOff, FlatOff, BuyXGetY) applied in order, PaymentStrategy, OrderService.
+## Checkout
+- Price the cart → apply discount rules → reserve inventory → pay via strategy → order PLACED; events notify email/SMS (Observer).
+## Status
+- PLACED → PACKED → SHIPPED → DELIVERED, or CANCELLED (release stock, refund).
+## Money
+- Use paise/BigDecimal, never double.`],
+
+['food-delivery-lld','Food delivery (LLD)','M','Strategy · State · Observer',
+'Design the classes for a food delivery app: restaurants, orders and delivery partners.',
+'Restaurants with menus|Customer places an order|Assign a delivery partner|Track order status',
+'Restaurant,MenuItem,Order,DeliveryPartner,AssignmentStrategy,OrderService',
+[['Order state machine','state|status|placed|preparing|picked|delivered'],['Partner assignment strategy (nearest / least busy)','assign|strategy|nearest'],['Observer for status updates','observer|notify|listener'],['Restaurant and menu entities','restaurant|menu'],['Payment behind an interface','payment'],['Cancellation rules','cancel|refund']],
+`## Classes
+- Restaurant (menu, open, location), MenuItem, Customer, Order (items, restaurant, customer, partner, status), DeliveryPartner (location, available), AssignmentStrategy (Nearest, LeastLoaded), OrderService.
+## Flow
+- placeOrder → PLACED → restaurant accepts → PREPARING → assign partner via strategy → PICKED_UP → DELIVERED. Each transition notifies observers (customer app, restaurant).
+## Rules
+- Cancel free before PREPARING; partial refund after.`],
+
+['ride-sharing-lld','Ride sharing (LLD)','M','Matching · Pricing',
+'Design classes for a ride-hailing app: riders, drivers, trips and fares.',
+'Rider requests a ride|Match a nearby available driver|Trip lifecycle|Fare with surge',
+'RideService,Rider,Driver,Trip,MatchingStrategy,FareStrategy,Location',
+[['Trip status flow','status|requested|accepted|started|completed'],['Matching strategy','match|strategy|nearest'],['Fare strategy with surge','fare|surge|pricing'],['Driver availability toggling','available|status'],['Location / distance helper','location|distance|haversine'],['Ratings','rating']],
+`## Classes
+- Rider, Driver (location, available, rating), Location, Trip (rider, driver, from, to, status, fare), MatchingStrategy (NearestAvailable), FareStrategy (base + perKm + perMin) × surge, RideService.
+## Flow
+- requestRide → MatchingStrategy picks a driver, mark unavailable atomically → ACCEPTED → STARTED → COMPLETED → fare computed → payment → ratings.
+## Patterns
+- Strategy for matching and fares, State for trip, Observer to push updates.`],
+
+['stack-overflow','Q&A site (Stack Overflow LLD)','M','Entities · Voting · Reputation',
+'Design the classes for a Q&A site with questions, answers, votes and reputation.',
+'Post questions with tags|Answer and comment|Vote up/down once per user|Accept an answer|Reputation and badges',
+'Question,Answer,Comment,User,Vote,Tag,ReputationService',
+[['Common base for Question/Answer (Votable, Commentable)','votable|commentable|interface|abstract|base'],['One vote per user per post','one vote|unique|map|set'],['Reputation rules','reputation'],['Accept answer only by asker','accept'],['Tags and search','tag|search'],['Badges via Observer','badge|observer']],
+`## Classes
+- User (reputation), Post (abstract: author, body, votes Map<userId, ±1>, comments) → Question (title, tags, acceptedAnswer), Answer. Comment, Tag, ReputationService.
+## Rules
+- vote(user, post, value): replace previous vote; adjust score and author's reputation (+10 up, −2 down).
+- accept(answer): only the question's author; +15 to the answerer.
+## Extensions
+- Badges via an event listener on reputation changes; search by tag index.`],
+
+['meeting-scheduler','Meeting room scheduler','M','Intervals · Conflicts',
+'Design a system that books meeting rooms without overlaps.',
+'Rooms with capacity|Book a room for a time slot|Find free rooms for a slot and group size|Cancel|Invite attendees',
+'Scheduler,Room,Meeting,Interval,Calendar',
+[['Interval overlap check','overlap|interval|start < end'],['Sorted structure per room (TreeMap)','treemap|sorted|floor|ceiling|map'],['Find free rooms with enough capacity','capacity|free room'],['Concurrency on booking','synchronized|lock|mutex'],['Cancel and notify attendees','cancel|notify|observer'],['Recurring meetings','recurr']],
+`## Classes
+- Room (id, capacity, TreeMap<start, Meeting>), Meeting (interval, organiser, attendees, room), Interval (start, end), Scheduler.
+## Booking
+- Overlap check in O(log n): the meeting with the greatest start ≤ new start must end ≤ new start, and the next one must start ≥ new end (TreeMap floor/ceiling).
+- Lock per room while checking and inserting.
+## Search
+- Rooms with capacity ≥ n and no overlap, sorted by smallest fitting room.
+## Extensions
+- Recurring meetings expand into instances; notifications via Observer.`],
+
+['cricket-scoreboard','Cricket scoreboard (Cricbuzz)','M','Observer · Events',
+'Design a live cricket scoreboard updated ball by ball.',
+'Matches, teams, innings, overs, balls|Record each ball (runs, extras, wicket)|Live scorecard and commentary|Subscribers get updates',
+'Match,Team,Innings,Over,Ball,ScoreUpdater,ScoreSubscriber',
+[['Ball as an event with runs, extras, wicket','ball|extra|wicket|wide|no.?ball'],['Innings and over aggregation','innings|over'],['Batting and bowling stats per player','stat|strike rate|economy'],['Observer for live subscribers','observer|subscriber|listener'],['Strike rotation rules','strike|rotate'],['Undo last ball','undo']],
+`## Classes
+- Match (teams, innings, status), Innings (battingTeam, overs, score, wickets), Over (balls), Ball (bowler, batsman, runs, extraType, wicket), PlayerStats, ScoreSubscriber.
+## Recording a ball
+- Append the ball to the current over; update score, extras, player stats; legal balls count toward the over (wides/no-balls don't); rotate strike on odd runs and at over end; notify subscribers.
+## Extensions
+- Undo last ball (recompute from the ball list), DLS targets, commentary feed.`],
+
+['inventory-lld','Inventory management','E','Entities · Events',
+'Design classes to track stock of products across warehouses.',
+'Products and warehouses|Add stock, reserve, ship|Low-stock alerts|History of movements',
+'InventoryService,Product,Warehouse,StockLevel,StockMovement,LowStockListener',
+[['Stock per product per warehouse','stock|warehouse'],['Reserve vs on-hand','reserve|on.?hand|available'],['Movement log','movement|history|log|audit'],['Low stock alert via Observer','alert|observer|listener|threshold'],['Thread safety on updates','synchronized|lock|atomic'],['Warehouse selection strategy','strategy|nearest|select']],
+`## Classes
+- Product, Warehouse, StockLevel (onHand, reserved), StockMovement (type, qty, time), InventoryService, LowStockListener, WarehouseSelectionStrategy.
+## Operations
+- addStock, reserve (fails if available < qty), ship (onHand and reserved down), release; each writes a movement and checks the threshold → notify listeners.
+## Concurrency
+- Lock per StockLevel or atomic conditional updates.`],
+
+['notification-lld','Notification system (LLD)','E','Strategy · Factory · Template',
+'Design the classes for sending notifications through email, SMS and push.',
+'Send a message to a user on their preferred channels|Templates with placeholders|Retry failed sends|Easy to add a channel',
+'NotificationService,Channel,EmailChannel,SmsChannel,Template,RetryPolicy',
+[['Channel interface with implementations','interface|channel|email|sms|push'],['Factory or registry for channels','factory|registry'],['Templates with placeholders','template|placeholder'],['Retry policy','retry|backoff'],['User preferences','preference'],['Async sending','async|queue|executor|thread']],
+`## Classes
+- Channel interface send(user, message); EmailChannel, SmsChannel, PushChannel. ChannelRegistry (type → channel). Template (id, body with {{name}}), TemplateRenderer. RetryPolicy (max attempts, backoff). NotificationService.
+## Flow
+- notify(user, templateId, data): render; for each preferred channel submit a task to an executor; retry with backoff on failure.
+## Extending
+- New channel = new class + register; no changes elsewhere (Open/Closed).`],
+
+['file-system','In-memory file system','M','Composite · Trie paths',
+'Design an in-memory file system with directories and files.',
+'mkdir, ls, create file, read, write, delete|Paths like /a/b/c.txt|Directory sizes|Move and rename',
+'FileSystem,Entry,File,Directory,Path',
+[['Composite: Directory contains entries','composite|directory|children'],['Path parsing and traversal','path|split|traverse'],['Map of children by name','map|treemap|children'],['ls sorted output','sort|ls'],['Size computed recursively','size|recurs'],['Errors for missing paths','exception|not found|error']],
+`## Classes
+- Entry (abstract: name, parent), File (content), Directory (TreeMap<String, Entry> children). FileSystem (root).
+## Operations
+- Resolve a path by splitting on "/" and walking children.
+- mkdir -p creates missing directories; ls returns sorted names (or the file name); write/append on files; delete detaches from the parent.
+- size(): file length, directory = sum of children (Composite).
+## Extensions
+- Permissions, symlinks, search by name (walk) or extension.`],
+
+['coffee-machine','Coffee machine','E','Decorator · State',
+'Design a coffee machine that makes drinks from ingredients with optional add-ons.',
+'Menu of drinks with recipes|Check ingredients and refill|Add-ons like extra shot or milk|Payment',
+'CoffeeMachine,Beverage,Recipe,Ingredient,AddOnDecorator,Inventory',
+[['Recipe per drink (ingredients and amounts)','recipe|ingredient'],['Inventory check before brewing','inventory|enough|check'],['Decorator for add-ons with price','decorator|add.?on'],['Refill / low-ingredient alert','refill|alert|low'],['Concurrent orders on shared ingredients','synchronized|lock|concurrent'],['Payment step','payment|pay']],
+`## Classes
+- Ingredient enum, Inventory (Map<Ingredient, qty>), Recipe (Map<Ingredient, qty>), Beverage interface (cost, recipe) with Espresso, Latte…; AddOnDecorator (ExtraShot, Milk) wraps a Beverage and adds cost + ingredients. CoffeeMachine.
+## Brew
+- Check inventory for the combined recipe (synchronized), deduct, brew; alert when an ingredient drops below a threshold.`],
+
+['task-manager','Task manager (Jira / Trello LLD)','M','Entities · State · Observer',
+'Design a task board with projects, tasks, assignees and workflows.',
+'Projects with boards and columns|Tasks with status, assignee, priority|Move tasks through a workflow|Comments and activity log|Subscribers get updates',
+'Project,Board,Task,User,Workflow,ActivityLog',
+[['Task entity with status, priority, assignee','task|status|priority|assignee'],['Workflow of allowed transitions','workflow|transition|state'],['Activity log / history','activity|history|log'],['Observer for watchers','observer|watcher|subscribe'],['Sub-tasks (Composite)','sub.?task|composite'],['Search / filter','search|filter']],
+`## Classes
+- Project, Board (columns), Task (id, title, status, priority, assignee, subtasks, comments), Workflow (Map<Status, Set<Status>> allowed moves), ActivityLog entries, User.
+## Rules
+- move(task, to): allowed by the workflow? → update, log activity, notify watchers.
+- Sub-tasks: parent done only when all children are done.
+## Extensions
+- Sprints, labels, custom fields.`],
+
+['car-rental','Car rental','M','Reservations · Pricing',
+'Design a car rental system with branches, vehicles and reservations.',
+'Search available cars by branch and dates|Reserve, pick up, return|Late fees and damages|Different vehicle types',
+'RentalService,Branch,Vehicle,Reservation,Customer,PricingStrategy',
+[['Vehicle types and status','vehicle|type|status'],['Availability by date overlap','overlap|availab'],['Reservation lifecycle','reserv|pickup|return|status'],['Pricing and late fee strategy','pricing|late|fee|strategy'],['Concurrency on reserve','synchronized|lock'],['Invoice / payment','invoice|payment']],
+`## Classes
+- Branch (vehicles), Vehicle (type, status), Customer, Reservation (vehicle, customer, from, to, status), PricingStrategy (daily rate by type, weekend, late fee), RentalService.
+## Flow
+- search: vehicles of the type at the branch with no overlapping reservation.
+- reserve (lock vehicle) → pickUp (status RENTED) → return (compute late fee, damages, invoice).`],
+
+['digital-wallet-lld','Digital wallet (LLD)','M','Transactions · Concurrency',
+'Design the classes for a wallet app where users add money and pay each other.',
+'Create wallets|Add money from a bank|Transfer between users|Transaction history|No negative balances',
+'WalletService,Wallet,Transaction,User,PaymentSource',
+[['Wallet balance as long paise / BigDecimal','paise|long|bigdecimal|cents'],['Transfer locks both wallets in a fixed order','lock|order|deadlock|scoped_lock'],['Transaction records (immutable)','transaction|history|record|immutable'],['Insufficient balance check','insufficient|negative|balance'],['Idempotency key on transfer','idempoten'],['Payment source strategy (card, UPI)','source|strategy|upi|card']],
+`## Classes
+- User, Wallet (id, balance in paise, lock), Transaction (id, from, to, amount, type, status, time), PaymentSource interface (card, UPI, netbanking), WalletService.
+## Transfer
+- Lock both wallets in id order (no deadlock), check balance, debit and credit, record a Transaction; idempotency key map prevents a retry from paying twice.
+## History
+- Transactions are append-only; balance can be rebuilt from them.`],
+
+['url-shortener-lld','URL shortener (LLD)','E','Encoding · Strategy',
+'Design the classes for a URL shortener library.',
+'Shorten a URL|Expand a short code|Custom aliases|Expiry',
+'UrlShortener,CodeGenerator,Base62Generator,UrlRepository,ShortUrl',
+[['Code generator interface (Strategy)','strategy|interface|generator'],['Base62 encoding of an ID','base ?62'],['Repository interface for storage','repository|store|map'],['Custom alias conflict check','alias|conflict|exists'],['Expiry check on read','expir'],['Thread-safe ID counter','atomic|atomiclong|synchronized']],
+`## Classes
+- ShortUrl (code, longUrl, createdAt, expiresAt), CodeGenerator interface → Base62Generator (AtomicLong counter → base62) or RandomGenerator, UrlRepository interface (in-memory map impl), UrlShortener service.
+## Operations
+- shorten(url, alias?): alias → check not taken; else generate; save.
+- expand(code): lookup, check expiry, return or throw.`],
+
+['tiny-search-autocomplete','Autocomplete (Trie LLD)','M','Trie · Top-K',
+'Design an autocomplete component that suggests the top 3 previous searches for a prefix.',
+'Record searches with counts|Suggest top 3 for a prefix|Fast suggestions while typing',
+'Autocomplete,TrieNode',
+[['Trie of characters','trie|node|children'],['Counts at word ends','count|frequency|end'],['Top-k cached at each node','top.?k|top 3|cache|precompute'],['Update top-k on insert','update|insert'],['Tie-break alphabetically','tie|alphabet|lexico'],['Prefix walk then return','prefix']],
+`## Classes
+- TrieNode (children map, count, top List of best 3 words in the subtree), Autocomplete (root).
+## Insert(word)
+- Walk/create nodes; increment the end count; walk back down the path updating each node's top-3 (sorted by count desc, then alphabetically).
+## Suggest(prefix)
+- Walk to the prefix node; return its cached top-3 (O(prefix)).`],
+
+['kv-store-lld','Key-value store with TTL and transactions','M','Maps · Expiry · Transactions',
+'Design an in-memory key-value store supporting TTL and nested transactions.',
+'get, set, delete|TTL per key|begin, commit, rollback (nested)|Thread-safe',
+'KeyValueStore,Entry,Transaction',
+[['Map of key → value with expiry','map|expir|ttl'],['Lazy expiry on read + background sweep','lazy|sweep|background|cleanup'],['Transaction stack of change logs','stack|transaction|nested'],['Rollback restores previous values','rollback|previous|undo'],['Commit merges into parent or store','commit|merge'],['Thread safety','synchronized|lock|concurrent|readwrite']],
+`## Classes
+- Entry (value, expiresAt), KeyValueStore (Map<String, Entry>, Deque<Map<String, Entry or null>> txStack).
+## Operations
+- get: if expired → delete, return null. set/delete inside a transaction: record the old value in the top change log the first time the key is touched.
+- begin: push a log. rollback: pop and restore old values. commit: pop and merge into the parent log (or discard if outermost).
+## Concurrency
+- ReadWriteLock; a background thread samples keys and removes expired ones.`],
+
+['restaurant-reservation','Restaurant table booking','E','Slots · Overlaps',
+'Design table reservations for a restaurant.',
+'Tables with capacity|Book for a party size and time slot|Waitlist|Cancel and no-shows',
+'Restaurant,Table,Reservation,Waitlist',
+[['Table capacity matching (smallest fit)','capacity|smallest|fit'],['Slot overlap check','overlap|slot'],['Waitlist queue','waitlist|queue'],['Cancel frees and notifies waitlist','cancel|notify'],['Combine tables for big parties','combine|merge tables'],['Concurrency on booking','synchronized|lock']],
+`## Classes
+- Table (id, capacity), Reservation (party size, slot, table, status), Waitlist (queue per slot), Restaurant.
+## Booking
+- Find the smallest free table with capacity ≥ party (slot overlap check); otherwise combine adjacent tables or add to the waitlist.
+- Cancel/no-show frees the table and offers it to the next waitlisted party.`],
+
+['stock-broker','Stock brokerage (order placement LLD)','H','Order book · Matching',
+'Design the classes for an order matching engine for one stock.',
+'Buy and sell limit orders|Match by best price, then time|Partial fills|Cancel orders',
+'OrderBook,Order,Trade,MatchingEngine,Side',
+[['Order book with price levels','order book|price level|treemap'],['Buy side highest first, sell side lowest first','highest|lowest|descending|ascending|reverse'],['FIFO queue per price level','fifo|queue|deque|time priority'],['Partial fills','partial|remaining'],['Trades emitted to listeners','trade|listener|observer'],['Cancel by order ID map','cancel|map']],
+`## Classes
+- Order (id, side, price, qty, remaining, time), Trade (buyId, sellId, price, qty), OrderBook (bids: TreeMap<price, Deque<Order>> descending; asks: ascending; index Map<id, Order>), MatchingEngine.
+## Match
+- New buy: while best ask ≤ buy price and qty left: trade min(qty, ask.remaining) at the ask price, pop filled orders. Rest goes on the book. Mirror for sells.
+- Cancel: find by id, remove from its level.
+## Notes
+- Single-threaded per symbol keeps it deterministic.`],
+
+['traffic-signal','Traffic signal controller','E','State · Timers',
+'Design a controller for traffic lights at a four-way junction.',
+'Green, yellow and red phases|Directions take turns safely|Emergency vehicle override|Configurable timings',
+'TrafficController,Signal,Phase,Direction',
+[['State pattern for light colours','state|green|yellow|red'],['Phase cycle so conflicting directions never both green','phase|cycle|conflict'],['Timer / scheduler','timer|schedul|tick'],['Emergency override','emergency|override'],['Configurable durations','config|duration']],
+`## Classes
+- Signal (direction, state), Phase (set of directions green together, durations), TrafficController (list of phases, current index, timer).
+## Cycle
+- Each phase: green for g seconds → yellow for y → all red for a moment → next phase. Conflicting directions never share a phase.
+## Emergency
+- Override switches the emergency direction's phase to green after a safe yellow, then resumes.`],
+
+['spreadsheet','Spreadsheet (Excel cells)','H','Graphs · Observer · Parsing',
+'Design a spreadsheet where cells hold values or formulas that update automatically.',
+'Set a cell to a number or formula like =A1+B2|Get a cell value|Dependent cells update|Detect circular references',
+'Sheet,Cell,Formula,DependencyGraph',
+[['Cell holds raw input and computed value','cell|value|formula'],['Dependency graph between cells','depend|graph|edge'],['Topological order to recompute','topolog|order|recompute'],['Cycle detection','cycle|circular'],['Formula parsing','pars|expression|token'],['Observer for dependents','observer|dependent|notify']],
+`## Classes
+- Cell (id, raw, value, dependsOn, dependents), Formula (parsed expression tree), Sheet (Map<id, Cell>).
+## Set a cell
+- Parse the formula, find referenced cells, update graph edges; DFS to check the new edges don't create a cycle (reject if they do).
+- Recompute this cell, then dependents in topological order.
+## Get
+- Return the cached value.`],
+
+['chat-lld','Chat application (LLD)','M','Observer · Mediator',
+'Design the classes for a chat app with one-to-one and group conversations.',
+'Users send messages in 1:1 and group chats|Message status: sent, delivered, read|Online status|Message history',
+'ChatService,User,Conversation,GroupConversation,Message,MessageStatus',
+[['Conversation base with 1:1 and group types','conversation|group|direct'],['Message with status enum','status|sent|delivered|read'],['Mediator: conversation routes messages','mediator|route|broadcast'],['Observer for receivers / online status','observer|listener|online'],['History per conversation','history|list'],['Per-member read pointer','read|pointer|last read']],
+`## Classes
+- User, Conversation (abstract: id, members, messages), DirectConversation, GroupConversation (admins), Message (id, sender, body, time, status per member), ChatService.
+## Flow
+- send(user, conversation, text): conversation appends and delivers to each online member's listener (Mediator); offline members get it on reconnect.
+- Read receipts: each member stores lastReadMessageId.`],
+
+['amazon-locker','Package locker (Amazon Locker)','E','Allocation · Codes',
+'Design lockers where couriers drop packages and customers pick them up with a code.',
+'Lockers of different sizes|Assign the smallest free locker that fits|Generate a pickup code|Expire after 3 days',
+'LockerStation,Locker,Package,Size,CodeGenerator',
+[['Size enum and smallest-fit allocation','size|smallest|fit'],['Pickup code generation, unique and random','code|otp|random'],['Locker status','status|free|occupied'],['Expiry and return to sender','expir|3 days|return'],['Concurrency on allocation','synchronized|lock']],
+`## Classes
+- Size enum, Locker (id, size, status, package, code), Package (id, size), LockerStation (lockers by size), CodeGenerator.
+## Flow
+- deposit(package): smallest free locker with size ≥ package size (synchronized), store, generate a random code, notify the customer.
+- pickup(code): match, open, free the locker. A daily job returns packages older than 3 days.`],
+
+['bill-splitter','Group bill splitter with taxes and tips','E','Rounding · Strategies',
+'Design a restaurant bill splitter that adds tax and tip and splits fairly.',
+'Items with prices and who shared them|Tax and tip percentages|Each person\'s share|Rounding that adds up exactly',
+'Bill,Item,Person,SplitCalculator,RoundingStrategy',
+[['Items shared by subsets of people','item|shared|subset'],['Tax and tip applied proportionally','tax|tip|proportion'],['Integer paise to avoid float errors','paise|cents|long|integer'],['Rounding remainder distributed','remainder|round|largest remainder'],['Totals add up exactly','add up|exact|sum']],
+`## Classes
+- Person, Item (price, sharedBy), Bill (items, taxPct, tipPct), SplitCalculator.
+## Calculation
+- Each item's price split equally among its sharers (paise). Each person's subtotal × (1 + tax + tip).
+- Rounding: floor each share, then hand the leftover paise one by one to the largest fractional parts so the total matches exactly.`],
+
+['bank-account','Banking system (accounts and transfers)','M','Concurrency · Ledger',
+'Design classes for bank accounts, deposits, withdrawals and transfers.',
+'Savings and current accounts|Deposit, withdraw, transfer|Overdraft rules per account type|Statements',
+'Bank,Account,SavingsAccount,CurrentAccount,Transaction,TransferService',
+[['Account hierarchy with rules per type','savings|current|abstract|inherit'],['Transfer locks both accounts in a fixed order','lock|order|deadlock'],['Immutable transaction records','transaction|record|immutable'],['Overdraft / minimum balance rules','overdraft|minimum'],['Money as long / BigDecimal','bigdecimal|long|paise|cents'],['Interest calculation strategy','interest|strategy']],
+`## Classes
+- Account (abstract: id, balance, lock, canWithdraw(amount)), SavingsAccount (min balance, interest), CurrentAccount (overdraft limit), Transaction (type, amount, time), TransferService.
+## Transfer
+- Lock both accounts in id order, check from.canWithdraw, debit, credit, record transactions on both.
+## Statements
+- Filter the account's transactions by date range.`],
+
+['event-booking','Event ticketing with tiers','M','Inventory · Holds',
+'Design ticket sales for concerts with ticket tiers and limited inventory.',
+'Events with tiers (VIP, general)|Max tickets per user|Hold during checkout|Waitlist when sold out',
+'Event,Tier,Order,HoldService,Waitlist',
+[['Tier inventory counts','tier|inventory|count'],['Holds with expiry','hold|expir|timeout'],['Per-user purchase limit','limit|per user|max'],['Atomic decrement','atomic|synchronized|lock|compare'],['Waitlist promotion on release','waitlist|promot|release']],
+`## Classes
+- Event, Tier (price, total, available), Hold (user, tier, qty, expiresAt), Order, Waitlist (queue per tier).
+## Flow
+- hold: check user limit, atomically decrement available, create a Hold. Payment → Order. Expired/cancelled holds add back to available and offer to the waitlist.`],
+
+['learning-platform','Online course platform (LLD)','E','Entities · Progress',
+'Design classes for a course platform with lessons, quizzes and progress tracking.',
+'Courses with modules and lessons|Enrol students|Track lesson completion and quiz scores|Certificates when complete',
+'Course,Module,Lesson,Quiz,Enrollment,Progress',
+[['Course → Module → Lesson hierarchy','course|module|lesson'],['Enrollment links student and course','enrol'],['Progress tracking per lesson','progress|complete'],['Quiz scoring','quiz|score'],['Certificate on completion (Observer)','certificate|observer|event']],
+`## Classes
+- Course (modules), Module (lessons), Lesson (type: video, text, quiz), Quiz (questions, passMark), Student, Enrollment (student, course, Progress: completed lesson ids, quiz scores).
+## Flow
+- completeLesson updates progress; when all lessons done and quizzes passed → event → certificate issued.`]
+];
+
+/* ===== Problems: LeetCode-style open design questions for System Design and Design Patterns (LLD) ===== */
+const PROB={sd:PROB_SD_1.concat(PROB_SD_2).map(p=>({id:p[0],t:p[1],d:p[2],topics:p[3],prompt:p[4],req:p[5].split('|'),scale:p[6],rubric:p[7],model:p[8]})),
+ dp:PROB_LLD.map(p=>({id:p[0],t:p[1],d:p[2],topics:p[3],prompt:p[4],req:p[5].split('|'),classes:p[6].split(','),rubric:p[7],model:p[8]}))};
+const PROB_KEY='dsa_dojo_problems_v1';
+const PROB_SD_SECS=[['req','Requirements','Functional and non-functional. What is in and out of scope?'],['est','Estimates','Users, requests per second, storage, bandwidth.'],['api','API','Endpoints or methods with inputs and outputs.'],['data','Data model','Tables or collections, keys, which database and why.'],['hld','High-level design','Components and how a request flows through them.'],['deep','Deep dives','Bottlenecks, scaling, failure handling, the hard parts.'],['trade','Trade-offs','What you chose, what you gave up, alternatives.']];
+const PROB_DP_SECS=[['ent','Entities and relationships','Classes, enums, interfaces and how they connect.'],['pat','Patterns and trade-offs','Which design patterns and why. Concurrency. How it extends.']];
+const PROB_DIFF={E:['Easy','done'],M:['Medium','todo'],H:['Hard','hard']};
+function probNorm(x){const o={p:{}};if(x&&x.p&&typeof x.p==='object')for(const [k,v] of Object.entries(x.p)){if(!v||typeof v!=='object')continue;o.p[k]={secs:v.secs&&typeof v.secs==='object'?v.secs:{},code:v.code&&typeof v.code==='object'?v.code:{},status:v.status==='solved'||v.status==='tried'?v.status:'',best:Number(v.best)||0,ticks:Array.isArray(v.ticks)?v.ticks:[],at:v.at||''};}return o;}
+let probState=probNorm((()=>{try{return JSON.parse(localStorage.getItem(PROB_KEY)||'{}');}catch(e){return {};}})());
+function probPersist(){localStorage.setItem(PROB_KEY,JSON.stringify(probState));}
+function probGet(id){return probState.p[id]||(probState.p[id]={secs:{},code:{},status:'',best:0,ticks:[],at:''});}
+const probUI={sd:{q:'',d:'',s:'',topic:'',open:null,result:false},dp:{q:'',d:'',s:'',topic:'',open:null,result:false}};
+let probTimer=null;
+function probStarter(P,lang){
+ const name=c=>c.replace(/[^A-Za-z0-9_]/g,'');
+ if(lang==='cpp')return `// ${P.t}\n#include <bits/stdc++.h>\nusing namespace std;\n\n`+P.classes.map(c=>`class ${name(c)} {\npublic:\n    // fields\n    // methods\n};\n`).join('\n')+`\nint main() {\n    // try your design here\n    return 0;\n}\n`;
+ return `// ${P.t}\nimport java.util.*;\n\n`+P.classes.map(c=>`class ${name(c)} {\n    // fields\n    // methods\n}\n`).join('\n')+`\npublic class Main {\n    public static void main(String[] args) {\n        // try your design here\n    }\n}\n`;
+}
+function probModelHtml(s){
+ let h='',inList=false;
+ for(const line of s.split('\n')){
+  if(line.startsWith('## ')){if(inList){h+='</ul>';inList=false;}h+=`<h4>${esc(line.slice(3))}</h4>`;}
+  else if(line.startsWith('- ')){if(!inList){h+='<ul>';inList=true;}h+=`<li>${mdLite(line.slice(2))}</li>`;}
+  else if(line.trim()){if(inList){h+='</ul>';inList=false;}h+=`<p>${mdLite(line)}</p>`;}
+ }
+ return h+(inList?'</ul>':'');
+}
+function probAnswerText(tk,P){const S=probGet(P.id);let t=Object.values(S.secs).join('\n');if(tk==='dp')for(const l of ['java','cpp']){const st=new Set(probStarter(P,l).split('\n').map(x=>x.trim()));t+='\n'+String(S.code[l]||'').split('\n').filter(x=>!st.has(x.trim())).join('\n');}return t;}
+function probAuto(tk,P){const t=probAnswerText(tk,P);return P.rubric.map(r=>{try{return new RegExp(r[1],'i').test(t);}catch(e){return false;}});}
+function probScore(tk,P){const S=probGet(P.id),auto=probAuto(tk,P);const hit=P.rubric.map((r,i)=>auto[i]||S.ticks.includes(i));return {hit,auto,n:hit.filter(Boolean).length,total:P.rubric.length};}
+function probRender(tk){
+ const box=document.getElementById(tk==='dp'?'dpProbBody':'sdProbBody');if(!box)return;
+ const U=probUI[tk];
+ if(U.open){const P=PROB[tk].find(p=>p.id===U.open);if(P){box.innerHTML=probPageHtml(tk,P);probBind(tk,P,box);return;}U.open=null;}
+ if(probTimer){clearInterval(probTimer.iv);probTimer=null;}
+ const list=PROB[tk],solved=list.filter(p=>probGet(p.id).status==='solved').length,tried=list.filter(p=>probGet(p.id).status==='tried').length;
+ const by=d=>list.filter(p=>p.d===d),sv=d=>by(d).filter(p=>probGet(p.id).status==='solved').length;
+ const topics=[...new Set(list.flatMap(p=>p.topics.split('·').map(s=>s.trim())))].sort();
+ const q=U.q.toLowerCase();
+ const rows=list.filter(p=>(!U.d||p.d===U.d)&&(!U.topic||p.topics.split('·').map(s=>s.trim()).includes(U.topic))&&(!U.s||(U.s==='todo'?!probGet(p.id).status:probGet(p.id).status===U.s))&&(!q||(p.t+' '+p.topics).toLowerCase().includes(q)));
+ box.innerHTML=`<div class="card pb-stats"><div><b>${solved}</b> / ${list.length} solved${tried?` · ${tried} tried`:''}</div>${['E','M','H'].map(d=>`<div class="pb-diff pb-${d}"><span>${PROB_DIFF[d][0]}</span> ${sv(d)} / ${by(d).length}</div>`).join('')}</div>
+ <div class="card pb-filters"><input type="search" placeholder="Search problems" value="${esc(U.q)}" oninput="probUI.${tk}.q=this.value;probRender('${tk}');this.focus&&0" id="pbSearch-${tk}" aria-label="Search problems">
+ <select aria-label="Difficulty" onchange="probUI.${tk}.d=this.value;probRender('${tk}')"><option value="">All difficulty</option>${['E','M','H'].map(d=>`<option value="${d}"${U.d===d?' selected':''}>${PROB_DIFF[d][0]}</option>`).join('')}</select>
+ <select aria-label="Status" onchange="probUI.${tk}.s=this.value;probRender('${tk}')"><option value="">All status</option><option value="todo"${U.s==='todo'?' selected':''}>Not started</option><option value="tried"${U.s==='tried'?' selected':''}>Tried</option><option value="solved"${U.s==='solved'?' selected':''}>Solved</option></select>
+ <select aria-label="Topic" onchange="probUI.${tk}.topic=this.value;probRender('${tk}')"><option value="">All topics</option>${topics.map(t=>`<option${U.topic===t?' selected':''}>${esc(t)}</option>`).join('')}</select>
+ <button class="btn ghost" type="button" onclick="probRandom('${tk}')">🎲 Pick one for me</button></div>
+ <div class="card pb-list" role="list">${rows.length?rows.map((p,i)=>{const S=probGet(p.id);return `<button type="button" role="listitem" class="pb-row" onclick="probOpen('${tk}','${p.id}')"><span class="pb-st ${S.status}" title="${S.status==='solved'?'Solved':S.status==='tried'?'Tried':'Not started'}">${S.status==='solved'?'✓':S.status==='tried'?'◐':''}</span><span class="pb-n">${list.indexOf(p)+1}.</span><span class="pb-t">${esc(p.t)}<small>${esc(p.topics)}</small></span>${S.best?`<span class="pb-sc">${S.best}%</span>`:'<span class="pb-sc"></span>'}<span class="pb-diff pb-${p.d}">${PROB_DIFF[p.d][0]}</span></button>`;}).join(''):'<div class="empty">No problems match these filters.</div>'}</div>`;
+ const s=document.getElementById('pbSearch-'+tk);if(s&&document.activeElement!==s&&U.q){s.focus();s.setSelectionRange(s.value.length,s.value.length);}
+}
+function probRandom(tk){const left=PROB[tk].filter(p=>probGet(p.id).status!=='solved');const pool=left.length?left:PROB[tk];probOpen(tk,pool[Math.floor(Math.random()*pool.length)].id);}
+function probOpen(tk,id){probUI[tk].open=id;probUI[tk].result=false;probRender(tk);const sec=document.getElementById(tk==='dp'?'dpprob':'sdprob');if(sec&&sec.scrollIntoView)sec.scrollIntoView({block:'start'});}
+function probBack(tk){probUI[tk].open=null;probUI[tk].result=false;if(probTimer){clearInterval(probTimer.iv);probTimer=null;}probRender(tk);}
+function probPageHtml(tk,P){
+ const S=probGet(P.id),secs=tk==='dp'?PROB_DP_SECS:PROB_SD_SECS,lang=codeLang();
+ const left=`<div class="card pb-q"><div class="pb-head"><span class="pb-diff pb-${P.d}">${PROB_DIFF[P.d][0]}</span><small>${esc(P.topics)}</small></div><h3>${esc(P.t)}</h3><p>${esc(P.prompt)}</p><h4>Requirements</h4><ul>${P.req.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>${P.scale?`<h4>Scale</h4><p class="pb-scale">${esc(P.scale)}</p>`:''}${tk==='dp'?`<h4>Suggested classes</h4><p class="pb-scale">${P.classes.map(esc).join(', ')}</p>`:''}<details class="pb-tips"><summary>How you're scored</summary><p>${P.rubric.length} key points an interviewer looks for. Write your answer, then press Submit to see them and the model answer.</p></details></div>`;
+ const fields=secs.map(([k,label,ph])=>`<label class="pb-sec"><span>${label}</span><textarea data-sec="${k}" rows="${tk==='dp'?4:3}" placeholder="${esc(ph)}">${esc(S.secs[k]||'')}</textarea></label>`).join('');
+ const code=tk==='dp'?`<div class="pb-sec"><span>Code</span><div class="cl-tabs" role="group" aria-label="Code language"><button type="button" class="cl-tab${lang==='java'?' on':''}" onclick="probLang('${tk}','java')">Java</button><button type="button" class="cl-tab${lang==='cpp'?' on':''}" onclick="probLang('${tk}','cpp')">C++</button></div><textarea class="pb-code" data-code="${lang}" rows="18" spellcheck="false" aria-label="Code editor">${esc(S.code[lang]!=null?S.code[lang]:probStarter(P,lang))}</textarea></div>`:'';
+ const tools=`<div class="pb-tools"><button class="btn" type="button" onclick="probSubmit('${tk}')">Submit</button><button class="btn ghost" type="button" id="pbTimerBtn" onclick="probTimerToggle('${tk}')">${probTimer&&probTimer.id===P.id?'⏱ '+probFmt(probTimer.left):'⏱ Start 45:00'}</button><button class="btn ghost" type="button" onclick="probCopy('${tk}')">📋 Copy for review</button><button class="btn ghost" type="button" onclick="probReset('${tk}')">Reset</button><small id="pbSaved"></small></div>`;
+ const result=probUI[tk].result?probResultHtml(tk,P):'';
+ return `<div class="pb-top"><button class="btn ghost" type="button" onclick="probBack('${tk}')">← All problems</button></div><div class="pb-grid">${left}<div class="card pb-a">${fields}${code}${tools}</div></div>${result}`;
+}
+function probResultHtml(tk,P){
+ const r=probScore(tk,P),pct=Math.round(r.n/r.total*100);
+ return `<div class="card pb-result" id="pbResult"><div class="pb-score"><b>${pct}%</b><span>${r.n} of ${r.total} key points${pct>=70?' · solved':''}</span></div>
+ <h4>Key points</h4><p class="mini">✓ found means your answer mentions it. Tick the ones you covered in other words, and be honest with yourself.</p>
+ <ul class="pb-rub">${P.rubric.map((x,i)=>`<li class="${r.hit[i]?'hit':''}"><label><input type="checkbox" ${r.hit[i]?'checked':''} ${r.auto[i]?'disabled':''} onchange="probTick('${tk}',${i},this.checked)"> ${esc(x[0])}${r.auto[i]?' <span class="pill done">found</span>':''}</label></li>`).join('')}</ul>
+ <details class="pb-model" open><summary>Model answer</summary>${probModelHtml(P.model)}</details></div>`;
+}
+function probFmt(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function probSave(tk,P,box){
+ const S=probGet(P.id);box.querySelectorAll('textarea[data-sec]').forEach(t=>S.secs[t.dataset.sec]=t.value);
+ const c=box.querySelector('textarea[data-code]');if(c)S.code[c.dataset.code]=c.value;
+ S.at=new Date().toISOString();if(!S.status&&probAnswerText(tk,P).trim().length>40)S.status='tried';probPersist();
+ const sv=document.getElementById('pbSaved');if(sv)sv.textContent='Saved';
+}
+function probBind(tk,P,box){
+ let t=null;box.querySelectorAll('.pb-a textarea').forEach(el=>{
+  el.addEventListener('input',()=>{clearTimeout(t);const sv=document.getElementById('pbSaved');if(sv)sv.textContent='Saving…';t=setTimeout(()=>probSave(tk,P,box),400);});
+  if(el.classList.contains('pb-code'))el.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const s=el.selectionStart,en=el.selectionEnd;el.value=el.value.slice(0,s)+'    '+el.value.slice(en);el.selectionStart=el.selectionEnd=s+4;el.dispatchEvent(new Event('input'));}});
+ });
+}
+function probCur(tk){const id=probUI[tk].open;return PROB[tk].find(p=>p.id===id);}
+function probLang(tk,l){const P=probCur(tk),box=document.getElementById(tk==='dp'?'dpProbBody':'sdProbBody');if(P&&box)probSave(tk,P,box);try{localStorage.setItem(CODE_LANG_KEY,l);}catch(e){}probRender(tk);}
+function probSubmit(tk){
+ const P=probCur(tk),box=document.getElementById(tk==='dp'?'dpProbBody':'sdProbBody');if(!P||!box)return;
+ probSave(tk,P,box);
+ if(probAnswerText(tk,P).replace(/\/\/.*$/gm,'').trim().length<40&&!confirmEmptySubmit()){return;}
+ probUI[tk].result=true;probFinish(tk,P);probRender(tk);
+ const r=document.getElementById('pbResult');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'start'});
+}
+function confirmEmptySubmit(){toast('Write an answer first, even a rough one. Then submit to see the key points.');return false;}
+function probFinish(tk,P){const S=probGet(P.id),r=probScore(tk,P),pct=Math.round(r.n/r.total*100);const first=S.status!=='solved'&&pct>=70;S.best=Math.max(S.best,pct);S.status=pct>=70?'solved':'tried';probPersist();if(first){if(typeof playSound==='function')playSound('rank');toast(`Solved: ${P.t} · ${pct}%`);}}
+function probTick(tk,i,on){const P=probCur(tk);if(!P)return;const S=probGet(P.id);S.ticks=S.ticks.filter(x=>x!==i);if(on)S.ticks.push(i);probFinish(tk,P);const el=document.getElementById('pbResult');if(el)el.outerHTML=probResultHtml(tk,P);}
+function probReset(tk){const P=probCur(tk);if(!P)return;const old=JSON.stringify(probGet(P.id));delete probState.p[P.id];probPersist();probUI[tk].result=false;probRender(tk);if(typeof toastUndo==='function')toastUndo('Answer cleared',()=>{probState.p[P.id]=JSON.parse(old);probPersist();probRender(tk);});}
+function probTimerToggle(tk){
+ const P=probCur(tk);if(!P)return;
+ if(probTimer&&probTimer.id===P.id){clearInterval(probTimer.iv);probTimer=null;const b=document.getElementById('pbTimerBtn');if(b)b.textContent='⏱ Start 45:00';return;}
+ if(probTimer)clearInterval(probTimer.iv);
+ probTimer={id:P.id,left:45*60,end:Date.now()+45*60000};
+ probTimer.iv=setInterval(()=>{if(!probTimer)return;probTimer.left=(probTimer.end-Date.now())/1000;const b=document.getElementById('pbTimerBtn');if(b)b.textContent='⏱ '+probFmt(probTimer.left);if(probTimer.left<=0){clearInterval(probTimer.iv);probTimer=null;if(b)b.textContent='⏱ Time\'s up';toast('45 minutes are up. Wrap up and submit.');}},1000);
+ const b=document.getElementById('pbTimerBtn');if(b)b.textContent='⏱ 45:00';
+}
+function probCopy(tk){
+ const P=probCur(tk),box=document.getElementById(tk==='dp'?'dpProbBody':'sdProbBody');if(!P||!box)return;probSave(tk,P,box);
+ const S=probGet(P.id),secs=tk==='dp'?PROB_DP_SECS:PROB_SD_SECS,lang=codeLang();
+ let a=secs.map(([k,l])=>`### ${l}\n${(S.secs[k]||'').trim()||'(empty)'}`).join('\n\n');
+ if(tk==='dp')a+=`\n\n### Code (${lang==='cpp'?'C++':'Java'})\n\`\`\`\n${S.code[lang]||''}\n\`\`\``;
+ const text=`Act as a senior interviewer for an SDE II ${tk==='dp'?'low-level design (machine coding)':'system design'} round. Review my answer below.\n\nGive me: a score out of 10, what a strong answer has that mine is missing, any mistakes, and 3 follow-up questions the interviewer would ask.\n\n## Problem: ${P.t}\n${P.prompt}\n\nRequirements:\n${P.req.map(r=>'- '+r).join('\n')}${P.scale?`\n\nScale: ${P.scale}`:''}\n\n## My answer\n${a}`;
+ const ok=()=>toast('Copied. Paste it into Claude for a detailed review.');
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok,()=>probCopyFallback(text,ok));else probCopyFallback(text,ok);
+}
+function probCopyFallback(text,ok){const t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){toast('Copy failed. Select the text in your answer and copy it by hand.');}t.remove();}
+SUB_GROUPS.systemdesign=[['systemdesign','▣ Course'],['sdprob','📝 Problems']];
+SUB_GROUPS.dpquest=SUB_GROUPS.dpquest.concat([['dpprob','📝 Problems']]);
+const _navProb=nav;
+nav=function(view){_navProb(view);if(view==='sdprob')probRender('sd');if(view==='dpprob')probRender('dp');if(view==='sdprob'||view==='dpprob'){const t=document.getElementById('pageTitle');if(t)t.textContent=(view==='sdprob'?'System Design':'Design Patterns')+' · Problems';}};
 
 </script>
 </body></html>
