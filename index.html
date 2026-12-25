@@ -554,6 +554,79 @@ body.learn-open{overflow:hidden}
 .qb-mark{width:18px;text-align:center;color:var(--muted);flex:none}.qb-row.done .qb-mark{color:var(--green)}
 .qb-tags{color:var(--gold);font-size:11px;font-weight:600}
 .rv-qcode{margin:4px 0;background:#0a111d;border:1px solid #2b3d5e;border-radius:8px;padding:8px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow:auto;color:#cfe3ff}
+/* Ninja Quest */
+.nj-tabs{display:flex;gap:8px;flex-wrap:wrap}.nj-tab.active{background:linear-gradient(120deg,#f4c96b,#ffd98e);color:#1b1608;border-color:transparent}
+.nj-svg{display:block;width:100%;height:auto;overflow:visible}
+.nj-idle .nj-svg{animation:njBob 2.6s ease-in-out infinite}
+@keyframes njBob{50%{transform:translateY(-4px)}}
+.nj-scarf,.nj-band{transform-box:fill-box;transform-origin:100% 0;animation:njScarf 1.1s ease-in-out infinite}
+@keyframes njScarf{50%{transform:skewY(-9deg) scaleX(1.08)}}
+.nj-eyes{transform-box:fill-box;transform-origin:center;animation:njBlink 4.2s infinite}
+@keyframes njBlink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.nj-orb{animation:njGlow 2s ease-in-out infinite}.nj-fire{transform-box:fill-box;transform-origin:50% 0;animation:njFire .5s ease-in-out infinite alternate}
+@keyframes njGlow{50%{opacity:.4}}@keyframes njFire{to{transform:scaleY(1.4)}}
+.nj-herobar{display:flex;gap:16px;align-items:center}.nj-portrait{width:84px;flex:none}.nj-hb-main{flex:1;min-width:0}.nj-hb-main h3{margin:0 0 6px;display:flex;gap:8px;align-items:center}
+.nj-stats{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--muted)}.nj-stats span{white-space:nowrap}
+.nj-realms{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.nj-sensei{display:flex;gap:14px;align-items:center}.nj-sensei-pic{width:70px;flex:none}
+.nj-bubble{position:relative;flex:1;background:#17243b;border:1px solid var(--line);border-radius:14px;padding:10px 14px}.nj-bubble p{margin:4px 0}
+.nj-bubble:before{content:'';position:absolute;left:-8px;top:22px;border:8px solid transparent;border-right-color:var(--line);border-left:0}
+.nj-regions,.nj-sieges{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:12px}
+.nj-region,.nj-siege-card{display:flex;gap:12px;align-items:flex-start}.nj-region-pic{width:86px;flex:none;filter:drop-shadow(0 6px 10px #0008)}
+.nj-region-main{flex:1;min-width:0}.nj-region h4,.nj-siege-card h4{margin:2px 0 4px}.nj-taunt{margin:2px 0 6px;font-style:italic;color:#ffd6a5;font-size:13px}
+.nj-region-btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.nj-region.beaten .nj-region-pic,.nj-siege-card.beaten .nj-region-pic{filter:grayscale(.85) opacity(.55)}
+.nj-name-in{background:#0f1a2c;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 10px;margin:6px 0 10px}
+.nj-shop{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #f4c96b55;border-radius:12px;padding:10px 12px;background:#2a2533}.nj-shop small{display:block}
+.nj-inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.nj-item{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#17243b}.nj-item>span{font-size:22px}.nj-item small{display:block;color:var(--muted);font-size:11.5px}.nj-item.eq{border-color:#f4c96b88;box-shadow:0 0 0 1px #f4c96b33 inset}
+.nj-loot{display:flex;gap:12px;align-items:center;justify-content:center;margin:10px auto;max-width:420px;border:1px solid #f4c96b88;border-radius:14px;padding:10px 14px;background:linear-gradient(120deg,#2c2533,#1d2a42);text-align:left;animation:njLoot .7s ease-out}
+.nj-loot small{display:block;color:var(--gold);font-size:10px;letter-spacing:.12em}.nj-loot b{display:block}.nj-loot span{font-size:12px;color:var(--muted)}.nj-loot .nj-loot-i{font-size:30px;color:inherit;animation:njSpin 1s ease-out}
+@keyframes njLoot{from{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}}@keyframes njSpin{from{transform:rotate(-200deg) scale(.3)}}
+.nj-box{width:min(760px,100%)}
+.nj-arena{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px;margin:12px 0 6px;padding:14px 16px 16px;border-radius:16px;overflow:hidden;border:1px solid #2b3d5e;min-height:230px;
+ background:radial-gradient(circle at 82% 18%,#fff6d5 0 18px,#fff6d533 19px,transparent 46px),linear-gradient(180deg,#141a36 0%,#2c2550 52%,#3b2c4f 66%,#1d2a24 66%,#152019 100%)}
+.nj-arena.nj-bg-dp{background:radial-gradient(circle at 18% 20%,#d8ffe6 0 16px,#d8ffe633 17px,transparent 42px),linear-gradient(180deg,#0f2a2a 0%,#1f4a3a 55%,#2b5a3f 66%,#1b2f1f 66%,#12200f 100%)}
+.nj-arena:before{content:'';position:absolute;left:0;right:0;bottom:34%;height:40px;background:linear-gradient(135deg,transparent 30%,#0006 30% 48%,transparent 48%) 0 0/90px 40px,linear-gradient(225deg,transparent 30%,#0006 30% 48%,transparent 48%) 0 0/90px 40px;opacity:.7}
+.nj-side{position:relative;display:flex;flex-direction:column;align-items:center;z-index:1}.nj-vs{align-self:center;font-weight:900;color:#f4c96b;font-size:22px;text-shadow:0 2px 0 #0008;z-index:1}
+.nj-fighter{width:min(150px,30vw)}.nj-boss{width:min(165px,32vw)}
+.nj-hp{position:relative;width:100%;max-width:210px;height:16px;border-radius:8px;background:#0b1322;border:1px solid #fff2;overflow:hidden;margin-bottom:8px}
+.nj-hp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#6de0ae,#65e7e8);transition:width .5s}.nj-hp.boss i{background:linear-gradient(90deg,#ff8296,#f4a261)}
+.nj-hp span{position:relative;display:block;text-align:center;font-size:10.5px;font-weight:700;line-height:16px;text-shadow:0 1px 2px #000}
+.nj-buffs{display:flex;gap:6px;min-height:20px;margin-top:4px;font-size:11px}.nj-buffs span{background:#0b1322cc;border:1px solid #fff2;border-radius:10px;padding:1px 7px}
+.nj-fighter.attack{animation:njLunge .45s ease}.nj-fighter.attack-l{animation:njLungeL .45s ease}
+@keyframes njLunge{45%{transform:translateX(70px) rotate(6deg)}}@keyframes njLungeL{45%{transform:translateX(-70px) rotate(-6deg)}}
+.nj-fighter.hit{animation:njHit .5s}@keyframes njHit{0%,100%{filter:none}20%,60%{transform:translateX(-7px);filter:brightness(2) sepia(1) hue-rotate(-40deg) saturate(4)}40%,80%{transform:translateX(7px)}}
+.nj-fighter.buff{animation:njBuff .7s}@keyframes njBuff{50%{transform:translateY(-12px);filter:drop-shadow(0 0 14px #6de0ae)}}
+.nj-fighter.ko{animation:njKo .9s forwards}@keyframes njKo{to{transform:translateY(24px) rotate(-14deg);opacity:.25;filter:grayscale(1)}}
+.nj-fxlayer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.nj-pop{position:absolute;top:32%;font-weight:900;font-size:22px;text-shadow:0 2px 0 #000,0 0 12px #000;animation:njPop 1.2s ease-out forwards}.nj-pop.left{left:20%}.nj-pop.right{right:20%}
+.nj-pop.dmg{color:#ff8296}.nj-pop.crit{color:#ffd166;font-size:28px}.nj-pop.buff{color:#6de0ae}
+@keyframes njPop{0%{transform:translateY(0) scale(.5);opacity:0}15%{transform:translateY(-6px) scale(1.25);opacity:1}100%{transform:translateY(-56px) scale(1);opacity:0}}
+.nj-slash{position:absolute;right:16%;top:34%;width:150px;height:6px;border-radius:6px;background:linear-gradient(90deg,transparent,#fff,#65e7e8,transparent);box-shadow:0 0 16px #65e7e8;transform:rotate(-32deg) scaleX(0);animation:njSlash .5s ease-out forwards}
+@keyframes njSlash{40%{transform:rotate(-32deg) scaleX(1);opacity:1}100%{transform:rotate(-32deg) scaleX(1.1);opacity:0}}
+.nj-msg{text-align:center;font-weight:650;min-height:22px;margin:4px 0 8px}
+.nj-timer{position:relative;height:10px;border-radius:5px;background:#26324a;overflow:hidden;margin-bottom:10px}.nj-timer i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff8296,#f4c96b,#6de0ae)}.nj-timer b{position:absolute;right:6px;top:-2px;font-size:10px}
+.nj-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.nj-act{font-size:12.5px;padding:7px 10px}.nj-act b{margin-left:4px;color:var(--gold)}
+.nj-siege .card-head{align-items:flex-start}
+.nj-stage{margin:8px 0;border:1px solid #2b3d5e;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,#1d2b47,#0b1322);padding:4px}
+.nj-stage-svg{display:block;width:100%;height:auto}.nj-wire{stroke:#3a4d73;stroke-width:2;stroke-dasharray:4 5;animation:njWire 1s linear infinite}@keyframes njWire{to{stroke-dashoffset:-9}}
+.nj-tier rect:first-child{fill:#17243b;stroke:#4b5f88;stroke-width:1.5}.nj-tier.empty{opacity:.35}.nj-tier.empty rect:first-child{stroke-dasharray:5 4;fill:transparent}
+.nj-tier.ok rect:first-child{stroke:#6de0ae}.nj-tier.warm rect:first-child{stroke:#f4c96b}.nj-tier.over rect:first-child{stroke:#ff8296;stroke-width:2.5;animation:njOver .6s ease-in-out infinite alternate}
+@keyframes njOver{to{fill:#3a1d27}}
+.nj-tier-i{font-size:22px;text-anchor:middle}.nj-tier-n{fill:#cfe0ff;font:600 9px Inter,system-ui,sans-serif;text-anchor:middle}
+.nj-gauge-bg{fill:#26324a}.nj-gauge{fill:#6de0ae}.nj-tier.warm .nj-gauge{fill:#f4c96b}.nj-tier.over .nj-gauge{fill:#ff8296}.nj-gauge-t{fill:#cfe0ff;font:700 9px Inter,system-ui,sans-serif;text-anchor:middle}
+.nj-dot{filter:drop-shadow(0 0 4px currentColor)}.nj-dot.read{fill:#65e7e8;color:#65e7e8}.nj-dot.write{fill:#c77dff;color:#c77dff}.nj-dot.static{fill:#f4c96b;color:#f4c96b}.nj-dot.bot{fill:#9aa4b5;color:#9aa4b5}
+.nj-dot.served{fill:#6de0ae;color:#6de0ae}.nj-dot.drop{fill:#ff8296;color:#ff8296}.nj-dot.block{fill:#4b5563;color:#4b5563}.nj-dot.gone{fill:#4b5563}
+.nj-waves{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nj-wave{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#17243b;font-size:12px}.nj-wave small{display:block;color:var(--muted)}
+.nj-wave.pass{border-color:#6de0ae88}.nj-wave.fail{border-color:#ff829688}.nj-wave span{display:block;font-weight:700;margin-top:2px}.nj-wave.pass span{color:var(--green)}.nj-wave.fail span{color:var(--red)}
+.nj-parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.nj-part{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#17243b}.nj-part.locked{opacity:.7;border-style:dashed}
+.nj-part-i{font-size:22px}.nj-part-main{flex:1;min-width:0}.nj-part-main small{display:block;color:var(--muted);font-size:11.5px}.nj-need{color:#ffd6a5!important}
+.nj-part-ctl{display:flex;align-items:center;gap:6px}.nj-part-ctl .btn{min-width:30px;padding:4px 8px}.nj-part-n{font-size:16px}
+.nj-running{text-align:center;color:var(--gold)}
+@media(max-width:600px){.nj-waves{grid-template-columns:1fr}.nj-arena{min-height:190px;padding:10px}}
+@media(prefers-reduced-motion:reduce){.nj-idle .nj-svg,.nj-scarf,.nj-band,.nj-eyes,.nj-orb,.nj-fire,.nj-wire,.nj-tier.over rect:first-child{animation:none}}
 </style>
 </head>
 <body>
@@ -573,6 +646,7 @@ body.learn-open{overflow:hidden}
   <button class="nav-btn" data-view="buildlab"><span class="ico">🛠</span> Build Lab</button>
   <button class="nav-btn" data-view="sdquest"><span class="ico">🎮</span> SD Quest</button>
   <button class="nav-btn" data-view="dpquest"><span class="ico">🧩</span> Design Patterns</button>
+  <button class="nav-btn" data-view="ninja"><span class="ico">🥷</span> Ninja Quest</button>
   <button class="nav-btn" data-view="revnotes"><span class="ico">📒</span> Revise notes</button>
   <button class="nav-btn" data-view="resume"><span class="ico">📄</span> My Resume</button>
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
@@ -830,6 +904,12 @@ body.learn-open{overflow:hidden}
   <div id="dpPath"></div>
  </section>
 
+ <section class="view" id="ninja">
+  <div class="hero"><div class="eyebrow">NINJA QUEST · TRAIN, LOOT, DUEL, DEFEND</div><h3>Your ninja grows stronger with every level you clear.</h3><p>Each SD Quest or Design Patterns level you clear drops a weapon, armour or a power-up scroll named after its topic. Train 2 levels in a region to duel its monster: right answers land hits, fast answers are critical hits, wrong ones get you hit back. In Siege, build an architecture from the parts you have unlocked and survive waves of traffic.</p></div>
+  <div class="card nj-tabs"><button class="btn nj-tab" type="button" data-nj="map" onclick="njTab='map';njRender()">🗺 Map and duels</button><button class="btn nj-tab" type="button" data-nj="siege" onclick="njTab='siege';njRender()">🏰 Siege</button><button class="btn nj-tab" type="button" data-nj="hero" onclick="njTab='hero';njRender()">🎒 Ninja and shop</button></div>
+  <div id="njBody"></div>
+ </section>
+
  <section class="view" id="revnotes">
   <div class="hero"><div class="eyebrow">REVISE · BULLET POINTS AND A PICTURE FOR EVERY TOPIC</div><h3>Quick notes for when you are short on time.</h3><p>Every System Design level, every Design Pattern and every DSA pattern from your question bank, as a few bullet points with a diagram. Read a world in minutes, then open "Test yourself" to check you remember. Tap Play to redo a level.</p></div>
   <div class="card rv-bar"><button class="btn rv-tab" type="button" data-rv="sd" onclick="rvTab='sd';renderRevise()">🎮 System Design</button><button class="btn rv-tab" type="button" data-rv="dp" onclick="rvTab='dp';renderRevise()">🧩 Design Patterns</button><button class="btn rv-tab" type="button" data-rv="dsa" onclick="rvTab='dsa';renderRevise()">⚔ DSA patterns</button><input class="rv-search" id="rvSearch" type="search" placeholder="Search notes: kafka, idempotency, sliding window…" oninput="rvQ=this.value;rvFilter()"><span class="mini" id="rvCount"></span></div>
@@ -880,6 +960,7 @@ body.learn-open{overflow:hidden}
  </div>
 </dialog>
 </div>
+<div class="learn-play" id="njBattle" role="dialog" aria-modal="true" aria-label="Duel"><div class="learn-play-box nj-box" id="njBox"></div></div>
 <div class="learn-play" id="learnPlay" role="dialog" aria-modal="true" aria-label="Level"><div class="learn-play-box" id="learnPlayBox"></div></div>
 <div class="toast" id="toast">Saved</div>
 <div class="undo-bar" id="undoBar" role="status"><span></span><button class="btn primary" type="button">Undo</button></div>
@@ -1023,7 +1104,7 @@ function update(id,key,value){
  persist();
  if(solvedNow&&gameReady)onSolved(q);
 }
-function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',systemdesign:'System Design',buildlab:'Build Lab',usaco:'USACO Guide',arena:'Arena',sdquest:'Fun with System Design',dpquest:'Design Patterns',revnotes:'Revise notes',resume:'My Resume'})[view];}
+function nav(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',daily:'Daily Plan',bank:'Question Bank',revision:'Revision Hub',systemdesign:'System Design',buildlab:'Build Lab',usaco:'USACO Guide',arena:'Arena',sdquest:'Fun with System Design',dpquest:'Design Patterns',revnotes:'Revise notes',ninja:'Ninja Quest',resume:'My Resume'})[view];}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.goto)));
 
@@ -1430,7 +1511,7 @@ function gameBlank(){return{v:1,co:'google',log:[],boss:{active:null,history:[]}
 function gameNorm(x){
  const b=gameBlank();if(!x||typeof x!=='object')return b;
  const quiz=Object.assign(b.quiz,x.quiz&&typeof x.quiz==='object'?x.quiz:{});if(!quiz.byPattern||typeof quiz.byPattern!=='object')quiz.byPattern={};
- return{v:1,learn:x.learn&&typeof x.learn==='object'?x.learn:{},rush:x.rush&&typeof x.rush==='object'?x.rush:{},rankSeen:Number.isInteger(x.rankSeen)?x.rankSeen:undefined,co:typeof x.co==='string'?x.co:b.co,log:Array.isArray(x.log)?x.log.filter(e=>e&&typeof e.d==='string'):[],boss:{active:x.boss&&x.boss.active&&typeof x.boss.active==='object'&&Array.isArray(x.boss.active.qs)?x.boss.active:null,history:x.boss&&Array.isArray(x.boss.history)?x.boss.history:[]},quiz};
+ return{v:1,learn:x.learn&&typeof x.learn==='object'?x.learn:{},ninja:x.ninja&&typeof x.ninja==='object'?x.ninja:{},rush:x.rush&&typeof x.rush==='object'?x.rush:{},rankSeen:Number.isInteger(x.rankSeen)?x.rankSeen:undefined,co:typeof x.co==='string'?x.co:b.co,log:Array.isArray(x.log)?x.log.filter(e=>e&&typeof e.d==='string'):[],boss:{active:x.boss&&x.boss.active&&typeof x.boss.active==='object'&&Array.isArray(x.boss.active.qs)?x.boss.active:null,history:x.boss&&Array.isArray(x.boss.history)?x.boss.history:[]},quiz};
 }
 var game=(()=>{try{return gameNorm(JSON.parse(localStorage.getItem(GAME_KEY)||'null'))}catch(e){return gameBlank()}})();
 function gameSave(){if(game.log.length>1500)game.log=game.log.slice(-1500);if(game.boss.history.length>60)game.boss.history=game.boss.history.slice(-60);localStorage.setItem(GAME_KEY,JSON.stringify(game));}
@@ -1966,6 +2047,7 @@ const QUESTS=[
  {id:'dpl',name:()=>'Clear a Design Patterns level',goal:()=>1,val:s=>s.dpl},
  {id:'rsl',name:()=>'Clear a My Resume level',goal:()=>1,val:s=>s.rsl},
  {id:'rush',name:()=>'Play a Boss rush in SD Quest or Design Patterns',goal:()=>1,val:s=>s.rush},
+ {id:'ninja',name:()=>'Win a Ninja Quest duel or siege',goal:()=>1,val:s=>s.ninja},
  {id:'graphdp',name:()=>'Solve a Graphs or DP question',goal:()=>1,val:s=>s.graphdp,ok:()=>data.some(q=>(q.module==='Graphs'||q.module==='Dynamic Programming')&&q.status!=='Done')}
 ];
 function hashStr(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
@@ -1978,7 +2060,7 @@ function questStats(){
  const today=dateStamp(new Date()),solvedQs=data.filter(q=>q.status==='Done'&&q.completedAt===today),log=game.log.filter(e=>e.d===today);
  return{solved:solvedQs.length,pro:solvedQs.filter(q=>q.level==='Pro').length,graphdp:solvedQs.filter(q=>q.module==='Graphs'||q.module==='Dynamic Programming').length,
   rev:log.filter(e=>e.t==='rev').length,quizBest:Math.max(0,...log.filter(e=>e.t==='quiz').map(e=>Number(e.score)||0)),quizRight:Math.max(0,...log.filter(e=>e.t==='quiz').map(e=>Number(e.correct)||0)),
-  sdl:log.filter(e=>e.t==='learn'&&e.track==='sd').length,dpl:log.filter(e=>e.t==='learn'&&e.track==='dp').length,rsl:log.filter(e=>e.t==='learn'&&e.track==='rs').length,rush:log.filter(e=>e.t==='rush').length,
+  sdl:log.filter(e=>e.t==='learn'&&e.track==='sd').length,dpl:log.filter(e=>e.t==='learn'&&e.track==='dp').length,rsl:log.filter(e=>e.t==='learn'&&e.track==='rs').length,rush:log.filter(e=>e.t==='rush').length,ninja:log.filter(e=>e.t==='ninja'&&(e.won||e.kind==='siege')).length,
   boss:log.filter(e=>e.t==='boss').length,lesson:Object.values(hiState.done||{}).filter(v=>isStamp(v)&&v.slice(0,10)===today).length};
 }
 // Called on every render: newly finished quests are paid out once and celebrated.
@@ -4943,6 +5025,332 @@ function renderUsChallenges(){
   const pk=usCh.pick[div],p=pk&&all.find(x=>usProbKey(x)===pk);
   return `<div class="card usch-card usch-${div}"><h3>${D.i} ${esc(D.n)} challenge</h3><div class="usch-stats"><div><b>${Number(usCh.best[div])||0}</b><small>Best score</small></div><div><b>${nq}</b><small>Questions</small></div><div><b>${solved}/${all.length}</b><small>Problems solved</small></div></div><div class="usch-btns"><button class="btn primary" type="button" onclick="usChStart('${div}')">⚡ Start challenge</button><button class="btn ghost" type="button" onclick="usChDraw('${div}')">🎲 Random problem</button></div>${p?`<div class="usch-prob"><span class="sub">YOUR ${esc(D.n.toUpperCase())} PROBLEM</span><a class="usch-open" href="${esc(p[2])}" target="_blank" rel="noopener">${esc(p[0])} · ${esc(p[1])}${p[3]?` · ${esc(p[3])}`:''} ↗</a><div class="usch-btns">${usCh.solved[pk]?'<span class="pill done">Solved</span>':`<button class="btn ghost" type="button" onclick="usChSolved('${div}')">✓ I solved it (+${US_CH_XP_SOLVE} XP)</button>`}<button class="btn ghost" type="button" onclick="usChDraw('${div}')">↻ Another</button></div></div>`:''}</div>`;}).join('')}</div>`;
 }
+/* ===== Ninja Quest: train with levels, loot items, duel the monsters of bad design, defend the kingdom ===== */
+const NJ_REALMS={sd:{name:'Kingdom of Uptime',i:'🏯',intro:'Welcome, young ninja. Monsters of bad system design attack the Kingdom of Uptime. Train in each region, collect gear, and defeat its guardian.'},dp:{name:'Pattern Forest',i:'🌲',intro:'The Pattern Forest is overgrown with tangled code. Learn the old techniques, then cut down the beasts that live in it.'}};
+// [name, body shape, colour, taunt, what beats it]
+const NJ_BOSSES={
+ sd:[['Latency Slime','slime','#65e7e8','Every request I touch takes ten seconds…','Know your numbers, HTTP and APIs.'],
+  ['Hot Key Hydra','hydra','#ff8296','All my heads bite the same cache key!','Caches, replicas and sharding.'],
+  ['Contention Crab','beast','#f4a261','I grab the row lock and never let go.','Real-time, big files, contention.'],
+  ['Viral Traffic Titan','golem','#c77dff','A hundred million users, right now!','The classic interview designs.'],
+  ['CrashLoop Kraken','serpent','#4cc9f0','Your pods will restart forever.','Docker and Kubernetes.'],
+  ['Double-Charge Djinn','beast','#f4c96b','Every customer pays twice. Ha!','Ledgers, idempotency and sagas.'],
+  ['Backlog Behemoth','golem','#90be6d','My queue will never drain.','Queues, streams and storage at scale.'],
+  ['Lost Courier Wraith','slime','#a0c4ff','The nearest driver? I hid them all.','Geohash, quadtrees and maps.'],
+  ['Thundering Herd','hydra','#ffb4a2','Ten thousand retries at the same instant!','Circuit breakers, locks and favourite designs.'],
+  ['Split-Brain Oni','beast','#ef476f','Two leaders, two truths, zero consistency.','Storage engines, isolation and consensus.'],
+  ['Spaghetti Monolith','golem','#e9c46a','One deploy breaks everything.','Microservices, CDNs and failover.'],
+  ['Stampede Dragon','dragon','#ff6b6b','Every failure, all at once.','The last seven designs.']],
+ dp:[['God Object','golem','#c77dff','I am every class. I do everything.','OOP and SOLID.'],
+  ['Constructor Chimera','hydra','#4cc9f0','Twelve constructor parameters, all Strings!','Creational patterns.'],
+  ['Tangled Wrapper','serpent','#90be6d','Wrappers inside wrappers inside wrappers.','Structural patterns.'],
+  ['If-Else Serpent','serpent','#f4a261','My switch statement is a thousand lines long.','Behavioral patterns.'],
+  ['Legacy Golem','golem','#a0a0b0','No tests. No docs. No mercy.','Mixed pattern rounds.'],
+  ['Machine Coding Shogun','beast','#ef476f','Ninety minutes. Working code. Begin.','LLD machine coding problems.'],
+  ['Deadlock Twins','dragon','#65e7e8','I hold what you need. You hold what I need.','Java concurrency.']]
+};
+const NJ_SKILLS=[{k:'double',n:'Strike scroll',i:'💥',d:'Your next right answer deals double damage.'},{k:'shield',n:'Shield scroll',i:'🔰',d:'Blocks the next hit you would take.'},{k:'heal',n:'Healing scroll',i:'💚',d:'Restores 35% of your HP.'},{k:'reveal',n:'Insight scroll',i:'🔍',d:'Removes two wrong answers.'},{k:'time',n:'Time scroll',i:'⏳',d:'Adds 10 seconds to the clock.'}];
+const NJ_POTION_COST=30,NJ_Q_SECS=20;
+
+function njState(){
+ if(!game.ninja||typeof game.ninja!=='object')game.ninja={};
+ const N=game.ninja;
+ if(typeof N.name!=='string')N.name='';if(!Number.isFinite(N.xp))N.xp=0;if(!Number.isFinite(N.gold))N.gold=0;if(!Number.isFinite(N.potions))N.potions=1;
+ if(!N.beaten||typeof N.beaten!=='object')N.beaten={};if(!N.siege||typeof N.siege!=='object')N.siege={};
+ return N;
+}
+function njName(){return njState().name||'Shadow Coder';}
+function njLevel(xp){return Math.floor(Math.sqrt((Number(xp)||0)/40))+1;}
+function njLvXp(lv){return 40*(lv-1)*(lv-1);}
+function njTopic(t){return t.replace(/^Boss:\s*/,'').replace(/\s*\(.*?\)\s*/g,' ').split(/[,:]/)[0].trim();}
+function njItemFor(tk,l){
+ const h=hashStr(tk+':'+l.id),id=tk+':'+l.id,topic=njTopic(l.t),tier=1+Math.floor(l.w/2)+(/^Boss/.test(l.t)?1:0),kind=['weapon','armor','skill'][h%3];
+ if(kind==='weapon')return{kind,id,name:`${['Kunai','Katana','Shuriken','Staff'][h%4]} of ${topic}`,i:['🗡','⚔','✴','🪄'][h%4],atk:2+tier,src:l.t,tk};
+ if(kind==='armor')return{kind,id,name:`${topic} ${['Guard','Cloak','Mask','Gauntlets'][h%4]}`,i:['🛡','🧥','🎭','🧤'][h%4],def:1+tier,hp:5*tier,src:l.t,tk};
+ const sk=NJ_SKILLS[(h>>>3)%NJ_SKILLS.length];return{kind,id,name:`${sk.n}: ${topic}`,i:sk.i,skill:sk.k,src:l.t,tk};
+}
+function njItems(){const out=[];['sd','dp'].forEach(tk=>TRACKS[tk].lessons.forEach(l=>{if(learnDone(tk,l.id))out.push(njItemFor(tk,l));}));return out;}
+function njStats(){
+ const N=njState(),lv=njLevel(N.xp),it=njItems();
+ const weapons=it.filter(x=>x.kind==='weapon').sort((a,b)=>b.atk-a.atk).slice(0,3),armor=it.filter(x=>x.kind==='armor').sort((a,b)=>b.def-a.def).slice(0,3);
+ return{lv,hp:100+lv*12+armor.reduce((s,x)=>s+x.hp,0),atk:12+lv*3+weapons.reduce((s,x)=>s+x.atk,0),def:2+lv+armor.reduce((s,x)=>s+x.def,0),weapons,armor,skills:it.filter(x=>x.kind==='skill'),items:it};
+}
+function njBossStats(tk,w){return{hp:120+w*45,atk:14+w*4};}
+function njWorldDone(tk,w){return TRACKS[tk].lessons.filter(l=>l.w===w&&learnDone(tk,l.id)).length;}
+
+/* ---- Pictures (drawn for this dojo) ---- */
+const NJ_HERO_SVG=`<svg viewBox="0 0 100 120" class="nj-svg" aria-hidden="true"><ellipse cx="50" cy="114" rx="26" ry="5" fill="#0007"/><path class="nj-scarf" d="M40 46 Q22 40 8 50 Q22 48 30 54 Q16 58 10 70 Q28 62 42 52Z" fill="#e63946"/><rect x="38" y="84" width="9" height="25" rx="4" fill="#1b2233"/><rect x="53" y="84" width="9" height="25" rx="4" fill="#1b2233"/><path d="M32 52 Q50 42 68 52 L66 90 Q50 96 34 90Z" fill="#2b3756"/><path d="M50 50 L44 88 M50 50 L56 88" stroke="#22304d" stroke-width="2"/><rect x="33" y="75" width="34" height="5" rx="2" fill="#e63946"/><path d="M34 56 L22 76" stroke="#2b3756" stroke-width="8" stroke-linecap="round"/><g class="nj-arm"><path d="M66 56 L80 68" stroke="#2b3756" stroke-width="8" stroke-linecap="round"/><g transform="rotate(28 80 68)"><rect x="78.3" y="24" width="3.4" height="44" rx="1.5" fill="#e6eefc"/><rect x="78.3" y="24" width="1.2" height="44" fill="#fff"/><rect x="74" y="66" width="12" height="3" rx="1" fill="#f4c96b"/><rect x="78.5" y="69" width="3" height="9" rx="1" fill="#5b3a29"/></g></g><circle cx="50" cy="34" r="17" fill="#2b3756"/><rect x="35" y="28" width="30" height="10" rx="5" fill="#f1d3b3"/><g class="nj-eyes"><path d="M40 33 Q44 30.5 47 33" stroke="#111" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M53 33 Q56 30.5 60 33" stroke="#111" stroke-width="2.2" fill="none" stroke-linecap="round"/></g><rect x="33" y="22" width="34" height="5" rx="2" fill="#e63946"/><circle cx="50" cy="24.5" r="2.6" fill="#f4c96b"/><path class="nj-band" d="M67 23 Q78 18 85 25 Q76 23 67 28Z" fill="#e63946"/></svg>`;
+const NJ_SENSEI_SVG=`<svg viewBox="0 0 80 90" class="nj-svg" aria-hidden="true"><ellipse cx="40" cy="86" rx="22" ry="4" fill="#0006"/><path d="M18 86 Q20 50 40 48 Q60 50 62 86Z" fill="#7a5c3e"/><path d="M40 48 L32 86 M40 48 L48 86" stroke="#5c4330" stroke-width="2"/><rect x="20" y="66" width="40" height="4" fill="#f4c96b"/><circle cx="40" cy="32" r="15" fill="#f1d3b3"/><path d="M28 36 Q40 72 52 36 Q46 46 40 46 Q34 46 28 36Z" fill="#f4f4f4"/><path class="nj-eyes" d="M33 30 h5 M43 30 h5" stroke="#333" stroke-width="2" stroke-linecap="round"/><path d="M31 26 Q35 23 39 26 M42 26 Q46 23 50 26" stroke="#eee" stroke-width="2" fill="none"/><rect x="62" y="40" width="3" height="46" rx="1.5" fill="#8b6b47"/><circle cx="63.5" cy="38" r="4" fill="#65e7e8" class="nj-orb"/></svg>`;
+function njBossSvg(shape,c){
+ const eyes=(x1,x2,y)=>`<g class="nj-eyes"><circle cx="${x1}" cy="${y}" r="5" fill="#fff"/><circle cx="${x2}" cy="${y}" r="5" fill="#fff"/><circle cx="${x1+1}" cy="${y+1}" r="2.4" fill="#111"/><circle cx="${x2+1}" cy="${y+1}" r="2.4" fill="#111"/></g>`;
+ const shadow='<ellipse cx="60" cy="114" rx="38" ry="6" fill="#0007"/>';
+ const body={
+  slime:`${shadow}<path d="M18 108 Q14 60 60 38 Q106 60 102 108Z" fill="${c}"/><path d="M30 108 q4 10 8 0 M70 108 q4 12 8 0" fill="${c}"/><ellipse cx="44" cy="56" rx="10" ry="6" fill="#fff4"/>${eyes(46,72,74)}<path d="M48 92 Q60 100 72 92" stroke="#1118" stroke-width="3" fill="none"/>`,
+  golem:`${shadow}<rect x="24" y="44" width="72" height="62" rx="10" fill="${c}"/><rect x="38" y="16" width="44" height="34" rx="8" fill="${c}"/><rect x="8" y="52" width="18" height="42" rx="8" fill="${c}"/><rect x="94" y="52" width="18" height="42" rx="8" fill="${c}"/><path d="M34 60 l14 8 M74 74 l12 -6 M50 90 l10 6" stroke="#0004" stroke-width="3"/><g class="nj-eyes"><rect x="46" y="28" width="9" height="6" rx="2" fill="#ffe66d"/><rect x="65" y="28" width="9" height="6" rx="2" fill="#ffe66d"/></g><rect x="50" y="40" width="20" height="3" rx="1" fill="#0005"/>`,
+  hydra:`${shadow}<ellipse cx="60" cy="92" rx="36" ry="20" fill="${c}"/><path d="M42 84 Q26 52 20 34" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M60 80 Q60 44 60 22" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M78 84 Q94 52 100 34" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="20" cy="30" r="11" fill="${c}"/><circle cx="60" cy="18" r="12" fill="${c}"/><circle cx="100" cy="30" r="11" fill="${c}"/><g class="nj-eyes"><circle cx="17" cy="28" r="2.6" fill="#111"/><circle cx="24" cy="28" r="2.6" fill="#111"/><circle cx="56" cy="16" r="2.8" fill="#111"/><circle cx="64" cy="16" r="2.8" fill="#111"/><circle cx="97" cy="28" r="2.6" fill="#111"/><circle cx="104" cy="28" r="2.6" fill="#111"/></g><path d="M14 36 l4 4 l3 -4 M54 24 l3 5 l3 -5 M95 36 l4 4 l3 -4" stroke="#fff" stroke-width="1.6" fill="none"/>`,
+  beast:`${shadow}<ellipse cx="60" cy="74" rx="40" ry="36" fill="${c}"/><path d="M30 46 L22 16 L42 38Z M90 46 L98 16 L78 38Z" fill="#f4f1e8"/><ellipse cx="60" cy="86" rx="22" ry="12" fill="#0003"/>${eyes(46,70,62)}<path d="M44 84 Q60 96 76 84" stroke="#111" stroke-width="3" fill="#7a1f2b"/><path d="M48 85 l3 7 l3 -6 M66 86 l3 6 l3 -7" fill="#fff"/><rect x="26" y="102" width="16" height="10" rx="4" fill="${c}"/><rect x="78" y="102" width="16" height="10" rx="4" fill="${c}"/>`,
+  serpent:`${shadow}<path d="M18 106 Q20 82 50 84 Q84 86 84 66 Q84 46 56 48 Q34 50 38 32" stroke="${c}" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M18 106 Q20 82 50 84 Q84 86 84 66 Q84 46 56 48 Q34 50 38 32" stroke="#fff3" stroke-width="4" stroke-dasharray="3 7" fill="none"/><ellipse cx="42" cy="24" rx="17" ry="13" fill="${c}"/><g class="nj-eyes"><circle cx="36" cy="20" r="3.6" fill="#ffe66d"/><circle cx="48" cy="20" r="3.6" fill="#ffe66d"/><rect x="35.2" y="17" width="1.6" height="6" fill="#111"/><rect x="47.2" y="17" width="1.6" height="6" fill="#111"/></g><path d="M42 34 l-3 8 M42 34 l3 8" stroke="#ff4d6d" stroke-width="2"/>`,
+  dragon:`${shadow}<path d="M44 60 L6 30 L20 66 L4 72 L40 80Z M76 60 L114 30 L100 66 L116 72 L80 80Z" fill="${c}" opacity=".75"/><ellipse cx="60" cy="82" rx="30" ry="26" fill="${c}"/><ellipse cx="60" cy="88" rx="16" ry="14" fill="#fff3"/><path d="M60 62 Q60 40 60 34" stroke="${c}" stroke-width="16" stroke-linecap="round"/><ellipse cx="60" cy="30" rx="18" ry="14" fill="${c}"/><path d="M46 20 L40 6 L52 18Z M74 20 L80 6 L68 18Z" fill="#f4f1e8"/>${eyes(53,67,28)}<path d="M52 38 Q60 44 68 38" stroke="#111" stroke-width="2.4" fill="none"/><path class="nj-fire" d="M60 42 q-6 10 0 16 q6 -6 0 -16Z" fill="#ffb703"/>`
+ }[shape]||'';
+ return `<svg viewBox="0 0 120 120" class="nj-svg" aria-hidden="true">${body}</svg>`;
+}
+
+/* ---- Loot shown when a level is cleared the first time ---- */
+const _njLearnFinish=learnFinish;
+learnFinish=function(){
+ const tk=lp&&lp.tk,lesson=lp&&lp.lesson;_njLearnFinish();
+ try{
+  if(!lp||!lp.result||!lp.result.first||(tk!=='sd'&&tk!=='dp'))return;
+  const it=njItemFor(tk,lesson),end=document.querySelector('#learnPlayBox .lp-end h3');if(!end)return;
+  const d=document.createElement('div');d.className='nj-loot';
+  d.innerHTML=`<span class="nj-loot-i">${it.i}</span><div><small>NINJA QUEST LOOT</small><b>${esc(it.name)}</b><span>${it.kind==='weapon'?`+${it.atk} attack`:it.kind==='armor'?`+${it.def} defence, +${it.hp} HP`:esc(NJ_SKILLS.find(s=>s.k===it.skill).d)}</span></div>`;
+  end.insertAdjacentElement('afterend',d);
+ }catch(e){}
+};
+
+/* ---- Page ---- */
+let njTab='map',njRealm='sd';
+function njRender(){
+ const box=document.getElementById('njBody');if(!box)return;
+ document.querySelectorAll('.nj-tab').forEach(b=>b.classList.toggle('active',b.dataset.nj===njTab));
+ const N=njState(),S=njStats(),lv=S.lv,xpNow=N.xp-njLvXp(lv),xpNeed=njLvXp(lv+1)-njLvXp(lv);
+ const heroBar=`<div class="card nj-herobar"><div class="nj-portrait nj-idle">${NJ_HERO_SVG}</div><div class="nj-hb-main"><h3>${esc(njName())} <span class="pill">Lv ${lv}</span></h3><div class="bar"><span style="width:${Math.round(xpNow/xpNeed*100)}%"></span></div><small class="mini">${xpNow} / ${xpNeed} XP to level ${lv+1}</small><div class="nj-stats"><span>❤ ${S.hp} HP</span><span>⚔ ${S.atk} attack</span><span>🛡 ${S.def} defence</span><span>🪙 ${N.gold} gold</span><span>🧪 ${N.potions} potion${N.potions===1?'':'s'}</span><span>🎒 ${S.items.length} items</span></div></div></div>`;
+ let html=heroBar;
+ if(njTab==='map'){
+  const R=NJ_REALMS[njRealm];
+  html+=`<div class="nj-realms">${Object.entries(NJ_REALMS).map(([k,r])=>`<button type="button" class="btn${k===njRealm?' primary':' ghost'}" onclick="njRealm='${k}';njRender()">${r.i} ${esc(r.name)}</button>`).join('')}</div>`;
+  html+=`<div class="card nj-sensei"><div class="nj-sensei-pic nj-idle">${NJ_SENSEI_SVG}</div><div class="nj-bubble"><b>Sensei</b><p>${esc(R.intro)}</p><small class="mini">Clear levels to train and earn gear. Clear 2 levels in a region to challenge its guardian.</small></div></div>`;
+  html+=`<div class="nj-regions">${TRACKS[njRealm].worlds.map((wn,w)=>{
+   const B=NJ_BOSSES[njRealm][w];if(!B)return'';
+   const ls=TRACKS[njRealm].lessons.filter(l=>l.w===w),done=njWorldDone(njRealm,w),beat=N.beaten[njRealm+':'+w],ready=done>=2,bs=njBossStats(njRealm,w);
+   const next=ls.find(l=>!learnDone(njRealm,l.id));
+   return `<div class="card nj-region${beat?' beaten':''}"><div class="nj-region-pic${beat?'':' nj-idle'}">${njBossSvg(B[1],B[2])}</div><div class="nj-region-main"><div class="sub">REGION ${w+1} · ${esc(wn.split('·')[1]?wn.split('·')[1].trim():wn).toUpperCase()}</div><h4>${esc(B[0])} ${beat?'<span class="pill done">Defeated</span>':''}</h4><p class="nj-taunt">“${esc(B[3])}”</p><div class="mini">Weak to: ${esc(B[4])} · ❤ ${bs.hp} · ⚔ ${bs.atk}</div><div class="bar"><span style="width:${Math.round(done/ls.length*100)}%"></span></div><small class="mini">${done} / ${ls.length} levels trained</small><div class="nj-region-btns"><button class="btn ghost" type="button" onclick="njTrain('${njRealm}',${w})">🎓 ${next?'Train':'Replay a level'}</button><button class="btn ${ready?'primary':'ghost'}" type="button" ${ready?'':'disabled'} onclick="njDuelStart('${njRealm}',${w})">⚔ ${beat?'Rematch':'Duel'}</button></div>${ready?'':`<small class="mini">Train ${2-done} more level${2-done===1?'':'s'} to unlock the duel.</small>`}</div></div>`;}).join('')}</div>`;
+ }else if(njTab==='siege'){
+  html+=njSiegeHtml();
+ }else{
+  const group=(k,title)=>{const it=S.items.filter(x=>x.kind===k);return `<h4 class="qb-group">${title} · ${it.length}</h4>${it.length?`<div class="nj-inv">${it.map(x=>`<div class="nj-item${S.weapons.includes(x)||S.armor.includes(x)?' eq':''}" title="From: ${esc(x.src)}"><span>${x.i}</span><div><b>${esc(x.name)}</b><small>${x.kind==='weapon'?`+${x.atk} attack`:x.kind==='armor'?`+${x.def} defence · +${x.hp} HP`:esc(NJ_SKILLS.find(s=>s.k===x.skill).d)}${S.weapons.includes(x)||S.armor.includes(x)?' · equipped':''}</small></div></div>`).join('')}</div>`:'<p class="mini">Clear levels to find these.</p>'}`;};
+  html+=`<div class="card"><div class="card-head"><div><h3>Your ninja</h3><div class="sub">YOUR BEST 3 WEAPONS AND 3 ARMOUR PIECES ARE EQUIPPED AUTOMATICALLY</div></div></div><label class="mini" for="njNameIn">Ninja name</label> <input id="njNameIn" class="nj-name-in" maxlength="24" value="${esc(N.name)}" placeholder="Shadow Coder" onchange="njState().name=this.value.trim();gameSave();njRender()"><div class="nj-shop"><div><b>🧪 Potion</b><small class="mini">Heals 40% HP in a duel · ${NJ_POTION_COST} gold</small></div><button class="btn primary" type="button" ${N.gold>=NJ_POTION_COST?'':'disabled'} onclick="njBuyPotion()">Buy for ${NJ_POTION_COST} 🪙</button></div>${group('weapon','Weapons')}${group('armor','Armour')}${group('skill','Scrolls (power-ups you can use in a duel)')}</div>`;
+ }
+ box.innerHTML=html;
+}
+function njTrain(tk,w){
+ const ls=TRACKS[tk].lessons,next=ls.find(l=>l.w===w&&!learnDone(tk,l.id)),pick=next||shuffle(ls.filter(l=>l.w===w))[0];if(!pick)return;
+ const i=ls.indexOf(pick);if(!learnUnlocked(tk,i)){const prev=ls.slice(0,i).reverse().find(l=>!learnDone(tk,l.id));toast(`Train “${(prev||ls[i-1]).t}” first: this region opens after the one before it`);return;}
+ learnOpen(tk,pick.id);
+}
+function njBuyPotion(){const N=njState();if(N.gold<NJ_POTION_COST)return;N.gold-=NJ_POTION_COST;N.potions++;gameSave();playSound('tick');njRender();}
+
+/* ---- Duel ---- */
+let nb=null;
+function njPool(tk,w){const L=TRACKS[tk].lessons.filter(l=>l.w===w&&learnDone(tk,l.id));if(L.length<2)return[];return shuffle(L.flatMap(l=>l.q.map(learnQ).filter(q=>q.type==='mc').map(q=>Object.assign(q,{src:l.t}))));}
+function njDuelStart(tk,w){
+ const pool=njPool(tk,w);if(!pool.length){toast('Train 2 levels in this region to unlock the duel');return;}
+ const S=njStats(),bs=njBossStats(tk,w),skills={};
+ S.skills.forEach(s=>skills[s.skill]=Math.min(3,(skills[s.skill]||0)+1));
+ nb={tk,w,B:NJ_BOSSES[tk][w],S,bs,hp:S.hp,bhp:bs.hp,pool,qi:-1,q:null,answered:false,ok:false,combo:0,best:0,skills,dbl:false,shield:false,hide:[],left:NJ_Q_SECS,t0:0,timer:null,phase:'fight',right:0,wrong:0,msg:`${NJ_BOSSES[tk][w][0]} appears! “${NJ_BOSSES[tk][w][3]}”`};
+ document.getElementById('njBattle').classList.add('show');document.body.classList.add('learn-open');
+ njNextQ();
+}
+function njNextQ(){
+ if(!nb)return;nb.qi++;if(nb.qi>=nb.pool.length){nb.pool=shuffle(nb.pool.map(q=>Object.assign({},q,{opts:shuffle(q.opts)})));nb.qi=0;}
+ nb.q=nb.pool[nb.qi];nb.answered=false;nb.hide=[];nb.left=NJ_Q_SECS;nb.t0=Date.now();
+ clearInterval(nb.timer);nb.timer=setInterval(njTick,100);njDraw();
+}
+function njTick(){
+ if(!nb||nb.answered||nb.phase!=='fight'){clearInterval(nb&&nb.timer);return;}
+ nb.left=Math.max(0,nb.left-0.1);const el=document.querySelector('#njBox .nj-timer i');if(el)el.style.width=(nb.left/NJ_Q_SECS*100)+'%';
+ const t=document.querySelector('#njBox .nj-timer b');if(t)t.textContent=Math.ceil(nb.left)+'s';
+ if(nb.left<=0)njAnswer(-1);
+}
+function njAnswer(i){
+ if(!nb||nb.answered||nb.phase!=='fight')return;
+ clearInterval(nb.timer);const q=nb.q,pick=i>=0?q.opts[i]:null,ok=pick===q.right,fast=(Date.now()-nb.t0)<6000;
+ nb.answered=true;nb.ok=ok;nb.pick=pick;let fx;
+ if(ok){
+  nb.combo++;nb.best=Math.max(nb.best,nb.combo);nb.right++;
+  let dmg=nb.S.atk*(0.9+Math.random()*0.2)*(1+0.1*Math.min(nb.combo-1,5));const crit=fast;if(crit)dmg*=1.5;if(nb.dbl){dmg*=2;nb.dbl=false;}
+  dmg=Math.round(dmg);nb.bhp=Math.max(0,nb.bhp-dmg);
+  nb.msg=`${crit?'Critical! ':''}You hit ${nb.B[0]} for ${dmg}.${nb.combo>=3?` Combo x${nb.combo}!`:''}`;fx={who:'boss',dmg,crit};playSound('tick');
+ }else{
+  nb.combo=0;nb.wrong++;
+  if(nb.shield){nb.shield=false;nb.msg=`${nb.B[0]} attacks, but your shield blocks it!`;fx={who:'hero',dmg:0,blocked:true};}
+  else{const dmg=Math.max(4,Math.round(nb.bs.atk*(0.9+Math.random()*0.2)-nb.S.def*0.6));nb.hp=Math.max(0,nb.hp-dmg);nb.msg=`${i<0?'Too slow! ':''}${nb.B[0]} hits you for ${dmg}.`;fx={who:'hero',dmg};}
+  playSound('miss');
+ }
+ njDraw();njFx(fx);
+ if(nb.bhp<=0)setTimeout(()=>njEnd(true),900);else if(nb.hp<=0)setTimeout(()=>njEnd(false),900);
+}
+function njSkill(k){
+ if(!nb||nb.answered||nb.phase!=='fight'||!(nb.skills[k]>0))return;nb.skills[k]--;
+ if(k==='double'){nb.dbl=true;nb.msg='Strike scroll: your next right answer deals double damage.';}
+ else if(k==='shield'){nb.shield=true;nb.msg='Shield scroll: the next hit will be blocked.';}
+ else if(k==='heal'){const h=Math.round(nb.S.hp*0.35);nb.hp=Math.min(nb.S.hp,nb.hp+h);nb.msg=`Healing scroll: +${h} HP.`;}
+ else if(k==='reveal'){nb.hide=shuffle(nb.q.opts.filter(o=>o!==nb.q.right)).slice(0,2);nb.msg='Insight scroll: two wrong answers vanish.';}
+ else if(k==='time'){nb.left+=10;nb.msg='Time scroll: +10 seconds.';}
+ playSound('quest');njDraw();njFx({who:'hero',buff:true});
+}
+function njPotion(){
+ const N=njState();if(!nb||nb.phase!=='fight'||N.potions<=0||nb.hp>=nb.S.hp)return;
+ N.potions--;gameSave();const h=Math.round(nb.S.hp*0.4);nb.hp=Math.min(nb.S.hp,nb.hp+h);nb.msg=`Potion: +${h} HP.`;playSound('quest');njDraw();njFx({who:'hero',buff:true});
+}
+function njEnd(won){
+ if(!nb||nb.phase!=='fight')return;clearInterval(nb.timer);
+ const N=njState(),key=nb.tk+':'+nb.w,first=won&&!N.beaten[key];let xp=0,gold=0;
+ if(won){xp=first?60+nb.w*15:15;gold=first?40+nb.w*10:10;if(first)N.beaten[key]=dateStamp(new Date());N.gold+=gold;N.xp+=xp;}
+ else{xp=3*nb.right;N.xp+=xp;}
+ const lvBefore=nb.S.lv;gameLog({t:'ninja',xp,kind:'duel',realm:nb.tk,w:nb.w,won});gameSave();
+ nb.phase=won?'won':'lost';nb.reward={xp,gold,first,lvUp:njLevel(N.xp)>lvBefore};njDraw();
+ if(won)celebrate({xp,title:first?`${nb.B[0]} defeated!`:'Rematch won!',sub:`+${gold} gold${nb.reward.lvUp?` · Level ${njLevel(N.xp)}!`:''}`,big:first,sound:'win'});else playSound('miss');
+}
+function njClose(){if(nb)clearInterval(nb.timer);nb=null;document.getElementById('njBattle').classList.remove('show');document.body.classList.remove('learn-open');njRender();if(gameReady)renderGame();}
+function njDraw(){
+ const box=document.getElementById('njBox');if(!box||!nb)return;
+ const N=njState(),q=nb.q,pct=(a,b)=>Math.max(0,Math.round(a/b*100));
+ const arena=`<div class="nj-arena nj-bg-${nb.tk}"><div class="nj-side"><div class="nj-hp"><i style="width:${pct(nb.hp,nb.S.hp)}%"></i><span>${esc(njName())} · ${nb.hp}/${nb.S.hp}</span></div><div class="nj-fighter nj-hero ${nb.phase==='lost'?'ko':'nj-idle'}" id="njHero">${NJ_HERO_SVG}</div><div class="nj-buffs">${nb.shield?'<span>🔰 Shield</span>':''}${nb.dbl?'<span>💥 Double</span>':''}${nb.combo>=2?`<span>🔥 x${nb.combo}</span>`:''}</div></div><div class="nj-vs">VS</div><div class="nj-side"><div class="nj-hp boss"><i style="width:${pct(nb.bhp,nb.bs.hp)}%"></i><span>${esc(nb.B[0])} · ${nb.bhp}/${nb.bs.hp}</span></div><div class="nj-fighter nj-boss ${nb.phase==='won'?'ko':'nj-idle'}" id="njBoss">${njBossSvg(nb.B[1],nb.B[2])}</div></div><div class="nj-fxlayer" id="njFx"></div></div><p class="nj-msg">${esc(nb.msg||'')}</p>`;
+ let body='';
+ if(nb.phase==='fight'){
+  body=`<div class="nj-timer"><i style="width:${nb.left/NJ_Q_SECS*100}%"></i><b>${Math.ceil(nb.left)}s</b></div>${q.code?`<pre class="lp-code lp-qcode">${esc(q.code)}</pre>`:''}<p class="lp-q">${mdLite(q.q)}</p><div class="lp-opts">${q.opts.map((o,i)=>{if(nb.hide.includes(o)&&!nb.answered)return'';let c='';if(nb.answered){if(o===q.right)c=' right';else if(o===nb.pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${nb.answered?'disabled':''} onclick="njAnswer(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>`;
+  if(nb.answered)body+=`<div class="lp-feedback ${nb.ok?'ok':'bad'}"><b>${nb.ok?'Hit!':'Missed.'}</b> ${mdLite(q.why||'')} <span class="mini">· From: ${esc(q.src)}</span>${nb.bhp>0&&nb.hp>0?'<button class="btn primary" type="button" onclick="njNextQ()">Next turn ›</button>':''}</div>`;
+  else body+=`<div class="nj-actions">${NJ_SKILLS.map(s=>`<button type="button" class="btn ghost nj-act" ${nb.skills[s.k]>0?'':'disabled'} title="${esc(s.d)}" onclick="njSkill('${s.k}')">${s.i} ${esc(s.n.split(' ')[0])} <b>${nb.skills[s.k]||0}</b></button>`).join('')}<button type="button" class="btn ghost nj-act" ${N.potions>0&&nb.hp<nb.S.hp?'':'disabled'} title="Heals 40% HP" onclick="njPotion()">🧪 Potion <b>${N.potions}</b></button></div>`;
+ }else{
+  const r=nb.reward||{};
+  body=`<div class="lp-end"><div class="lp-stars">${nb.phase==='won'?'🏆':'💀'}</div><h3>${nb.phase==='won'?(r.first?`${esc(nb.B[0])} defeated!`:'Rematch won!'):'Defeated…'}</h3><p><b>+${r.xp||0} XP</b>${r.gold?` · <b>+${r.gold} gold</b>`:''} · ${nb.right} hits · ${nb.wrong} misses · best combo x${nb.best}${r.lvUp?` · <b>Level ${njLevel(N.xp)}!</b>`:''}</p><p class="mini">${nb.phase==='won'?(r.first?'The region is safe. Spend your gold on potions, or train the next region.':'Rematches give a little XP and gold.'):`Train more levels in this region for better gear, buy potions, and answer fast for critical hits (under 6 seconds).`}</p><div class="lp-foot"><button class="btn ghost" type="button" onclick="njClose()">Back to the map</button><button class="btn primary" type="button" onclick="njDuelStart('${nb.tk}',${nb.w})">${nb.phase==='won'?'Fight again':'Try again'}</button></div></div>`;
+ }
+ box.innerHTML=`<div class="lp-top"><button class="btn ghost" type="button" onclick="njClose()" aria-label="Close">✕</button><span class="sub">NINJA QUEST · ${esc(NJ_REALMS[nb.tk].name.toUpperCase())} · REGION ${nb.w+1}</span></div>${arena}${body}`;
+}
+function njFx(fx){
+ if(!fx)return;const layer=document.getElementById('njFx'),hero=document.getElementById('njHero'),boss=document.getElementById('njBoss');if(!layer)return;
+ const pop=(cls,txt,side)=>{const d=document.createElement('div');d.className='nj-pop '+cls+' '+side;d.textContent=txt;layer.appendChild(d);setTimeout(()=>d.remove(),1300);};
+ const anim=(el,c)=>{if(!el||reduceMotion())return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);};
+ if(fx.buff){anim(hero,'buff');pop('buff','✦','left');return;}
+ if(fx.who==='boss'){anim(hero,'attack');setTimeout(()=>{anim(boss,'hit');const s=document.createElement('div');s.className='nj-slash';layer.appendChild(s);setTimeout(()=>s.remove(),600);pop(fx.crit?'crit':'dmg',(fx.crit?'CRIT ':'')+'-'+fx.dmg,'right');},220);}
+ else{anim(boss,'attack-l');setTimeout(()=>{if(fx.blocked){pop('buff','BLOCKED','left');anim(hero,'buff');}else{anim(hero,'hit');pop('dmg','-'+fx.dmg,'left');}},220);}
+}
+
+/* ---- Siege: defend the kingdom with parts you unlocked by learning ---- */
+const NJ_PARTS={
+ app:{n:'App server',i:'🖥',cost:10,need:null,max:9,d:'Handles 100 requests a second. You start with one.'},
+ lb:{n:'Load balancer',i:'🔀',cost:15,need:'lb',max:1,d:'Without it, only one app server gets traffic.'},
+ cache:{n:'Cache',i:'⚡',cost:20,need:'cache',max:1,d:'Answers 80% of reads (95% for one hot key) before the database.'},
+ replica:{n:'Read replica',i:'📚',cost:25,need:'index',max:4,d:'+150 database reads a second.'},
+ shard:{n:'Shard',i:'🧩',cost:30,need:'shard',max:4,d:'+100 database writes a second.'},
+ queue:{n:'Queue',i:'📬',cost:20,need:'queue',max:1,d:'Absorbs write spikes up to 3× what the database can write.'},
+ cdn:{n:'CDN',i:'🌍',cost:20,need:'blob',max:1,d:'Serves 95% of images and video near users.'},
+ limiter:{n:'Rate limiter',i:'🚦',cost:15,need:'boss-ratelimit',max:1,d:'Blocks 95% of bot traffic at the door.'}
+};
+const NJ_SIEGES=[
+ {id:'launch',t:'Launch day',i:'🚀',boss:['Viral Traffic Titan','golem','#c77dff'],story:'Your URL shortener just hit the front page. Readers are pouring in.',budget:100,waves:[{r:150,w:20},{r:300,w:30},{r:420,w:40}],tip:'More app servers need a load balancer, and reads soon outgrow one database.'},
+ {id:'celeb',t:'The celebrity post',i:'🌟',boss:['Hot Key Hydra','hydra','#ff8296'],story:'A film star just posted. Everyone is reading the same feed item.',budget:120,waves:[{r:200,w:20},{r:450,w:30,hot:1},{r:650,w:30,hot:1}],tip:'One key gets all the reads. Without a cache, its database shard melts.'},
+ {id:'sale',t:'Flash sale',i:'🛒',boss:['Double-Charge Djinn','beast','#f4c96b'],story:'Midnight sale. Everyone clicks Buy at the same second.',budget:170,waves:[{r:150,w:100},{r:150,w:250},{r:200,w:380}],tip:'Writes spike far beyond what one database can write. Buffer them, then split the data.'},
+ {id:'bots',t:'Bot invasion',i:'🤖',boss:['Thundering Herd','hydra','#ffb4a2'],story:'A botnet is hammering your login page.',budget:100,waves:[{r:200,w:20,b:300},{r:200,w:20,b:800},{r:250,w:30,b:1500}],tip:'Most of this traffic isn\'t real users. Stop it at the door instead of buying servers.'},
+ {id:'global',t:'Going global',i:'🌏',boss:['Lost Courier Wraith','slime','#a0c4ff'],story:'Your video app launches in 40 countries.',budget:110,waves:[{r:200,w:20,s:400},{r:250,w:30,s:900},{r:300,w:30,s:1500}],tip:'Most bytes are video. Serve them near the viewers.'},
+ {id:'final',t:'The Stampede Dragon',i:'🐉',boss:['Stampede Dragon','dragon','#ff6b6b'],story:'Every attack at once: a hot key, a sale, bots and the whole world.',budget:220,waves:[{r:300,w:80,s:300,b:300},{r:500,w:150,s:600,b:600,hot:1},{r:700,w:220,s:900,b:900,hot:1}],tip:'Use everything you have learned.'}
+];
+function njSim(b,wv){
+ const apps=1+(b.app||0),appCap=100*(b.lb?apps:1),S=wv.s||0,B=wv.b||0,R=wv.r,W=wv.w;
+ const botsIn=B*(b.limiter?0.05:1),statIn=S*(b.cdn?0.05:1),appLoad=R+W+statIn*0.5+botsIn,af=Math.min(1,appCap/Math.max(1,appLoad));
+ const hit=b.cache?(wv.hot?0.95:0.8):0,readCap=150*(1+(b.replica||0)),writeCap=100*(1+(b.shard||0))*(b.queue?3:1);
+ const dbReads=R*af*(1-hit)*(wv.hot&&!b.cache?2:1),rf=Math.min(1,readCap/Math.max(1,dbReads)),wIn=W*af,wf=Math.min(1,writeCap/Math.max(1,wIn));
+ const ok=(R*af*(hit+(1-hit)*rf)+wIn*wf+(S-statIn)+statIn*af)/(R+W+S);
+ return{ok,af,rf,wf,hit,util:{app:appLoad/appCap,dbr:dbReads/readCap,dbw:wIn/writeCap}};
+}
+let njSg={id:null,b:{},phase:'pick',wave:0,res:[]},njRaf=0;
+function njPartOpen(k){const p=NJ_PARTS[k];return!p.need||learnDone('sd',p.need);}
+function njCost(b){return Object.entries(b).reduce((s,[k,n])=>s+NJ_PARTS[k].cost*n,0);}
+function njSiegeHtml(){
+ const N=njState();
+ if(!njSg.id){
+  return `<div class="card nj-sensei"><div class="nj-sensei-pic nj-idle">${NJ_SENSEI_SVG}</div><div class="nj-bubble"><b>Sensei</b><p>Monsters attack the kingdom with waves of traffic. Spend your coins on servers, caches and queues, then survive three waves with at least 95% of requests served. Every part you can buy is one you unlocked by learning it.</p></div></div><div class="nj-sieges">${NJ_SIEGES.map((s,i)=>{const r=N.siege[s.id],open=i===0||N.siege[NJ_SIEGES[i-1].id];return `<div class="card nj-siege-card${r?' beaten':''}"><div class="nj-region-pic${r?'':' nj-idle'}">${njBossSvg(s.boss[1],s.boss[2])}</div><div><div class="sub">SIEGE ${i+1} · ${esc(s.boss[0]).toUpperCase()}</div><h4>${s.i} ${esc(s.t)} ${r?`<span class="pill done">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</span>`:''}</h4><p class="mini">${esc(s.story)}</p><button class="btn ${open?'primary':'ghost'}" type="button" ${open?'':'disabled'} onclick="njSiegeOpen('${s.id}')">${r?'Play again':'Defend'}</button>${open?'':'<small class="mini"> Win the siege before this one first.</small>'}</div></div>`;}).join('')}</div>`;
+ }
+ const s=NJ_SIEGES.find(x=>x.id===njSg.id),spent=njCost(njSg.b),left=s.budget-spent;
+ const parts=Object.entries(NJ_PARTS).map(([k,p])=>{const open=njPartOpen(k),n=njSg.b[k]||0,need=p.need&&TRACKS.sd.lessons.find(l=>l.id===p.need);
+  return `<div class="nj-part${open?'':' locked'}"><span class="nj-part-i">${open?p.i:'🔒'}</span><div class="nj-part-main"><b>${esc(p.n)}</b> <small class="mini">${p.cost} 🪙</small><small>${esc(p.d)}</small>${open?'':`<small class="nj-need">Clear “${esc(need?need.t:p.need)}” in SD Quest to unlock. <a href="#" onclick="event.preventDefault();learnOpen('sd','${p.need}')">Train now</a></small>`}</div>${open&&njSg.phase==='build'?`<div class="nj-part-ctl"><button class="btn ghost" type="button" ${n?'':'disabled'} onclick="njPart('${k}',-1)" aria-label="Remove one">−</button><b>${k==='app'?n+1:n}</b><button class="btn ghost" type="button" ${n<p.max&&left>=p.cost?'':'disabled'} onclick="njPart('${k}',1)" aria-label="Add one">+</button></div>`:open?`<b class="nj-part-n">${k==='app'?n+1:n}</b>`:''}</div>`;}).join('');
+ const waves=s.waves.map((w,i)=>{const r=njSg.res[i];return `<div class="nj-wave${r?(r.ok>=0.95?' pass':' fail'):''}"><b>Wave ${i+1}</b><small>${w.r} reads · ${w.w} writes${w.s?` · ${w.s} video`:''}${w.b?` · ${w.b} bots`:''}${w.hot?' · 🔥 hot key':''} /s</small>${r?`<span>${Math.round(r.ok*100)}% served</span>`:''}</div>`;}).join('');
+ let foot='';
+ if(njSg.phase==='build')foot=`<div class="lp-foot"><button class="btn ghost" type="button" onclick="njSg={id:null,b:{},phase:'pick',wave:0,res:[]};njRender()">‹ All sieges</button><button class="btn primary" type="button" onclick="njSiegeRun()">⚔ Start the waves</button></div>`;
+ else if(njSg.phase==='run')foot=`<p class="mini nj-running">Wave ${njSg.wave+1} incoming…</p>`;
+ else{const won=njSg.res.length===s.waves.length&&njSg.res.every(r=>r.ok>=0.95),last=njSg.res[njSg.res.length-1];
+  foot=`<div class="lp-feedback ${won?'ok':'bad'}"><b>${won?'The kingdom stands!':`Wave ${njSg.res.length} broke through.`}</b> ${won?`${'★'.repeat(njSg.stars)}${'☆'.repeat(3-njSg.stars)} · spent ${spent} of ${s.budget} coins.${njSg.reward?` +${njSg.reward.xp} XP · +${njSg.reward.gold} gold.`:''}`:esc(njSiegeWhy(last))} <span class="mini">Sensei's tip: ${esc(s.tip)}</span><div class="lp-foot"><button class="btn ghost" type="button" onclick="njSg={id:null,b:{},phase:'pick',wave:0,res:[]};njRender()">‹ All sieges</button><button class="btn primary" type="button" onclick="njSg.phase='build';njSg.res=[];njRender()">${won?'Try for more stars':'Rebuild and retry'}</button></div></div>`;}
+ return `<div class="card nj-siege"><div class="card-head"><div><h3>${s.i} ${esc(s.t)}</h3><div class="sub">${esc(s.story).toUpperCase()}</div></div><span class="pill ${left<0?'todo':''}">🪙 ${left} / ${s.budget} coins left</span></div><div class="nj-stage" id="njStage">${njStageSvg(njSg.b,null)}</div><div class="nj-waves">${waves}</div>${foot}</div><div class="card"><h4 class="qb-group">Your parts</h4><div class="nj-parts">${parts}</div><p class="mini">Stars: ★ survive all three waves · ★★ every wave above 98% · ★★★ also spend no more than 80% of the coins.</p></div>`;
+}
+function njSiegeWhy(r){if(!r)return'';const u=r.util,worst=[['app servers',u.app],['database reads',u.dbr],['database writes',u.dbw]].sort((a,b)=>b[1]-a[1])[0];return `Only ${Math.round(r.ok*100)}% of requests were served. The ${worst[0]} were at ${Math.round(worst[1]*100)}% of capacity.`;}
+function njSiegeOpen(id){njSg={id,b:{},phase:'build',wave:0,res:[]};njRender();}
+function njPart(k,d){const s=NJ_SIEGES.find(x=>x.id===njSg.id),p=NJ_PARTS[k],n=(njSg.b[k]||0)+d;if(n<0||n>p.max||!njPartOpen(k))return;if(d>0&&njCost(njSg.b)+p.cost>s.budget)return;njSg.b[k]=n;njRender();}
+// Tiers drawn left to right; parts you didn't buy show as empty dashed slots.
+const NJ_TIERS=[['users','Users','👥',38],['limiter','Rate limiter','🚦',105],['cdn','CDN','🌍',175],['lb','Load balancer','🔀',245],['app','App servers','🖥',320],['cache','Cache','⚡',395],['queue','Queue','📬',465],['db','Database','🗄',545]];
+function njStageSvg(b,res){
+ const has=k=>k==='users'||k==='db'||k==='app'||(b[k]||0)>0;
+ const util=res?{app:res.util.app,db:Math.max(res.util.dbr,res.util.dbw)}:{};
+ const tiers=NJ_TIERS.map(([k,n,i,x])=>{const on=has(k),u=k==='app'?util.app:k==='db'?util.db:null,cls=u==null?'':u>1?' over':u>0.8?' warm':' ok';
+  const label=k==='app'?`${n} ×${1+(b.app||0)}`:k==='db'?`${n}${b.replica?` +${b.replica}R`:''}${b.shard?` +${b.shard}S`:''}`:n;
+  return `<g class="nj-tier${on?'':' empty'}${cls}" transform="translate(${x},110)"><rect x="-32" y="-34" width="64" height="68" rx="12"/><text class="nj-tier-i" y="2">${i}</text><text class="nj-tier-n" y="26">${esc(label)}</text>${u!=null?`<rect class="nj-gauge-bg" x="-26" y="40" width="52" height="5" rx="2.5"/><rect class="nj-gauge" x="-26" y="40" width="${Math.min(52,52*u)}" height="5" rx="2.5"/><text class="nj-gauge-t" y="56">${Math.round(u*100)}%</text>`:''}</g>`;}).join('');
+ return `<svg viewBox="0 0 580 190" class="nj-stage-svg" role="img" aria-label="Your architecture"><line x1="38" y1="110" x2="545" y2="110" class="nj-wire"/>${tiers}<g id="njDots"></g></svg>`;
+}
+function njSiegeRun(){
+ const s=NJ_SIEGES.find(x=>x.id===njSg.id);njSg.phase='run';njSg.res=[];njSg.wave=0;njRender();
+ const runWave=()=>{
+  const wv=s.waves[njSg.wave],r=njSim(njSg.b,wv);
+  njAnimWave(njSg.b,wv,r,()=>{
+   njSg.res.push(r);const stage=document.getElementById('njStage');if(stage)stage.innerHTML=njStageSvg(njSg.b,r);
+   if(r.ok<0.95||njSg.wave>=s.waves.length-1){njSiegeDone(s);return;}
+   njSg.wave++;const ft=document.querySelector('.nj-running');if(ft)ft.textContent=`Wave ${njSg.wave+1} incoming…`;
+   document.querySelectorAll('.nj-wave').forEach((el,i)=>{const x=njSg.res[i];if(x){el.classList.add(x.ok>=0.95?'pass':'fail');if(!el.querySelector('span'))el.insertAdjacentHTML('beforeend',`<span>${Math.round(x.ok*100)}% served</span>`);}});
+   setTimeout(runWave,500);
+  });
+ };
+ runWave();
+}
+function njSiegeDone(s){
+ const N=njState(),won=njSg.res.length===s.waves.length&&njSg.res.every(r=>r.ok>=0.95),spent=njCost(njSg.b);
+ njSg.phase='done';njSg.reward=null;
+ if(won){
+  const stars=1+(njSg.res.every(r=>r.ok>=0.98)?1:0)+(njSg.res.every(r=>r.ok>=0.98)&&spent<=s.budget*0.8?1:0),prev=N.siege[s.id],first=!prev;
+  njSg.stars=stars;const better=!prev||stars>prev.stars;
+  const xp=first?50:better?20:5,gold=first?40:better?15:0;N.xp+=xp;N.gold+=gold;N.siege[s.id]={stars:Math.max(stars,prev?prev.stars:0),d:dateStamp(new Date())};
+  njSg.reward={xp,gold};gameLog({t:'ninja',xp,kind:'siege',id:s.id,stars});gameSave();
+  celebrate({xp,title:'The kingdom stands!',sub:`${s.t} · ${'★'.repeat(stars)}${gold?` · +${gold} gold`:''}`,big:first,sound:'win'});
+ }else playSound('miss');
+ njRender();
+ const stage=document.getElementById('njStage');if(stage&&njSg.res.length)stage.innerHTML=njStageSvg(njSg.b,njSg.res[njSg.res.length-1]);
+}
+// Glowing requests flow through the tiers; red ones are dropped where capacity runs out.
+function njAnimWave(b,wv,r,done){
+ cancelAnimationFrame(njRaf);
+ const g=document.getElementById('njDots');if(!g||reduceMotion()){setTimeout(done,reduceMotion()?300:0);return;}
+ const has=k=>(b[k]||0)>0,X=Object.fromEntries(NJ_TIERS.map(t=>[t[0],t[3]]));
+ const mix=[['read',wv.r],['write',wv.w],['static',wv.s||0],['bot',wv.b||0]],tot=mix.reduce((s,m)=>s+m[1],0);
+ const pickType=()=>{let x=Math.random()*tot;for(const [k,v] of mix){if((x-=v)<0)return k;}return'read';};
+ const dots=[],DUR=2600,t0=performance.now();let spawned=0;const TOTAL=46;
+ const fate=type=>{ // where the dot stops and whether it is served
+  if(type==='bot'){if(has('limiter')&&Math.random()<0.95)return{x:X.limiter,ok:'block'};return{x:X.app,ok:Math.random()<r.af?'gone':'drop'};}
+  if(type==='static'){if(has('cdn')&&Math.random()<0.95)return{x:X.cdn,ok:'ok'};return{x:X.app,ok:Math.random()<r.af?'ok':'drop'};}
+  if(Math.random()>=r.af)return{x:X.app,ok:'drop'};
+  if(type==='read'){if(has('cache')&&Math.random()<r.hit)return{x:X.cache,ok:'ok'};return{x:X.db,ok:Math.random()<r.rf?'ok':'drop'};}
+  return{x:X.db,ok:Math.random()<r.wf?'ok':'drop'};
+ };
+ const step=now=>{
+  const el=now-t0;
+  while(spawned<TOTAL&&el>spawned*(DUR/TOTAL)){const type=pickType(),f=fate(type),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r','4.5');c.setAttribute('class','nj-dot '+type);c.setAttribute('cx','38');c.setAttribute('cy',String(84+Math.random()*52));g.appendChild(c);dots.push({c,x:38,f,done:false,y:+c.getAttribute('cy'),v:2.6+Math.random()*1.2,end:0});spawned++;}
+  dots.forEach(d=>{
+   if(d.done){d.end++;if(d.f.ok==='drop'){d.y+=2.5;d.c.setAttribute('cy',d.y);}d.c.setAttribute('opacity',Math.max(0,1-d.end/22));if(d.end>22&&d.c.parentNode)d.c.remove();return;}
+   d.x+=d.v;d.c.setAttribute('cx',d.x);
+   if(d.x>=d.f.x){d.done=true;d.c.setAttribute('class','nj-dot '+(d.f.ok==='drop'?'drop':d.f.ok==='block'?'block':d.f.ok==='gone'?'gone':'served'));}
+  });
+  if(el<DUR+900)njRaf=requestAnimationFrame(step);else{g.innerHTML='';done();}
+ };
+ njRaf=requestAnimationFrame(step);
+}
+(function(){const b=document.querySelector('.nav-btn[data-view="ninja"]');if(b)b.addEventListener('click',()=>{njRender();});})();
+const _njLearnClose=learnClose;
+learnClose=function(){_njLearnClose();const v=document.getElementById('ninja');if(v&&v.classList.contains('active'))njRender();};
+document.addEventListener('keydown',e=>{
+ if(!nb)return;if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(e.key==='Escape'){e.preventDefault();njClose();return;}
+ if(nb.phase!=='fight')return;const n=Number(e.key);
+ if(!nb.answered&&n>=1&&n<=nb.q.opts.length&&!nb.hide.includes(nb.q.opts[n-1])){e.preventDefault();njAnswer(n-1);}
+ else if(nb.answered&&nb.hp>0&&nb.bhp>0&&(e.key==='Enter'||e.key===' ')){e.preventDefault();njNextQ();}
+});
+
 window.__usChReady=true;
 renderUsChallenges();
 
