@@ -673,10 +673,11 @@ body.learn-open{overflow:hidden}
 .nj-arena.nj-bg-sd{background:radial-gradient(ellipse 34% 9% at 22% 18%,#6d4b86cc,transparent 70%),radial-gradient(ellipse 40% 8% at 70% 26%,#a35a7acc,transparent 70%),radial-gradient(ellipse 30% 6% at 48% 40%,#d77a6a99,transparent 70%),radial-gradient(circle at 78% 58%,#ffe0a3 0 22px,#ffb36b88 23px,transparent 70px),url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%2060%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2060%20L0%2034%20L18%2034%20L18%2022%20L30%2022%20L30%2040%20L44%2040%20L44%2014%20L60%2014%20L60%2030%20L72%2030%20L72%208%20L84%208%20L84%2036%20L100%2036%20L100%2026%20L116%2026%20L116%2044%20L130%2044%20L130%2018%20L146%2018%20L146%2032%20L160%2032%20L160%204%20L170%204%20L170%2038%20L188%2038%20L188%2024%20L204%2024%20L204%2042%20L220%2042%20L220%2012%20L236%2012%20L236%2030%20L250%2030%20L250%2020%20L266%2020%20L266%2040%20L282%2040%20L282%2016%20L296%2016%20L296%2034%20L312%2034%20L312%2010%20L324%2010%20L324%2036%20L340%2036%20L340%2026%20L356%2026%20L356%2044%20L372%2044%20L372%2022%20L388%2022%20L388%2036%20L400%2036%20L400%2060Z%22%20fill%3D%22%232a1f33%22%2F%3E%3C%2Fsvg%3E") left 0 bottom 34%/100% 22% no-repeat,linear-gradient(180deg,#1f2150 0%,#43306a 28%,#9a4f72 50%,#ee8f5a 64%,#2a2030 66%,#17131d 100%)}
 .nj-arena.nj-bg-sd:before{bottom:34%;height:24%;opacity:.75;border-top:3px solid #15111c;background:linear-gradient(90deg,#15111c 0 4px,transparent 4px) 0 0/110px 100%,repeating-linear-gradient(45deg,transparent 0 8px,#15111caa 8px 9.2px),repeating-linear-gradient(-45deg,transparent 0 8px,#15111caa 8px 9.2px)}
 .nj-arena.nj-bg-sd .nj-hp span{text-shadow:0 1px 2px #000,0 0 6px #000}
+.nj-hero img.nj-pic.nj-pic-dp,.nj-portrait img.nj-pic.nj-pic-dp{width:100%}
 .nj-hero img.nj-pic,.nj-portrait img.nj-pic{width:84%;margin:0 auto;-webkit-user-drag:none;user-select:none}.nj-cutin .pic img.nj-pic{width:78%}
 .nj-boss img.nj-mon,.nj-region-pic img.nj-mon{width:92%;margin:0 auto}
 .nj-arena.nj-bg-sd,.nj-arena.nj-bg-dp{background:linear-gradient(180deg,#0009 0%,#0000 30%,#0000 70%,#0006 100%),url(assets/rooftop.webp) center 64%/cover no-repeat}
-.nj-arena.nj-bg-dp{background:linear-gradient(180deg,#0009 0%,#0000 30%,#0000 70%,#0006 100%),linear-gradient(#1f8a6a44,#1f8a6a44),url(assets/rooftop.webp) center 64%/cover no-repeat}
+.nj-arena.nj-bg-dp{background:linear-gradient(180deg,#0009 0%,#0000 30%,#0000 70%,#0006 100%),url(assets/colosseum.webp) center 70%/cover no-repeat}
 .nj-arena.nj-bg-sd:before,.nj-arena.nj-bg-dp:before{display:none}
 .nj-arena .nj-hp span{text-shadow:0 1px 2px #000,0 0 6px #000}
 @media(min-width:951px){.sidebar{overflow-y:auto;scrollbar-width:thin}}
@@ -5141,7 +5142,8 @@ function njBossStats(tk,w){return{hp:120+w*45,atk:14+w*4};}
 function njWorldDone(tk,w){return TRACKS[tk].lessons.filter(l=>l.w===w&&learnDone(tk,l.id)).length;}
 
 /* ---- Pictures (drawn for this dojo) ---- */
-const NJ_HERO_SVG=`<img src="assets/ninja-hero.webp" class="nj-svg nj-art nj-pic" alt="" draggable="false">`;
+const NJ_HERO_SVG=`<img src="assets/ninja-hero.webp" class="nj-svg nj-art nj-pic" alt="" draggable="false">`,NJ_HERO_DP=`<img src="assets/hero-flame.webp" class="nj-svg nj-art nj-pic nj-pic-dp" alt="" draggable="false">`;
+function njHeroArt(tk){return (tk||njRealm)==="dp"?NJ_HERO_DP:NJ_HERO_SVG;}
 const NJ_SENSEI_SVG=`<svg viewBox="0 0 80 90" class="nj-svg nj-art" aria-hidden="true"><ellipse cx="40" cy="86" rx="22" ry="4" fill="#0007"/>
 <g stroke="#0b0f1a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
 <path d="M17 86 Q19 51 40 48 Q61 51 63 86Z" fill="#8a6440"/><path d="M17 86 Q19 51 40 48 L36 86Z" fill="#6b4c30" stroke="none"/><path d="M40 48 L33 86 M40 48 L47 86" fill="none"/><path d="M20 66 L60 65 L60 70 L20 71Z" fill="#f4c96b"/>
@@ -5151,14 +5153,14 @@ const NJ_SENSEI_SVG=`<svg viewBox="0 0 80 90" class="nj-svg nj-art" aria-hidden=
 <path d="M27 24 Q31 19 38 24 Q32 23 27 26Z M53 24 Q49 19 42 24 Q48 23 53 26Z" fill="#ffffff"/><circle cx="40" cy="14" r="4" fill="#f4f4f4"/></g>
 <g class="nj-eyes"><path d="M31 28 Q34 26 37 28 M43 28 Q46 26 49 28" fill="none" stroke="#0b0f1a" stroke-width="1.6" stroke-linecap="round"/></g>
 <circle cx="63.6" cy="36" r="4.2" fill="#65e7e8" stroke="#0b0f1a" stroke-width="1.2" class="nj-orb"/></svg>`;
-function njBossSvg(shape,c){
- // One illustrated monster, recoloured per boss by rotating its hue from magenta toward the boss colour.
- const h=String(c||'#ef476f').replace('#','');const n=parseInt(h.length===3?h.replace(/./g,'$&$&'):h,16);
- const r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
- let hue=0;if(d){hue=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;hue*=60;if(hue<0)hue+=360;}
- const rot=Math.round(((hue-345)%360+360)%360),sat=d<.15?' saturate(.35)':'';
- return `<img src="assets/ninja-boss.webp" class="nj-svg nj-art nj-pic nj-mon" alt="" draggable="false" style="filter:hue-rotate(${rot}deg)${sat} drop-shadow(0 3px 0 #0006)">`;
+// Illustrated bosses: [picture, hue turn]. A picture used twice gets a hue turn so the two bosses look different.
+const NJ_BOSS_ART={'Latency Slime':['wraith',0],'Hot Key Hydra':['serpent',0],'Contention Crab':['chimera',0],'Viral Traffic Titan':['colossus',0],'CrashLoop Kraken':['serpent',150],'Double-Charge Djinn':['demon',0],'Backlog Behemoth':['colossus',95],'Lost Courier Wraith':['wolf',0],'Thundering Herd':['swarm',0],'Split-Brain Oni':['oni',0],'Spaghetti Monolith':['demon',200],'Stampede Dragon':['knight',0],
+ 'God Object':['demon',265],'Constructor Chimera':['chimera',160],'Tangled Wrapper':['serpent',250],'If-Else Serpent':['swarm',230],'Legacy Golem':['colossus',190],'Machine Coding Shogun':['oni',200],'Deadlock Twins':['knight',170]};
+function njBossArt(B){
+ const a=NJ_BOSS_ART[B&&B[0]]||['demon',0];
+ return `<img src="assets/boss-${a[0]}.webp" class="nj-svg nj-art nj-pic nj-mon nj-mon-${a[0]}" alt="" draggable="false" style="filter:${a[1]?`hue-rotate(${a[1]}deg) `:''}drop-shadow(0 3px 0 #0006)">`;
 }
+function njBossSvg(shape,c){return njBossArt(null);}
 
 
 /* ---- Loot shown when a level is cleared the first time ---- */
@@ -5181,7 +5183,7 @@ function njRender(){
  if(njRealm==='dp'&&njTab==='siege')njTab='map';
  document.querySelectorAll('.nj-tab').forEach(b=>{b.classList.toggle('active',b.dataset.nj===njTab);if(b.dataset.nj==='siege')b.style.display=njRealm==='dp'?'none':'';});
  const N=njState(),S=njStats(),lv=S.lv,xpNow=N.xp-njLvXp(lv),xpNeed=njLvXp(lv+1)-njLvXp(lv);
- const heroBar=`<div class="card nj-herobar"><div class="nj-portrait nj-idle">${NJ_HERO_SVG}</div><div class="nj-hb-main"><h3>${esc(njName())} <span class="pill">Lv ${lv}</span></h3><div class="bar"><span style="width:${Math.round(xpNow/xpNeed*100)}%"></span></div><small class="mini">${xpNow} / ${xpNeed} XP to level ${lv+1}</small><div class="nj-stats"><span>❤ ${S.hp} HP</span><span>⚔ ${S.atk} attack</span><span>🛡 ${S.def} defence</span><span>🪙 ${N.gold} gold</span><span>🧪 ${N.potions} potion${N.potions===1?'':'s'}</span><span>🎒 ${S.items.length} items</span></div></div></div>`;
+ const heroBar=`<div class="card nj-herobar"><div class="nj-portrait nj-idle">${njHeroArt()}</div><div class="nj-hb-main"><h3>${esc(njName())} <span class="pill">Lv ${lv}</span></h3><div class="bar"><span style="width:${Math.round(xpNow/xpNeed*100)}%"></span></div><small class="mini">${xpNow} / ${xpNeed} XP to level ${lv+1}</small><div class="nj-stats"><span>❤ ${S.hp} HP</span><span>⚔ ${S.atk} attack</span><span>🛡 ${S.def} defence</span><span>🪙 ${N.gold} gold</span><span>🧪 ${N.potions} potion${N.potions===1?'':'s'}</span><span>🎒 ${S.items.length} items</span></div></div></div>`;
  let html=heroBar;
  if(njTab==='map'){
   const R=NJ_REALMS[njRealm];
@@ -5190,7 +5192,7 @@ function njRender(){
    const B=NJ_BOSSES[njRealm][w];if(!B)return'';
    const ls=TRACKS[njRealm].lessons.filter(l=>l.w===w),done=njWorldDone(njRealm,w),beat=N.beaten[njRealm+':'+w],ready=done>=2,bs=njBossStats(njRealm,w);
    const next=ls.find(l=>!learnDone(njRealm,l.id));
-   return `<div class="card nj-region${beat?' beaten':''}"><div class="nj-region-pic${beat?'':' nj-idle'}">${njBossSvg(B[1],B[2])}</div><div class="nj-region-main"><div class="sub">REGION ${w+1} · ${esc(wn.split('·')[1]?wn.split('·')[1].trim():wn).toUpperCase()}</div><h4>${esc(B[0])} ${beat?'<span class="pill done">Defeated</span>':''}</h4><p class="nj-taunt">“${esc(B[3])}”</p><div class="mini">Weak to: ${esc(B[4])} · ❤ ${bs.hp} · ⚔ ${bs.atk}</div><div class="bar"><span style="width:${Math.round(done/ls.length*100)}%"></span></div><small class="mini">${done} / ${ls.length} levels trained</small><div class="nj-region-btns"><button class="btn ghost" type="button" onclick="njTrain('${njRealm}',${w})">🎓 ${next?'Train':'Replay a level'}</button><button class="btn ${ready?'primary':'ghost'}" type="button" ${ready?'':'disabled'} onclick="njDuelStart('${njRealm}',${w})">⚔ ${beat?'Rematch':'Duel'}</button></div>${ready?'':`<small class="mini">Train ${2-done} more level${2-done===1?'':'s'} to unlock the duel.</small>`}</div></div>`;}).join('')}</div>`;
+   return `<div class="card nj-region${beat?' beaten':''}"><div class="nj-region-pic${beat?'':' nj-idle'}">${njBossArt(B)}</div><div class="nj-region-main"><div class="sub">REGION ${w+1} · ${esc(wn.split('·')[1]?wn.split('·')[1].trim():wn).toUpperCase()}</div><h4>${esc(B[0])} ${beat?'<span class="pill done">Defeated</span>':''}</h4><p class="nj-taunt">“${esc(B[3])}”</p><div class="mini">Weak to: ${esc(B[4])} · ❤ ${bs.hp} · ⚔ ${bs.atk}</div><div class="bar"><span style="width:${Math.round(done/ls.length*100)}%"></span></div><small class="mini">${done} / ${ls.length} levels trained</small><div class="nj-region-btns"><button class="btn ghost" type="button" onclick="njTrain('${njRealm}',${w})">🎓 ${next?'Train':'Replay a level'}</button><button class="btn ${ready?'primary':'ghost'}" type="button" ${ready?'':'disabled'} onclick="njDuelStart('${njRealm}',${w})">⚔ ${beat?'Rematch':'Duel'}</button></div>${ready?'':`<small class="mini">Train ${2-done} more level${2-done===1?'':'s'} to unlock the duel.</small>`}</div></div>`;}).join('')}</div>`;
  }else if(njTab==='siege'){
   html+=njSiegeHtml();
  }else{
@@ -5272,7 +5274,7 @@ function njClose(){if(nb)clearInterval(nb.timer);nb=null;document.getElementById
 function njDraw(){
  const box=document.getElementById('njBox');if(!box||!nb)return;
  const N=njState(),q=nb.q,pct=(a,b)=>Math.max(0,Math.round(a/b*100));
- const arena=`<div class="nj-arena nj-bg-${nb.tk}"><div class="nj-side"><div class="nj-hp"><i style="width:${pct(nb.hp,nb.S.hp)}%"></i><span>${esc(njName())} · ${nb.hp}/${nb.S.hp}</span></div><div class="nj-pos" id="njHeroPos" style="--hx:${nb.hx||0}px"><div class="nj-fighter nj-hero ${nb.phase==='lost'?'ko':'nj-idle'}${nb.shield||nb.dbl?' aura':''}" id="njHero">${NJ_HERO_SVG}</div></div><div class="nj-buffs">${nb.shield?'<span>🔰 Shield</span>':''}${nb.dbl?'<span>💥 Double</span>':''}${nb.combo>=2?`<span>🔥 x${nb.combo}</span>`:''}</div></div><div class="nj-vs">VS</div><div class="nj-side"><div class="nj-hp boss"><i style="width:${pct(nb.bhp,nb.bs.hp)}%"></i><span>${esc(nb.B[0])} · ${nb.bhp}/${nb.bs.hp}</span></div><div class="nj-fighter nj-boss ${nb.phase==='won'?'ko':'nj-idle nj-patrol'}" id="njBoss">${njBossSvg(nb.B[1],nb.B[2])}</div></div><div class="nj-fxlayer" id="njFx"></div></div><p class="nj-msg">${esc(nb.msg||'')}</p>`;
+ const arena=`<div class="nj-arena nj-bg-${nb.tk}"><div class="nj-side"><div class="nj-hp"><i style="width:${pct(nb.hp,nb.S.hp)}%"></i><span>${esc(njName())} · ${nb.hp}/${nb.S.hp}</span></div><div class="nj-pos" id="njHeroPos" style="--hx:${nb.hx||0}px"><div class="nj-fighter nj-hero ${nb.phase==='lost'?'ko':'nj-idle'}${nb.shield||nb.dbl?' aura':''}" id="njHero">${njHeroArt(nb.tk)}</div></div><div class="nj-buffs">${nb.shield?'<span>🔰 Shield</span>':''}${nb.dbl?'<span>💥 Double</span>':''}${nb.combo>=2?`<span>🔥 x${nb.combo}</span>`:''}</div></div><div class="nj-vs">VS</div><div class="nj-side"><div class="nj-hp boss"><i style="width:${pct(nb.bhp,nb.bs.hp)}%"></i><span>${esc(nb.B[0])} · ${nb.bhp}/${nb.bs.hp}</span></div><div class="nj-fighter nj-boss ${nb.phase==='won'?'ko':'nj-idle nj-patrol'}" id="njBoss">${njBossArt(nb.B)}</div></div><div class="nj-fxlayer" id="njFx"></div></div><p class="nj-msg">${esc(nb.msg||'')}</p>`;
  let body='';
  if(nb.phase==='fight'){
   body=`<div class="nj-timer"><i style="width:${nb.left/NJ_Q_SECS*100}%"></i><b>${Math.ceil(nb.left)}s</b></div>${q.code?`<pre class="lp-code lp-qcode">${esc(q.code)}</pre>`:''}<p class="lp-q">${mdLite(q.q)}</p><div class="lp-opts">${q.opts.map((o,i)=>{if(nb.hide.includes(o)&&!nb.answered)return'';let c='';if(nb.answered){if(o===q.right)c=' right';else if(o===nb.pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${nb.answered?'disabled':''} onclick="njAnswer(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>`;
@@ -5442,7 +5444,7 @@ function njSpeed(red){const ar=document.querySelector('#njBox .nj-arena');if(!ar
 function njPopTxt(cls,txt,side){const d=njEl('nj-pop '+cls+' '+side);if(d){d.textContent=txt;setTimeout(()=>d.remove(),1300);}}
 function njCutIn(name,cb){
  const layer=document.getElementById('njFx');if(!layer||reduceMotion()){cb();return;}
- const d=njEl('nj-cutin',layer);d.innerHTML=`<div class="lines"></div><div class="pic">${NJ_HERO_SVG}</div><div class="name">${esc(name)}</div>`;playSound('quest');
+ const d=njEl('nj-cutin',layer);d.innerHTML=`<div class="lines"></div><div class="pic">${njHeroArt()}</div><div class="name">${esc(name)}</div>`;playSound('quest');
  setTimeout(()=>{d.remove();cb();},760);
 }
 function njHeroStrike(fx){
