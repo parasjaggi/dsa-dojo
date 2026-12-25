@@ -681,6 +681,26 @@ body.learn-open{overflow:hidden}
 .nj-arena.nj-bg-sd:before,.nj-arena.nj-bg-dp:before{display:none}
 .nj-arena .nj-hp span{text-shadow:0 1px 2px #000,0 0 6px #000}
 @media(min-width:951px){.sidebar{overflow-y:auto;scrollbar-width:thin}}
+
+/* Motion for the illustrated fighters: breathing, a moving shadow, a different idle for each monster, and embers or dust in the air. */
+.nj-fighter{position:relative}.nj-fighter:after{content:'';position:absolute;left:18%;right:18%;bottom:-2px;height:12px;border-radius:50%;background:radial-gradient(#000a,transparent 70%);z-index:-1;animation:njShadow 2.6s ease-in-out infinite}
+@keyframes njShadow{50%{transform:scaleX(.9);opacity:.75}}
+.nj-idle img.nj-pic{transform-origin:50% 100%;animation:njBreathe 2.6s ease-in-out infinite}
+@keyframes njBreathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-3px) scale(1.012,1.028)}}
+.nj-hero.nj-idle img.nj-pic{animation:njBreathe 2.6s ease-in-out infinite,njWind 3.4s ease-in-out infinite;animation-composition:add}
+@keyframes njWind{0%,100%{rotate:0deg}50%{rotate:-1.2deg}}
+.nj-idle img.nj-mon-serpent{animation:njSway 3s ease-in-out infinite}@keyframes njSway{0%,100%{transform:rotate(-3deg) translateX(-4px)}50%{transform:rotate(3deg) translateX(4px) scale(1.02)}}
+.nj-idle img.nj-mon-swarm{animation:njHover .9s ease-in-out infinite alternate}@keyframes njHover{from{transform:translateY(-14px) rotate(-2deg)}to{transform:translateY(-4px) rotate(1.5deg)}}
+.nj-idle img.nj-mon-wraith{animation:njFloat 3.2s ease-in-out infinite}@keyframes njFloat{0%,100%{transform:translateY(-6px) skewX(0deg);opacity:1}40%{opacity:.82}50%{transform:translateY(-16px) skewX(-3deg)}60%{opacity:1}}
+.nj-idle img.nj-mon-colossus{animation:njHeavy 3.6s ease-in-out infinite}@keyframes njHeavy{0%,100%{transform:scale(1,1)}45%{transform:scale(1.025,1.04) translateY(-2px)}55%{transform:scale(1.03,1.035) translateY(-2px)}}
+.nj-idle img.nj-mon-wolf,.nj-idle img.nj-mon-chimera,.nj-idle img.nj-mon-demon{animation:njProwl 1.8s ease-in-out infinite}@keyframes njProwl{0%,100%{transform:translateY(0) scale(1,1) rotate(0)}50%{transform:translateY(3px) scale(1.03,.97) rotate(-1.5deg)}}
+.nj-idle img.nj-mon-oni,.nj-idle img.nj-mon-knight{animation:njMenace 2.2s ease-in-out infinite}@keyframes njMenace{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(-2.5deg) scale(1.03) translateX(-4px)}}
+.nj-mon{transform-origin:50% 100%}
+.nj-arena.nj-bg-sd:after,.nj-arena.nj-bg-dp:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.85;background-repeat:repeat;animation:njDrift 9s linear infinite}
+.nj-arena.nj-bg-dp:after{background-image:radial-gradient(circle,#ffb347 0 1.5px,transparent 2.5px),radial-gradient(circle,#ff6a2a 0 1px,transparent 2px);background-size:90px 110px,140px 160px;background-position:10px 20px,60px 90px}
+.nj-arena.nj-bg-sd:after{background-image:radial-gradient(circle,#ffe2b855 0 1.2px,transparent 2px),radial-gradient(ellipse 3px 1.5px,#fff3 0 60%,transparent 70%);background-size:120px 90px,180px 140px;animation-duration:14s}
+@keyframes njDrift{from{background-position:0 0,40px 0}to{background-position:-60px -220px,-140px -320px}}
+@media(prefers-reduced-motion:reduce){.nj-idle img.nj-pic,.nj-fighter:after,.nj-arena:after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -5452,10 +5472,10 @@ function njHeroStrike(fx){
  const hitBoss=()=>{if(boss){boss.classList.remove('hit');void boss.offsetWidth;boss.classList.add('hit');}const sl=njEl('nj-slash');if(sl)setTimeout(()=>sl.remove(),600);if(fx.crit){const s2=njEl('nj-slash x2');if(s2)setTimeout(()=>s2.remove(),600);}njFlash(false);njShake();njSparks('right',fx.crit?16:9);njPopTxt(fx.crit?'crit':'dmg',(fx.crit?'CRIT ':'')+'-'+fx.dmg,'right');};
  if(!njCanAnim(hero)){hitBoss();return;}
  const gx=njGap();hero.classList.add('running');njSpeed(false);
- const run=hero.animate([{transform:'translate(0,0)'},{transform:`translate(${gx*0.45}px,-8px) rotate(6deg)`},{transform:`translate(${gx*0.8}px,0) rotate(8deg)`}],{duration:300,easing:'ease-in'});
+ const run=hero.animate([{transform:'translate(0,0)'},{transform:'translate(-12px,5px) scale(1.07,.9)',offset:.28},{transform:`translate(${gx*0.45}px,-8px) rotate(6deg) scale(.94,1.06)`,offset:.62},{transform:`translate(${gx*0.8}px,0) rotate(8deg)`}],{duration:430,easing:'ease-in'});
  run.onfinish=()=>{hero.classList.remove('running');
   const jump=hero.animate([{transform:`translate(${gx*0.8}px,0)`},{transform:`translate(${gx*0.92}px,-70px) rotate(-30deg)`,offset:.35},{transform:`translate(${gx}px,-46px) rotate(-330deg)`,offset:.7},{transform:`translate(${gx*0.95}px,0) rotate(-360deg)`}],{duration:420,easing:'ease-out'});
-  setTimeout(hitBoss,260);
+  setTimeout(()=>{hitBoss();if(jump&&jump.pause){jump.pause();setTimeout(()=>jump.play(),110);}},260);
   jump.onfinish=()=>{hero.animate([{transform:`translate(${gx*0.95}px,0)`},{transform:`translate(${gx*0.5}px,-60px) rotate(200deg)`,offset:.5},{transform:'translate(0,0) rotate(360deg)'}],{duration:480,easing:'ease-in-out'});};
  };
 }
@@ -5467,7 +5487,7 @@ function njBossStrike(fx){
   else if(hero){hero.classList.remove('hit');void hero.offsetWidth;hero.classList.add('hit');}};
  if(!njCanAnim(boss)){hitHero();return;}
  const gx=njGap();njSpeed(true);
- const charge=boss.animate([{transform:'translate(0,0)'},{transform:'translate(14px,-6px) scale(1.04)',offset:.25},{transform:`translate(${-gx*0.85}px,4px) scale(1.12)`}],{duration:380,easing:'cubic-bezier(.6,0,.9,.4)'});
+ const charge=boss.animate([{transform:'translate(0,0)'},{transform:'translate(22px,8px) scale(1.08,.9)',offset:.3},{transform:`translate(${-gx*0.85}px,4px) scale(1.12)`}],{duration:380,easing:'cubic-bezier(.6,0,.9,.4)'});
  charge.onfinish=()=>{hitHero();boss.animate([{transform:`translate(${-gx*0.85}px,4px) scale(1.12)`},{transform:`translate(${-gx*0.4}px,-30px)`,offset:.5},{transform:'translate(0,0)'}],{duration:520,easing:'ease-out'});};
 }
 njFx=function(fx){
