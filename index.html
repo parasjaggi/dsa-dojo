@@ -701,6 +701,9 @@ body.learn-open{overflow:hidden}
 .nj-arena.nj-bg-sd:after{background-image:radial-gradient(circle,#ffe2b855 0 1.2px,transparent 2px),radial-gradient(ellipse 3px 1.5px,#fff3 0 60%,transparent 70%);background-size:120px 90px,180px 140px;animation-duration:14s}
 @keyframes njDrift{from{background-position:0 0,40px 0}to{background-position:-60px -220px,-140px -320px}}
 @media(prefers-reduced-motion:reduce){.nj-idle img.nj-pic,.nj-fighter:after,.nj-arena:after{animation:none!important}}
+.cl-wrap{margin:8px 0 0}.cl-tabs{display:inline-flex;gap:2px;padding:2px;border:1px solid #2b3d5e;border-radius:8px;background:#0a111d;margin-bottom:4px}
+.cl-tab{border:0;background:none;color:#8aa3c7;font:700 11px/1 Inter,system-ui,sans-serif;padding:5px 10px;border-radius:6px;cursor:pointer}.cl-tab.on{background:#2b3d5e;color:#fff}.cl-tab:focus-visible{outline:2px solid #65e7e8}
+.cl-wrap .lp-code{margin-top:0}.rv-code .cl-wrap pre{margin:0}
 </style>
 </head>
 <body>
@@ -4158,7 +4161,7 @@ void put(K k, V v) {
   ["Token bucket: capacity 10, refill 1 a second, currently empty. The client waits 4 s. How many requests can go now?",["4","10","1","0"],"4 seconds × 1 token a second."],
   ["Algorithms must be swappable per API from config. Patterns?",["Strategy for the algorithms, Factory to build them from config","Singleton and Memento","Visitor","Adapter only"],"Classic pairing."],
   ["Why one bucket object per client with its own lock instead of one global lock?",["Different clients don't block each other","It uses less memory","Global locks are illegal","Buckets can't be shared"],"Contention stays per client."],
-  ["{}","// two threads call allow() at the same moment\nboolean allow() {        // no synchronized\n  refill();\n  if (tokens < 1) return false;\n  tokens -= 1;\n  return true;\n}","What goes wrong without synchronized?",["Both can see tokens = 1 and both spend it, letting an extra request through","Nothing","It throws an exception","Tokens refill twice as fast"],"Check-then-act on shared state needs a lock or CAS."]]},
+  ["{}","// two threads call allow() at the same moment\nboolean allow() {        // no synchronized\n  refill();\n  if (tokens < 1) return false;\n  tokens -= 1;\n  return true;\n}","What goes wrong without the lock?",["Both can see tokens = 1 and both spend it, letting an extra request through","Nothing","It throws an exception","Tokens refill twice as fast"],"Check-then-act on shared state needs a lock or CAS."]]},
  {w:5,id:'lld-logger',t:'Boss: Logging framework',i:'📝',c:[
   "Build a small **Log4j / SLF4J**-style logger: levels **DEBUG < INFO < WARN < ERROR**, messages below the configured level are dropped, output goes to several **sinks** (console, file, remote) in a configurable format.",
   "**Singleton / registry**: LoggerFactory.getLogger(name) returns the same Logger for each name. **Chain of Responsibility** is the textbook design: one handler per level passes a message along until one handles it.",
@@ -4261,7 +4264,7 @@ void put(K k, V v) {
   ["Does volatile make count++ safe?",["No: it gives visibility, but ++ is still read-modify-write","Yes","Only on 64-bit JVMs","Only with final"],"Use synchronized or AtomicInteger."],
   ["Good use of volatile?",["A boolean stop flag read by a worker loop","A shared counter","A HashMap","Updating a bank balance"],"One writer, simple reads, no compound action."],
   ["What two things does synchronized give?",["Mutual exclusion and visibility of changes","Speed and less memory","Async execution","Freedom from deadlock"],"Both matter."],
-  ["{}","private boolean stop;          // set to true by another thread\n\nvoid run() {\n  while (!stop) { work(); }\n}","What can go wrong here?",["The loop may never see stop = true; make stop volatile","Nothing","It throws","It stops twice"],"Without a happens-before edge the JIT may hoist the read out of the loop."]]},
+  ["{}","private boolean stop;          // set to true by another thread\n\nvoid run() {\n  while (!stop) { work(); }\n}","What can go wrong here?",["The loop may never see stop = true; make stop volatile (Java) or std::atomic<bool> (C++)","Nothing","It throws","It stops twice"],"Without a happens-before edge the compiler may hoist the read out of the loop. In C++ a plain bool here is a data race; volatile does not fix it, std::atomic does."]]},
  {w:6,id:'cc-locks',t:'Locks, deadlock and livelock',i:'🔒',c:[
   "**ReentrantLock** does what synchronized does, plus tryLock(timeout), fairness and interruptible waits. Always unlock in a **finally** block.",
   "**ReadWriteLock**: many readers at once, writers alone. Good when reads far outnumber writes, like a config cache.",
@@ -4351,7 +4354,7 @@ byUser.computeIfAbsent(userId, k -> new CopyOnWriteArrayList<>()).add(order);`,q
   }
   static Config get() { return Holder.INSTANCE; }   // thread-safe, no locks
 }`,q:[
-  ["{}","private static X instance;      // not volatile\n\nstatic X get() {\n  if (instance == null) {\n    synchronized (X.class) {\n      if (instance == null) instance = new X();\n    }\n  }\n  return instance;\n}","What's missing from this double-checked locking?",["volatile on instance, or another thread may see a half-built object","A second synchronized block","final on the class","Nothing"],"Without volatile the reference can be published before the constructor finishes."],
+  ["{}","private static X instance;      // not volatile\n\nstatic X get() {\n  if (instance == null) {\n    synchronized (X.class) {\n      if (instance == null) instance = new X();\n    }\n  }\n  return instance;\n}","What's missing from this double-checked locking?",["volatile (Java) or std::atomic (C++) on instance, or another thread may see a half-built object","A second lock","final on the class","Nothing"],"Without it the pointer can be published before the constructor finishes. In C++ a function-local static is the simpler fix."],
   ["TTL cache: when do you remove expired entries?",["On get (lazily) plus a periodic background sweep","Never","Only on restart","Every put clears everything"],"Lazy checks keep reads correct; the sweep frees memory."],
   ["Odd/even printer with two threads: what does each thread wait for?",["Its turn: the counter being odd or even, on a shared lock/condition","A random sleep","The other thread to die","Nothing, it just prints"],"Signal whose turn it is."],
   ["Easiest thread-safe lazy Singleton in Java?",["The holder idiom or a single-element enum","A public static field set in main","synchronized on every method in the app","volatile alone"],"Class loading does the locking for you."],
@@ -4444,7 +4447,7 @@ Object.assign(ANIMS,{
  ['dp','spot',["{}","InputStream in = new GZIPInputStream(\n    new BufferedInputStream(\n        new FileInputStream(file)));","Which pattern is this?",["Decorator","Composite","Adapter","Chain of Responsibility"],"Each wrapper keeps the InputStream interface and adds one behaviour."]],
  ['dp','spot',["{}","executor.submit(() -> sendEmail(user));\nundoStack.push(new MoveCommand(from, to));","Which pattern do both lines use?",["Command","Strategy","Observer","Memento"],"A request wrapped as an object, to run later or undo."]],
  ['dp','spot',["{}","abstract class Report {\n  final void export() { header(); body(); footer(); }\n  abstract void body();\n}","Which pattern is this?",["Template Method","Strategy","Bridge","State"],"The skeleton is fixed in the base class; subclasses fill one step."]],
- ['dp','spot',["{}","Integer a = Integer.valueOf(100);\nInteger b = Integer.valueOf(100);\nSystem.out.println(a == b);   // true","Why are a and b the same object?",["Flyweight: small Integers are cached and shared","Singleton: Integer has one instance","Prototype: valueOf clones","Proxy: == is intercepted"],"Integer caches -128 to 127 and hands out shared instances."]],
+ ['dp','spot',["{}","Integer a = Integer.valueOf(100);\nInteger b = Integer.valueOf(100);\nSystem.out.println(a == b);   // true","Why are a and b the same object?",["Flyweight: small shared values are cached and reused","Singleton: only one instance exists","Prototype: the factory clones","Proxy: == is intercepted"],"The factory caches each small immutable value and hands out the shared instance. Java's Integer.valueOf does this for -128 to 127."]],
  ['dp','spot',["{}","button.addActionListener(e -> save());\norder.onPaid(evt -> emailService.send(evt));","Which pattern is this?",["Observer","Command","Mediator","Iterator"],"Listeners subscribe and are called when something happens."]]
 ].forEach(([tk,id,q])=>{const L=tk==='sd'?SD_LESSONS:DP_LESSONS;const l=L.find(x=>x.id===id);if(l)l.q.push(q);});
 
@@ -4517,11 +4520,511 @@ function renderLearnDash(){
 let lp=null;
 // Question shapes: [q, opts, why] multiple choice · ['>', q, items, why] put in order · ['!', q, diagram, nodeId, why] tap the box
 // ['#', q, diagram, [[slotId, part]…], extra parts, why] build the diagram · ['{}', code, q, opts, why] read the code
+// C++ versions of every Design Patterns code example. Keys: lesson id, or "lessonId#questionIndex".
+const CODE_CPP={
+oop:`struct Shape {
+  virtual ~Shape() = default;
+  virtual double area() const = 0;
+};
+class Circle : public Shape {
+  double r;                          // encapsulation
+public:
+  explicit Circle(double r) : r(r) {}
+  double area() const override { return M_PI * r * r; }
+};
+std::unique_ptr<Shape> s = std::make_unique<Circle>(2);
+s->area();                           // polymorphism`,
+compose:`struct Engine { virtual ~Engine() = default; virtual void start() = 0; };
+class Car {
+  std::unique_ptr<Engine> engine;    // has-a
+public:
+  explicit Car(std::unique_ptr<Engine> e) : engine(std::move(e)) {}
+  void drive() { engine->start(); }
+};
+Car car(std::make_unique<ElectricEngine>());   // swap without subclassing`,
+solid1:`struct Discount { virtual ~Discount() = default; virtual double apply(double price) const = 0; };
+struct Festive : Discount { double apply(double p) const override { return p * 0.8; } };
+struct Student : Discount { double apply(double p) const override { return p - 50; } };
+// New discount? Add a class. Checkout code never changes.`,
+solid2:`class OrderService {
+  PaymentGateway& gateway;            // interface (abstract class)
+public:
+  explicit OrderService(PaymentGateway& g) : gateway(g) {}
+};
+// Tests pass a FakeGateway; production gets StripeGateway.`,
+singleton:`class Config {
+public:
+  static Config& instance() {        // C++11: thread-safe, built on first use
+    static Config cfg;
+    return cfg;
+  }
+  std::string get(const std::string& k) const { return props.at(k); }
+  Config(const Config&) = delete;
+  Config& operator=(const Config&) = delete;
+private:
+  Config() : props(load()) {}
+  std::map<std::string, std::string> props;
+};
+Config::instance().get("db.url");`,
+factory:`struct Notification { virtual ~Notification() = default; virtual void send(const std::string& msg) = 0; };
+class NotificationFactory {
+public:
+  static std::unique_ptr<Notification> create(const std::string& type) {
+    if (type == "sms")   return std::make_unique<SmsNotification>();
+    if (type == "email") return std::make_unique<EmailNotification>();
+    throw std::invalid_argument(type);
+  }
+};`,
+absfactory:`struct UIFactory {
+  virtual ~UIFactory() = default;
+  virtual std::unique_ptr<Button> button() = 0;
+  virtual std::unique_ptr<Checkbox> checkbox() = 0;
+};
+struct DarkFactory : UIFactory {
+  std::unique_ptr<Button> button() override     { return std::make_unique<DarkButton>(); }
+  std::unique_ptr<Checkbox> checkbox() override { return std::make_unique<DarkCheckbox>(); }
+};`,
+builder:`HttpRequest req = HttpRequest::Builder()
+    .uri("https://api.x.com/orders")
+    .header("Content-Type", "application/json")
+    .timeout(std::chrono::seconds(5))
+    .post(json)
+    .build();
+// each setter returns Builder& so the calls chain`,
+prototype:`class Report {
+public:
+  std::vector<std::string> rows;
+  virtual ~Report() = default;
+  virtual std::unique_ptr<Report> clone() const {
+    return std::make_unique<Report>(*this);  // copy constructor copies the vector
+  }
+};`,
+adapter:`class RazorpayAdapter : public PaymentGateway {
+  RazorpaySdk sdk;
+public:
+  void pay(double rupees) override {
+    sdk.makePayment(static_cast<long long>(rupees * 100), "INR");
+  }
+};`,
+decorator:`struct DataSource { virtual ~DataSource() = default; virtual void write(const std::string& d) = 0; };
+class Encrypted : public DataSource {
+  std::unique_ptr<DataSource> inner;
+public:
+  explicit Encrypted(std::unique_ptr<DataSource> in) : inner(std::move(in)) {}
+  void write(const std::string& d) override { inner->write(encrypt(d)); }
+};
+auto src = std::make_unique<Compressed>(
+    std::make_unique<Encrypted>(std::make_unique<FileSource>("a.txt")));`,
+facade:`class OrderFacade {
+public:
+  void placeOrder(const Cart& c) {
+    inventory.reserve(c);
+    payment.charge(c.total());
+    shipping.schedule(c);
+    email.sendConfirmation(c);
+  }
+};`,
+proxy:`class CachedVideoService : public VideoService {
+  VideoService& real;
+  std::unordered_map<std::string, Video> cache;
+public:
+  explicit CachedVideoService(VideoService& r) : real(r) {}
+  Video get(const std::string& id) override {
+    auto it = cache.find(id);
+    if (it == cache.end()) it = cache.emplace(id, real.get(id)).first;
+    return it->second;
+  }
+};`,
+composite:`struct Node { virtual ~Node() = default; virtual long long size() const = 0; };
+struct FileNode : Node { long long bytes = 0; long long size() const override { return bytes; } };
+struct Folder : Node {
+  std::vector<std::unique_ptr<Node>> kids;
+  long long size() const override {
+    long long total = 0;
+    for (const auto& k : kids) total += k->size();
+    return total;
+  }
+};`,
+bridge:`struct Sender { virtual ~Sender() = default; virtual void send(const std::string& to, const std::string& text) = 0; };
+struct EmailSender : Sender { void send(const std::string& to, const std::string& t) override { /* SMTP */ } };
+struct SmsSender   : Sender { void send(const std::string& to, const std::string& t) override { /* SMS API */ } };
+
+class Notification {                    // abstraction
+protected:
+  Sender& sender;                       // the bridge
+public:
+  explicit Notification(Sender& s) : sender(s) {}
+  virtual ~Notification() = default;
+  virtual void notify(const std::string& user) = 0;
+};
+struct OrderShipped : Notification {
+  using Notification::Notification;
+  void notify(const std::string& u) override { sender.send(u, "Your order has shipped"); }
+};
+SmsSender sms;
+OrderShipped(sms).notify("paras");`,
+flyweight:`struct TreeType { std::string name, color; };     // shared, immutable
+class TreeTypes {
+public:
+  static const TreeType* get(const std::string& name, const std::string& color) {
+    static std::unordered_map<std::string, std::unique_ptr<TreeType>> cache;
+    auto& slot = cache[name + "/" + color];
+    if (!slot) slot = std::make_unique<TreeType>(TreeType{name, color});
+    return slot.get();
+  }
+};
+struct Tree { int x, y; const TreeType* type; };   // unique per tree
+// 1,000,000 Tree objects, but only a handful of TreeType objects`,
+strategy:`struct PricingStrategy { virtual ~PricingStrategy() = default; virtual double price(const Ride& r) const = 0; };
+struct SurgePricing : PricingStrategy {
+  double price(const Ride& r) const override { return r.base() * 1.8; }
+};
+std::unique_ptr<PricingStrategy> pricing;
+if (isPeak) pricing = std::make_unique<SurgePricing>();
+else        pricing = std::make_unique<NormalPricing>();
+ride.setPricing(std::move(pricing));
+// or simply: std::function<double(const Ride&)> pricing = [](const Ride& r){ return r.base() * 1.8; };`,
+observer:`class Order {
+  std::vector<std::function<void(const Order&)>> listeners;
+public:
+  void subscribe(std::function<void(const Order&)> l) { listeners.push_back(std::move(l)); }
+  void markPaid() { for (auto& l : listeners) l(*this); }
+};`,
+command:`struct Command { virtual ~Command() = default; virtual void execute() = 0; virtual void undo() = 0; };
+class TypeText : public Command {
+  Document& doc; size_t pos; std::string text;
+public:
+  TypeText(Document& d, size_t p, std::string t) : doc(d), pos(p), text(std::move(t)) {}
+  void execute() override { doc.insert(pos, text); }
+  void undo() override    { doc.erase(pos, text.size()); }
+};
+cmd->execute(); history.push(std::move(cmd));   // Ctrl+Z -> history.top()->undo(); history.pop();`,
+template:`class DataImporter {
+public:
+  virtual ~DataImporter() = default;
+  void run() { open(); parse(); validate(); save(); }   // non-virtual: the fixed order
+protected:
+  virtual void parse() = 0;
+  void open() {/*...*/} void validate() {/*...*/} void save() {/*...*/}
+};
+class CsvImporter : public DataImporter { protected: void parse() override { /* CSV */ } };`,
+state:`struct MachineState {
+  virtual ~MachineState() = default;
+  virtual void insertCoin(Machine& m) = 0;
+  virtual void dispense(Machine& m) = 0;
+};
+struct Idle : MachineState {
+  void insertCoin(Machine& m) override { m.setState(std::make_unique<HasCoin>()); }
+  void dispense(Machine& m) override   { std::cout << "Insert a coin first\\n"; }
+};`,
+chain:`class Handler {
+  Handler* next = nullptr;
+public:
+  virtual ~Handler() = default;
+  Handler& setNext(Handler& n) { next = &n; return n; }
+  virtual void handle(const Request& r) { if (next) next->handle(r); }
+};
+auth.setNext(rateLimit).setNext(validate);`,
+iterator:`class Playlist {
+  std::vector<Song> songs;
+public:
+  auto begin() const { return songs.begin(); }   // begin()/end() make it iterable
+  auto end() const   { return songs.end(); }
+};
+for (const Song& s : playlist) play(s);`,
+mediator:`class ChatRoom;                                     // mediator
+class User {
+public:
+  const std::string name;
+  User(std::string n, ChatRoom& r);
+  void say(const std::string& m);                  // never calls another User
+  void receive(const std::string& from, const std::string& m) { std::cout << from << ": " << m << "\\n"; }
+private:
+  ChatRoom& room;
+};
+class ChatRoom {
+  std::vector<User*> users;
+public:
+  void join(User& u) { users.push_back(&u); }
+  void send(const std::string& from, const std::string& msg) {
+    for (User* u : users)
+      if (u->name != from) u->receive(from, msg);
+  }
+};
+User::User(std::string n, ChatRoom& r) : name(std::move(n)), room(r) { r.join(*this); }
+void User::say(const std::string& m) { room.send(name, m); }`,
+memento:`class Editor {                                     // originator
+public:
+  class Snapshot {                                 // memento
+    friend class Editor;
+    std::string text; size_t cursor;
+    Snapshot(std::string t, size_t c) : text(std::move(t)), cursor(c) {}
+  };
+  Snapshot save() const { return Snapshot(text, cursor); }
+  void restore(const Snapshot& s) { text = s.text; cursor = s.cursor; }
+private:
+  std::string text; size_t cursor = 0;
+};
+std::stack<Editor::Snapshot> history;              // caretaker
+history.push(editor.save());
+editor.type(" oops");
+editor.restore(history.top()); history.pop();      // Ctrl+Z`,
+visitor:`struct Circle; struct Rect;
+struct ShapeVisitor {
+  virtual ~ShapeVisitor() = default;
+  virtual double visit(const Circle& c) = 0;
+  virtual double visit(const Rect& r) = 0;
+};
+struct Shape { virtual ~Shape() = default; virtual double accept(ShapeVisitor& v) const = 0; };
+struct Circle : Shape { double r;    double accept(ShapeVisitor& v) const override { return v.visit(*this); } };
+struct Rect   : Shape { double w, h; double accept(ShapeVisitor& v) const override { return v.visit(*this); } };
+
+struct Area : ShapeVisitor {
+  double visit(const Circle& c) override { return M_PI * c.r * c.r; }
+  double visit(const Rect& r) override   { return r.w * r.h; }
+};
+Area area; double total = 0;
+for (const auto& s : shapes) total += s->accept(area);
+// modern C++ alternative: std::variant<Circle, Rect> + std::visit`,
+'spot#11':`HttpClient client = HttpClient::Builder()
+    .connectTimeout(std::chrono::seconds(2))
+    .followRedirects(true)
+    .build();`,
+'spot#12':`auto in = std::make_unique<GzipStream>(
+    std::make_unique<BufferedStream>(
+        std::make_unique<FileStream>(file)));`,
+'spot#13':`pool.submit([&] { sendEmail(user); });
+undoStack.push(std::make_unique<MoveCommand>(from, to));`,
+'spot#14':`class Report {
+public:
+  void exportAll() { header(); body(); footer(); }   // non-virtual
+protected:
+  virtual void body() = 0;
+};`,
+'spot#15':`const TreeType* a = TreeTypes::get("oak", "green");
+const TreeType* b = TreeTypes::get("oak", "green");
+std::cout << (a == b);   // 1 (true)`,
+'spot#16':`button.onClick([&] { save(); });
+order.onPaid([&](const PaidEvent& evt) { emailService.send(evt); });`,
+'lld-splitwise':`struct SplitStrategy {
+  virtual ~SplitStrategy() = default;
+  virtual std::vector<Split> split(long long totalPaise, const std::vector<User>& users,
+                                   const std::vector<long long>& inputs) = 0;
+};
+struct EqualSplit : SplitStrategy {
+  std::vector<Split> split(long long total, const std::vector<User>& us,
+                           const std::vector<long long>&) override {
+    long long n = us.size(), each = total / n, extra = total % n;
+    std::vector<Split> out;
+    for (long long i = 0; i < n; i++)
+      out.push_back({us[i], each + (i < extra ? 1 : 0)});
+    return out;
+  }
+};`,
+'lld-splitwise#5':`PercentSplit().split(10000, users,
+    {40, 40, 30});`,
+'lld-bookmyshow':`class InMemorySeatLock {
+  std::mutex mu;
+  std::unordered_map<std::string, Hold> holds;    // seatId -> who holds it, until when
+
+public:
+  bool lock(std::vector<std::string> seatIds, const std::string& user, long long ttlMs) {
+    std::sort(seatIds.begin(), seatIds.end());
+    std::lock_guard<std::mutex> g(mu);            // check and take all seats atomically
+    long long now = nowMs();
+    for (const auto& id : seatIds) {
+      auto it = holds.find(id);
+      if (it != holds.end() && it->second.user != user && it->second.until > now)
+        return false;                             // all or nothing: nothing taken yet
+    }
+    for (const auto& id : seatIds) holds[id] = Hold{user, now + ttlMs};
+    return true;
+  }
+};`,
+'lld-snake':`while (true) {
+  Player* p = turns.front(); turns.pop_front();
+  int next = p->pos() + dice.roll();
+  if (next <= board.size()) {
+    if (auto it = board.jumps().find(next); it != board.jumps().end())
+      next = it->second;                          // snake or ladder
+    p->moveTo(next);
+  }
+  if (p->pos() == board.size()) { announce(*p); break; }
+  turns.push_back(p);
+}`,
+'lld-tictactoe':`std::vector<int> rows(n), cols(n);
+int diag = 0, anti = 0;
+// player is +1 for X and -1 for O
+bool move(int r, int c, int player) {
+  rows[r] += player;  cols[c] += player;
+  if (r == c) diag += player;
+  if (r + c == n - 1) anti += player;
+  return std::abs(rows[r]) == n || std::abs(cols[c]) == n
+      || std::abs(diag) == n || std::abs(anti) == n;
+}`,
+'lld-tictactoe#3':`// 3x3 board, X = +1
+move(0, 2, +1);
+move(1, 1, +1);
+move(2, 0, +1);`,
+'lld-lru':`// std::list keeps recency order; the map points at list nodes
+std::list<std::pair<K, V>> items;                              // front = most recent
+std::unordered_map<K, typename std::list<std::pair<K, V>>::iterator> map;
+
+std::optional<V> get(const K& k) {
+  auto it = map.find(k);
+  if (it == map.end()) return std::nullopt;
+  items.splice(items.begin(), items, it->second);              // now most recent
+  return it->second->second;
+}
+void put(const K& k, const V& v) {
+  if (auto it = map.find(k); it != map.end()) {
+    it->second->second = v; items.splice(items.begin(), items, it->second); return;
+  }
+  if (map.size() == cap) { map.erase(items.back().first); items.pop_back(); }
+  items.emplace_front(k, v); map[k] = items.begin();
+}`,
+'lld-ratelimit':`class TokenBucket {
+  const double capacity, perMs;
+  double tokens; long long last;
+  std::mutex mu;
+public:
+  TokenBucket(double cap, double perSec)
+    : capacity(cap), perMs(perSec / 1000), tokens(cap), last(nowMs()) {}
+  bool allow() {
+    std::lock_guard<std::mutex> g(mu);
+    long long now = nowMs();
+    tokens = std::min(capacity, tokens + (now - last) * perMs);
+    last = now;
+    if (tokens < 1) return false;
+    tokens -= 1;
+    return true;
+  }
+};`,
+'lld-ratelimit#4':`// two threads call allow() at the same moment
+bool allow() {           // no lock_guard
+  refill();
+  if (tokens < 1) return false;
+  tokens -= 1;
+  return true;
+}`,
+'lld-logger':`class Logger {
+  Level min; std::vector<std::unique_ptr<Appender>> appenders;
+public:
+  void log(Level lvl, const std::string& msg) {
+    if (lvl < min) return;                                       // filtered out
+    LogEvent e{lvl, msg, std::chrono::system_clock::now(), std::this_thread::get_id()};
+    for (auto& a : appenders) a->append(e);                      // console, file, remote...
+  }
+};`,
+'lld-pubsub':`void SubscriberWorker::run() {
+  while (running) {
+    Message m;
+    {
+      std::unique_lock<std::mutex> lk(ts.mu);
+      ts.cv.wait(lk, [&] { return ts.offset < topic.size(); });  // nothing new: sleep
+      m = topic.get(ts.offset++);
+    }
+    ts.subscriber->consume(m);
+  }
+}
+// publish: topic.add(m); then cv.notify_all() on each TopicSubscriber`,
+'lld-atm':`class Dispenser {
+  Dispenser* next = nullptr; const int note;
+public:
+  explicit Dispenser(int note) : note(note) {}
+  Dispenser& then(Dispenser& n) { next = &n; return n; }
+  void dispense(int amount, std::map<int, int>& out) {
+    int count = amount / note;
+    if (count > 0) out[note] = count;
+    int rest = amount % note;
+    if (rest > 0 && next) next->dispense(rest, out);
+  }
+};`,
+'cc-basics':`class Counter {
+  int count = 0;
+  std::mutex mu;
+public:
+  void unsafeInc() { count++; }                                       // read, add, write: a race
+  void safeInc() { std::lock_guard<std::mutex> g(mu); count++; }      // one thread at a time
+};
+// or: std::atomic<int> c{0}; c.fetch_add(1);`,
+'cc-basics#4':`bool stop = false;             // set to true by another thread
+
+void run() {
+  while (!stop) { work(); }
+}`,
+'cc-locks':`void transfer(Account& a, Account& b, long long amt) {
+  std::scoped_lock lock(a.mu, b.mu);    // C++17: locks both, deadlock-free
+  a.debit(amt);
+  b.credit(amt);
+}
+// by hand: always lock the lower id first, then the higher one`,
+'cc-pool':`auto u = std::async(std::launch::async, [&] { return users.get(id); });
+auto o = std::async(std::launch::async, [&] { return orders.of(id); });
+if (u.wait_for(std::chrono::seconds(2)) == std::future_status::timeout ||
+    o.wait_for(std::chrono::seconds(2)) == std::future_status::timeout)
+  throw std::runtime_error("profile timed out");
+Profile p(u.get(), o.get());
+// the standard library has no thread pool; real code uses one (e.g. boost::asio::thread_pool)`,
+'cc-prodcons':`void put(T x) {
+  std::unique_lock<std::mutex> lk(mu);
+  notFull.wait(lk, [&] { return q.size() < cap; });    // full: wait for space
+  q.push(std::move(x));
+  notEmpty.notify_one();                               // wake a consumer
+}
+T take() {
+  std::unique_lock<std::mutex> lk(mu);
+  notEmpty.wait(lk, [&] { return !q.empty(); });       // empty: wait for work
+  T x = std::move(q.front()); q.pop();
+  notFull.notify_one();                                // wake a producer
+  return x;
+}`,
+'cc-atomic':`// no concurrent hash map in std: guard a normal one, or shard it to cut contention
+std::unordered_map<std::string, int> counts;
+std::mutex mu;
+auto add = [&](const std::string& w) { std::lock_guard<std::mutex> g(mu); counts[w]++; };
+
+std::atomic<long long> total{0};
+total.fetch_add(1, std::memory_order_relaxed);         // lock-free counter`,
+'cc-boss':`class Config {
+public:
+  static Config& get() {
+    static Config instance;     // C++11 "magic static": built once, thread-safe, no locks
+    return instance;
+  }
+private:
+  Config() { load(); }
+};`,
+'cc-boss#0':`static X* instance = nullptr;   // not atomic
+
+X* get() {
+  if (instance == nullptr) {
+    std::lock_guard<std::mutex> g(mu);
+    if (instance == nullptr) instance = new X();
+  }
+  return instance;
+}`
+};
+
+(function(){const L=TRACKS.dp&&TRACKS.dp.lessons||[];L.forEach(l=>{if(CODE_CPP[l.id])l.codeCpp=CODE_CPP[l.id];(l.q||[]).forEach((q,i)=>{const c=CODE_CPP[l.id+'#'+i];if(q[0]==='{}'&&c)q[5]=c;});});})();
+// Java / C++ switch on code examples. The choice is kept in its own storage key, apart from progress.
+const CODE_LANG_KEY='dsa_dojo_codelang';
+function codeLang(){try{return localStorage.getItem(CODE_LANG_KEY)==='cpp'?'cpp':'java';}catch(e){return 'java';}}
+function codeBlock(java,cpp,cls){
+ if(!cpp)return `<pre class="${cls}">${esc(java)}</pre>`;
+ const l=codeLang();
+ return `<div class="cl-wrap"><div class="cl-tabs" role="group" aria-label="Code language"><button type="button" class="cl-tab${l==='java'?' on':''}" data-l="java" aria-pressed="${l==='java'}" onclick="codeSetLang('java')">Java</button><button type="button" class="cl-tab${l==='cpp'?' on':''}" data-l="cpp" aria-pressed="${l==='cpp'}" onclick="codeSetLang('cpp')">C++</button></div><pre class="${cls} cl-pre" data-java="${esc(java)}" data-cpp="${esc(cpp)}">${esc(l==='cpp'?cpp:java)}</pre></div>`;
+}
+function codeSetLang(l){
+ try{localStorage.setItem(CODE_LANG_KEY,l==='cpp'?'cpp':'java');}catch(e){}
+ document.querySelectorAll('.cl-wrap').forEach(w=>{w.querySelectorAll('.cl-tab').forEach(b=>{const on=b.dataset.l===l;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});const p=w.querySelector('.cl-pre');if(p)p.textContent=p.dataset[l==='cpp'?'cpp':'java'];});
+ document.querySelectorAll('.cl-label').forEach(x=>x.textContent=l==='cpp'?'IN CODE (C++)':'IN CODE (JAVA)');
+}
 function learnQ(q){
  if(q[0]==='>')return{type:'order',q:q[1],items:q[2],why:q[3]};
  if(q[0]==='!')return{type:'tap',q:q[1],spec:q[2],right:q[3],why:q[4]};
  if(q[0]==='#')return{type:'build',q:q[1],spec:q[2],slots:q[3],pool:q[3].map(x=>x[1]).concat(q[4]||[]),why:q[5]};
- if(q[0]==='{}')return{type:'mc',code:q[1],q:q[2],right:q[3][0],opts:shuffle(q[3]),why:q[4]};
+ if(q[0]==='{}')return{type:'mc',code:q[1],codeCpp:q[5],q:q[2],right:q[3][0],opts:shuffle(q[3]),why:q[4]};
  return{type:'mc',q:q[0],right:q[1][0],opts:shuffle(q[1]),why:q[2]};
 }
 function learnBuildQs(lesson,mode){
@@ -4593,11 +5096,11 @@ function renderLearn(){
  if(lp.phase==='cards'){
   const cards=learnCards(lesson),n=cards.length,cur=cards[Math.min(lp.ci,n-1)],isCode=cur.t==='code',isAnim=cur.t==='anim',last=lp.ci===n-1;
   const links=last?`<div class="lp-links">${lesson.hi?`<button class="btn ghost" type="button" onclick="openHiLesson('${esc(lesson.hi)}')">📘 Full Hello Interview lesson</button>`:''}${lesson.lod?`<a class="btn ghost" href="${esc(lesson.lod[1])}" target="_blank" rel="noopener">The real reported question ↗</a>`:''}${lesson.rg?`<a class="btn ghost" href="https://refactoring.guru/design-patterns/${esc(lesson.rg)}" target="_blank" rel="noopener">📘 Read it on Refactoring Guru ↗</a>`:''}${lesson.mod?`<a class="btn ghost" href="${usUrl(lesson.mod.split('/')[0],lesson.mod.split('/')[1])}" target="_blank" rel="noopener">📘 Full USACO Guide module ↗</a>`:''}</div>${lesson.probs&&lesson.probs.length?`<div class="us-probs"><div class="sub">PRACTISE ON USACO.ORG</div>${lesson.probs.map(p=>`<a href="${esc(p[2])}" target="_blank" rel="noopener">${esc(p[0])} <small>${esc(p[1])}</small> ↗</a>`).join('')}</div>`:''}`:'';
-  body=`<div class="lp-card${isAnim?' lp-anim':''}">${isAnim?ANIM_PLAYER_HTML:isCode?`<div class="sub">${esc(lesson.codeLabel||'IN CODE (JAVA)')}</div><pre class="lp-code">${esc(lesson.code)}</pre>`:`<p>${mdLite(lesson.c[cur.i])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
+  body=`<div class="lp-card${isAnim?' lp-anim':''}">${isAnim?ANIM_PLAYER_HTML:isCode?`<div class="sub${lesson.codeCpp?' cl-label':''}">${esc(lesson.codeCpp?(codeLang()==='cpp'?'IN CODE (C++)':'IN CODE (JAVA)'):(lesson.codeLabel||'IN CODE (JAVA)'))}</div>${codeBlock(lesson.code,lesson.codeCpp,'lp-code')}`:`<p>${mdLite(lesson.c[cur.i])}</p>`}${links}</div><div class="lp-dots">${Array.from({length:n},(_,k)=>`<i class="${k===lp.ci?'on':''}"></i>`).join('')}</div><div class="lp-foot"><button class="btn ghost" type="button" onclick="learnCardNext(-1)" ${lp.ci?'':'disabled'}>‹ Back</button><button class="btn primary" type="button" onclick="learnCardNext(1)">${last?`Start the questions ▶ (${qTotal})`:'Next ›'}</button></div>`;
  }else if(lp.phase==='q'){
   const q=lp.queue[lp.qi];
   if(q.type==='mc'){
-   body=`${q.code?`<pre class="lp-code lp-qcode">${esc(q.code)}</pre>`:''}<p class="lp-q">${q.retry?'<span class="pill todo">Second try</span> ':''}${mdLite(q.q)}</p><div class="lp-opts">${q.opts.map((o,i)=>{let c='';if(lp.answered){if(o===q.right)c=' right';else if(o===lp.pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${lp.answered?'disabled':''} onclick="learnPick(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>`;
+   body=`${q.code?codeBlock(q.code,q.codeCpp,'lp-code lp-qcode'):''}<p class="lp-q">${q.retry?'<span class="pill todo">Second try</span> ':''}${mdLite(q.q)}</p><div class="lp-opts">${q.opts.map((o,i)=>{let c='';if(lp.answered){if(o===q.right)c=' right';else if(o===lp.pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${lp.answered?'disabled':''} onclick="learnPick(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>`;
   }else if(q.type==='tap'){
    body=`<p class="lp-q">${q.retry?'<span class="pill todo">Second try</span> ':''}${mdLite(q.q)} <span class="mini">(tap a box)</span></p><div class="lp-tap">${animSvg(animParse(q.spec),0)}</div>`;
   }else if(q.type==='build'){
@@ -5032,7 +5535,7 @@ function rvPic(spec){if(!spec)return'';try{const A=animParse(spec);return `<div 
 function rvBullets(c){return c.map((t,i)=>{if(i===0)t=t.replace(/^Reported at [^.]*\.\s*/,'').replace(/^The most widely reported design in the database[^.]*\.\s*/,'');return t?`<li>${mdLite(t)}</li>`:'';}).join('');}
 function rvQuiz(q){return `<details class="rv-quiz"><summary>Test yourself · ${q.length}</summary><ol>${q.map(x=>x[0]==='!'?`<li>${esc(x[1])}<details><summary>Show answer</summary><b>${esc((animParse(x[2]).nodes[x[3]]||{label:x[3]}).label)}</b>. ${esc(x[4])}</details></li>`:x[0]==='#'?`<li>${esc(x[1])}<details><summary>Show answer</summary><b>${esc(x[3].map((s,k)=>`${k+1}. ${s[1]}`).join(' · '))}</b>. ${esc(x[5])}</details></li>`:x[0]==='{}'?`<li><pre class="rv-qcode">${esc(x[1])}</pre>${esc(x[2])}<details><summary>Show answer</summary><b>${esc(x[3][0])}</b>. ${esc(x[4])}</details></li>`:x[0]==='>'?`<li>${esc(x[1])}<details><summary>Show answer</summary>${esc(x[2].join(' → '))}</details></li>`:`<li>${esc(x[0])}<details><summary>Show answer</summary><b>${esc(x[1][0])}</b>. ${esc(x[2])}</details></li>`).join('')}</ol></details>`;}
 function rvLessonCard(tk,l){
- const code=l.code?`<details class="rv-code"><summary>${l.codeLabel&&/C\+\+/.test(l.codeLabel)?'C++ example':'Java example'}</summary><pre>${esc(l.code)}</pre></details>`:'';
+ const code=l.code?`<details class="rv-code"><summary>${l.codeCpp?'Code example (Java / C++)':l.codeLabel&&/C\+\+/.test(l.codeLabel)?'C++ example':'Java example'}</summary>${codeBlock(l.code,l.codeCpp,'')}</details>`:'';
  const key=(l.t+' '+l.c.join(' ')).toLowerCase();
  return `<article class="card rv-card" data-rv="${esc(key)}"><div class="rv-head"><span class="rv-i">${l.i}</span><h4>${esc(l.t)}</h4><button class="btn rv-play" type="button" onclick="rvPlay('${tk}','${l.id}')">Play</button></div>${rvPic(l.a)}<ul class="rv-list">${rvBullets(l.c)}</ul>${l.rg?`<a class="rv-link" href="https://refactoring.guru/design-patterns/${esc(l.rg)}" target="_blank" rel="noopener">📘 Refactoring Guru: ${esc(l.t)} ↗</a>`:''}${code}${rvQuiz(l.q)}</article>`;
 }
@@ -5297,7 +5800,7 @@ function njDraw(){
  const arena=`<div class="nj-arena nj-bg-${nb.tk}"><div class="nj-side"><div class="nj-hp"><i style="width:${pct(nb.hp,nb.S.hp)}%"></i><span>${esc(njName())} · ${nb.hp}/${nb.S.hp}</span></div><div class="nj-pos" id="njHeroPos" style="--hx:${nb.hx||0}px"><div class="nj-fighter nj-hero ${nb.phase==='lost'?'ko':'nj-idle'}${nb.shield||nb.dbl?' aura':''}" id="njHero">${njHeroArt(nb.tk)}</div></div><div class="nj-buffs">${nb.shield?'<span>🔰 Shield</span>':''}${nb.dbl?'<span>💥 Double</span>':''}${nb.combo>=2?`<span>🔥 x${nb.combo}</span>`:''}</div></div><div class="nj-vs">VS</div><div class="nj-side"><div class="nj-hp boss"><i style="width:${pct(nb.bhp,nb.bs.hp)}%"></i><span>${esc(nb.B[0])} · ${nb.bhp}/${nb.bs.hp}</span></div><div class="nj-fighter nj-boss ${nb.phase==='won'?'ko':'nj-idle nj-patrol'}" id="njBoss">${njBossArt(nb.B)}</div></div><div class="nj-fxlayer" id="njFx"></div></div><p class="nj-msg">${esc(nb.msg||'')}</p>`;
  let body='';
  if(nb.phase==='fight'){
-  body=`<div class="nj-timer"><i style="width:${nb.left/NJ_Q_SECS*100}%"></i><b>${Math.ceil(nb.left)}s</b></div>${q.code?`<pre class="lp-code lp-qcode">${esc(q.code)}</pre>`:''}<p class="lp-q">${mdLite(q.q)}</p><div class="lp-opts">${q.opts.map((o,i)=>{if(nb.hide.includes(o)&&!nb.answered)return'';let c='';if(nb.answered){if(o===q.right)c=' right';else if(o===nb.pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${nb.answered?'disabled':''} onclick="njAnswer(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>`;
+  body=`<div class="nj-timer"><i style="width:${nb.left/NJ_Q_SECS*100}%"></i><b>${Math.ceil(nb.left)}s</b></div>${q.code?codeBlock(q.code,q.codeCpp,'lp-code lp-qcode'):''}<p class="lp-q">${mdLite(q.q)}</p><div class="lp-opts">${q.opts.map((o,i)=>{if(nb.hide.includes(o)&&!nb.answered)return'';let c='';if(nb.answered){if(o===q.right)c=' right';else if(o===nb.pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${nb.answered?'disabled':''} onclick="njAnswer(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>`;
   if(nb.answered)body+=`<div class="lp-feedback ${nb.ok?'ok':'bad'}"><b>${nb.ok?'Hit!':'Missed.'}</b> ${mdLite(q.why||'')} <span class="mini">· From: ${esc(q.src)}</span>${nb.bhp>0&&nb.hp>0?'<button class="btn primary" type="button" onclick="njNextQ()">Next turn ›</button>':''}</div>`;
   else body+=`<div class="nj-actions">${NJ_SKILLS.map(s=>`<button type="button" class="btn ghost nj-act" ${nb.skills[s.k]>0?'':'disabled'} title="${esc(s.d)}" onclick="njSkill('${s.k}')">${s.i} ${esc(s.n.split(' ')[0])} <b>${nb.skills[s.k]||0}</b></button>`).join('')}<button type="button" class="btn ghost nj-act" ${N.potions>0&&nb.hp<nb.S.hp?'':'disabled'} title="Heals 40% HP" onclick="njPotion()">🧪 Potion <b>${N.potions}</b></button></div>`;
  }else{
