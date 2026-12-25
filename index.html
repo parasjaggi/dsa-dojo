@@ -674,6 +674,12 @@ body.learn-open{overflow:hidden}
 .nj-arena.nj-bg-sd:before{bottom:34%;height:24%;opacity:.75;border-top:3px solid #15111c;background:linear-gradient(90deg,#15111c 0 4px,transparent 4px) 0 0/110px 100%,repeating-linear-gradient(45deg,transparent 0 8px,#15111caa 8px 9.2px),repeating-linear-gradient(-45deg,transparent 0 8px,#15111caa 8px 9.2px)}
 .nj-arena.nj-bg-sd .nj-hp span{text-shadow:0 1px 2px #000,0 0 6px #000}
 .nj-hero img.nj-pic,.nj-portrait img.nj-pic{width:84%;margin:0 auto;-webkit-user-drag:none;user-select:none}.nj-cutin .pic img.nj-pic{width:78%}
+.nj-boss img.nj-mon,.nj-region-pic img.nj-mon{width:92%;margin:0 auto}
+.nj-arena.nj-bg-sd,.nj-arena.nj-bg-dp{background:linear-gradient(180deg,#0009 0%,#0000 30%,#0000 70%,#0006 100%),url(assets/rooftop.webp) center 64%/cover no-repeat}
+.nj-arena.nj-bg-dp{background:linear-gradient(180deg,#0009 0%,#0000 30%,#0000 70%,#0006 100%),linear-gradient(#1f8a6a44,#1f8a6a44),url(assets/rooftop.webp) center 64%/cover no-repeat}
+.nj-arena.nj-bg-sd:before,.nj-arena.nj-bg-dp:before{display:none}
+.nj-arena .nj-hp span{text-shadow:0 1px 2px #000,0 0 6px #000}
+@media(min-width:951px){.sidebar{overflow-y:auto;scrollbar-width:thin}}
 </style>
 </head>
 <body>
@@ -5146,20 +5152,14 @@ const NJ_SENSEI_SVG=`<svg viewBox="0 0 80 90" class="nj-svg nj-art" aria-hidden=
 <g class="nj-eyes"><path d="M31 28 Q34 26 37 28 M43 28 Q46 26 49 28" fill="none" stroke="#0b0f1a" stroke-width="1.6" stroke-linecap="round"/></g>
 <circle cx="63.6" cy="36" r="4.2" fill="#65e7e8" stroke="#0b0f1a" stroke-width="1.2" class="nj-orb"/></svg>`;
 function njBossSvg(shape,c){
- const I='#0b0f1a';
- const eye=(x,y,r)=>{const o=r?1:-1;return `<path d="M${x+6*o} ${y-2.5} L${x-6*o} ${y+1} Q${x} ${y+6.5} ${x+6*o} ${y-2.5}Z" fill="#fff"/><circle cx="${x}" cy="${y+1.8}" r="2.5" fill="#ffd60a"/><ellipse cx="${x}" cy="${y+1.8}" rx=".9" ry="2.3" fill="#111" stroke="none"/><circle cx="${x+o*.9}" cy="${y+.6}" r=".7" fill="#fff" stroke="none"/>`;};
- const eyes=(x1,x2,y)=>`<g class="nj-eyes">${eye(x1,y,false)}${eye(x2,y,true)}</g><path d="M${x1-8} ${y-8} L${x1+5} ${y-3.5} M${x2+8} ${y-8} L${x2-5} ${y-3.5}" stroke="${I}" stroke-width="3.2" fill="none"/>`;
- const shadow='<ellipse cx="60" cy="114" rx="38" ry="6" fill="#0008"/>';
- const body={
-  slime:`<path d="M18 108 Q12 70 34 52 L30 34 L44 46 L52 26 L60 44 L70 28 L74 48 L88 38 L86 56 Q108 72 102 108Z" fill="${c}"/><path d="M30 108 q4 12 8 0 M70 108 q4 14 8 0" fill="${c}"/><ellipse cx="40" cy="62" rx="9" ry="5" fill="#fff" fill-opacity=".4" stroke="none"/>${eyes(46,74,74)}<path d="M44 92 L50 88 L55 94 L60 88 L65 94 L70 88 L76 92 Q60 102 44 92Z" fill="#3a0d14"/>`,
-  golem:`<path d="M24 50 L34 42 L86 42 L96 50 L98 104 L22 104Z" fill="${c}"/><path d="M38 14 L82 14 L86 46 L34 46Z" fill="${c}"/><path d="M8 54 L26 50 L28 96 L10 92Z M112 54 L94 50 L92 96 L110 92Z" fill="${c}"/><path d="M34 60 L46 70 L42 82 M78 58 L72 72 L82 84 M54 88 L62 96" stroke="#ffb703" stroke-width="2.4" fill="none" class="nj-crack"/><g class="nj-eyes"><path d="M44 26 L56 30 L55 34 L44 32Z M76 26 L64 30 L65 34 L76 32Z" fill="#ff3b3b" class="nj-glow"/></g><path d="M48 40 L72 40" stroke="${I}" stroke-width="3"/>`,
-  hydra:`<ellipse cx="60" cy="92" rx="36" ry="20" fill="${c}"/><path d="M42 84 Q26 52 20 34" stroke="${c}" stroke-width="12" fill="none"/><path d="M60 80 Q60 44 60 22" stroke="${c}" stroke-width="12" fill="none"/><path d="M78 84 Q94 52 100 34" stroke="${c}" stroke-width="12" fill="none"/><path d="M8 30 Q14 18 28 22 L34 34 L22 32 L26 40 Q12 40 8 30Z M48 16 Q54 4 66 8 Q74 14 72 24 L62 22 L64 30 Q48 28 48 16Z M112 30 Q106 18 92 22 L86 34 L98 32 L94 40 Q108 40 112 30Z" fill="${c}"/><g class="nj-eyes"><path d="M14 26 L22 28 L20 31Z M53 12 L62 15 L59 18Z M106 26 L98 28 L100 31Z" fill="#ffd60a"/></g><path d="M24 33 l2 4 l2 -3 M63 23 l2 4 l2 -3 M94 33 l-2 4 l-2 -3" stroke="#fff" stroke-width="1.4" fill="none"/>`,
-  beast:`<path d="M20 76 Q20 38 60 36 Q100 38 100 76 Q100 110 60 110 Q20 110 20 76Z" fill="${c}"/><path d="M30 46 L18 10 L44 36Z M90 46 L102 10 L76 36Z" fill="#f4f1e8"/><path d="M42 40 L48 30 L54 40 L60 28 L66 40 L72 30 L78 40" fill="${c}"/>${eyes(46,74,62)}<path d="M40 82 Q60 102 80 82 Q60 90 40 82Z" fill="#3a0d14"/><path d="M46 85 l3 9 l3 -7 M68 86 l3 7 l3 -9" fill="#fff"/><rect x="26" y="102" width="16" height="10" rx="3" fill="${c}"/><rect x="78" y="102" width="16" height="10" rx="3" fill="${c}"/>`,
-  serpent:`<path d="M18 106 Q20 82 50 84 Q84 86 84 66 Q84 46 56 48 Q34 50 38 32" stroke="${c}" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M18 106 Q20 82 50 84 Q84 86 84 66 Q84 46 56 48 Q34 50 38 32" stroke="#fff" stroke-opacity=".25" stroke-width="4" stroke-dasharray="3 7" fill="none"/><path d="M22 24 Q30 8 48 10 Q62 14 62 24 Q60 36 42 38 Q24 36 22 24Z" fill="${c}"/><path d="M26 12 L22 2 L34 10Z M56 12 L62 2 L50 10Z" fill="#f4f1e8"/>${eyes(34,52,20)}<path d="M38 36 l-4 10 M46 36 l4 10" stroke="#ff4d6d" stroke-width="2"/><path d="M36 33 l2 5 l2 -4 M44 33 l2 4 l2 -5" fill="#fff"/>`,
-  dragon:`<path d="M44 60 L4 24 L18 52 L2 58 L16 66 L4 76 L40 80Z M76 60 L116 24 L102 52 L118 58 L104 66 L116 76 L80 80Z" fill="${c}" opacity=".8"/><path d="M30 82 Q30 56 60 56 Q90 56 90 82 Q90 108 60 108 Q30 108 30 82Z" fill="${c}"/><ellipse cx="60" cy="86" rx="15" ry="18" fill="#fff" fill-opacity=".22" stroke="none"/><path d="M60 62 Q60 40 60 34" stroke="${c}" stroke-width="16"/><path d="M40 30 Q42 14 60 12 Q78 14 80 30 Q78 44 60 46 Q42 44 40 30Z" fill="${c}"/><path d="M44 18 L34 0 L52 14Z M76 18 L86 0 L68 14Z" fill="#f4f1e8"/>${eyes(52,68,26)}<path d="M50 38 L56 40 L60 37 L64 40 L70 38" stroke="${I}" stroke-width="2" fill="none"/><path class="nj-fire" d="M60 44 q-8 12 0 20 q8 -8 0 -20Z" fill="#ffb703"/>`
- }[shape]||'';
- return `<svg viewBox="0 0 120 120" class="nj-svg nj-art" aria-hidden="true"><defs><clipPath id="njHalf"><rect x="64" y="0" width="60" height="120"/></clipPath><filter id="njInk"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0.04  0 0 0 .28 0"/></filter></defs>${shadow}<g stroke="${I}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${body}</g><g clip-path="url(#njHalf)" filter="url(#njInk)">${body}</g></svg>`;
+ // One illustrated monster, recoloured per boss by rotating its hue from magenta toward the boss colour.
+ const h=String(c||'#ef476f').replace('#','');const n=parseInt(h.length===3?h.replace(/./g,'$&$&'):h,16);
+ const r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+ let hue=0;if(d){hue=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;hue*=60;if(hue<0)hue+=360;}
+ const rot=Math.round(((hue-345)%360+360)%360),sat=d<.15?' saturate(.35)':'';
+ return `<img src="assets/ninja-boss.webp" class="nj-svg nj-art nj-pic nj-mon" alt="" draggable="false" style="filter:hue-rotate(${rot}deg)${sat} drop-shadow(0 3px 0 #0006)">`;
 }
+
 
 /* ---- Loot shown when a level is cleared the first time ---- */
 const _njLearnFinish=learnFinish;
