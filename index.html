@@ -673,6 +673,7 @@ body.learn-open{overflow:hidden}
 .nj-arena.nj-bg-sd{background:radial-gradient(ellipse 34% 9% at 22% 18%,#6d4b86cc,transparent 70%),radial-gradient(ellipse 40% 8% at 70% 26%,#a35a7acc,transparent 70%),radial-gradient(ellipse 30% 6% at 48% 40%,#d77a6a99,transparent 70%),radial-gradient(circle at 78% 58%,#ffe0a3 0 22px,#ffb36b88 23px,transparent 70px),url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%2060%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2060%20L0%2034%20L18%2034%20L18%2022%20L30%2022%20L30%2040%20L44%2040%20L44%2014%20L60%2014%20L60%2030%20L72%2030%20L72%208%20L84%208%20L84%2036%20L100%2036%20L100%2026%20L116%2026%20L116%2044%20L130%2044%20L130%2018%20L146%2018%20L146%2032%20L160%2032%20L160%204%20L170%204%20L170%2038%20L188%2038%20L188%2024%20L204%2024%20L204%2042%20L220%2042%20L220%2012%20L236%2012%20L236%2030%20L250%2030%20L250%2020%20L266%2020%20L266%2040%20L282%2040%20L282%2016%20L296%2016%20L296%2034%20L312%2034%20L312%2010%20L324%2010%20L324%2036%20L340%2036%20L340%2026%20L356%2026%20L356%2044%20L372%2044%20L372%2022%20L388%2022%20L388%2036%20L400%2036%20L400%2060Z%22%20fill%3D%22%232a1f33%22%2F%3E%3C%2Fsvg%3E") left 0 bottom 34%/100% 22% no-repeat,linear-gradient(180deg,#1f2150 0%,#43306a 28%,#9a4f72 50%,#ee8f5a 64%,#2a2030 66%,#17131d 100%)}
 .nj-arena.nj-bg-sd:before{bottom:34%;height:24%;opacity:.75;border-top:3px solid #15111c;background:linear-gradient(90deg,#15111c 0 4px,transparent 4px) 0 0/110px 100%,repeating-linear-gradient(45deg,transparent 0 8px,#15111caa 8px 9.2px),repeating-linear-gradient(-45deg,transparent 0 8px,#15111caa 8px 9.2px)}
 .nj-arena.nj-bg-sd .nj-hp span{text-shadow:0 1px 2px #000,0 0 6px #000}
+.nj-hero img.nj-pic,.nj-portrait img.nj-pic{width:84%;margin:0 auto;-webkit-user-drag:none;user-select:none}.nj-cutin .pic img.nj-pic{width:78%}
 </style>
 </head>
 <body>
@@ -5134,36 +5135,7 @@ function njBossStats(tk,w){return{hp:120+w*45,atk:14+w*4};}
 function njWorldDone(tk,w){return TRACKS[tk].lessons.filter(l=>l.w===w&&learnDone(tk,l.id)).length;}
 
 /* ---- Pictures (drawn for this dojo) ---- */
-const NJ_HERO_SVG=`<svg viewBox="0 0 100 130" class="nj-svg nj-art" aria-hidden="true"><defs><linearGradient id="njIris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a2a06"/><stop offset=".6" stop-color="#d9862b"/><stop offset="1" stop-color="#ffd27a"/></linearGradient><linearGradient id="njBlade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9d8f0"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb4d6"/></linearGradient></defs>
-<ellipse cx="54" cy="126" rx="26" ry="4.5" fill="#000" fill-opacity=".5"/>
-<g stroke="#0b0f1a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
-<path class="nj-scarf" d="M50 47 Q30 40 7 48 Q23 51 30 55 Q11 61 3 74 Q26 65 49 55Z" fill="#d62839"/><path class="nj-scarf" d="M30 55 Q18 61 10 70 Q25 63 38 57Z" fill="#8d0f1c" stroke="none"/>
-<g class="nj-leg1"><path d="M44 90 L39 123 L48.5 123.5 L52 92Z" fill="#0e0f16"/><path d="M37 121 L49 121 L50 126 L35 126Z" fill="#2a1d16"/></g>
-<g class="nj-leg2"><path d="M57 92 L61 123.5 L70.5 123 L65 90Z" fill="#1b1d28"/><path d="M64.5 92 L69.5 122" fill="none" stroke="#ffb36b" stroke-width="1.1" stroke-opacity=".8"/><path d="M59 121 L71 121 L72.5 126 L58 126Z" fill="#2a1d16"/></g>
-<path d="M41 54 Q32 64 30 82" fill="none" stroke-width="11"/><path d="M41 54 Q32 64 30 82" fill="none" stroke="#0e0f16" stroke-width="8.4"/><path d="M27.6 80 L32.6 80.6" stroke="#e0b04a" stroke-width="2.2"/><circle cx="30" cy="85" r="3.4" fill="#f3c9a8"/>
-<path d="M38 52 Q53 45 68 51 L71 93 Q54 98 36 93Z" fill="#1b1d28"/><path d="M38 52 Q45 48 51 48 L49 96 Q42 95 36 93Z" fill="#0e0f16" stroke="none"/><path d="M69 52 L71.6 93" fill="none" stroke="#ffb36b" stroke-width="1.4" stroke-opacity=".85"/>
-<path d="M53.5 50 L53 95" fill="none" stroke="#000" stroke-width="1"/><g fill="#e0b04a" stroke="#7a5a1a" stroke-width=".6"><circle cx="55.6" cy="60" r="1.4"/><circle cx="55.6" cy="68" r="1.4"/><circle cx="55.6" cy="76" r="1.4"/></g>
-<path d="M36.5 85 L71 83 L71.3 89 L36.6 91Z" fill="#262733"/><rect x="51" y="84.6" width="6" height="5" rx="1" fill="#e0b04a" stroke="#7a5a1a" stroke-width=".7"/>
-<path d="M45 43 L46 53 L63 53 L64 43 Q54.5 47 45 43Z" fill="#1b1d28"/><path d="M46 52.4 L63 52.4" stroke="#e0b04a" stroke-width="1"/>
-<path d="M50 39 L50 47 L59 47 L59 39Z" fill="#f3c9a8"/><path d="M50 39 L59 39 L59 42.5 Q54 45 50 43Z" fill="#d9987a" stroke="none"/>
-<path d="M44 45 Q54.5 51 65 44 L66 50 Q54.5 56.5 43 51Z" fill="#d62839"/><path d="M44.5 48 Q54.5 54 65.5 47" fill="none" stroke="#8d0f1c" stroke-width="1"/>
-<g class="nj-arm"><path d="M66 54 Q76 61 80 72" fill="none" stroke-width="11"/><path d="M66 54 Q76 61 80 72" fill="none" stroke="#1b1d28" stroke-width="8.4"/><path d="M70 55.5 Q78 61 82 70" fill="none" stroke="#ffb36b" stroke-width="1.2" stroke-opacity=".85"/>
-<g transform="rotate(32 82 74)"><path d="M80.4 72 L80.4 14 Q82.1 7 84 14 L83.6 72Z" fill="url(#njBlade)"/><path d="M82 68 L82 16" stroke="#fff" stroke-width=".8"/><ellipse cx="82" cy="73" rx="5.6" ry="1.9" fill="#e0b04a"/><rect x="80.4" y="74.4" width="3.2" height="13" rx="1.2" fill="#24170f"/><path d="M80.4 77 L83.6 79 M80.4 81 L83.6 83" stroke="#d62839" stroke-width="1"/></g>
-<path d="M77.6 71.4 L82.4 69.6" stroke="#e0b04a" stroke-width="2.2"/><circle cx="81" cy="75" r="3.6" fill="#f3c9a8"/></g>
-<path d="M44.6 19 Q43.4 33 47.4 38.6 Q51.6 44 57 44.2 Q62.6 41.4 64.4 34.4 L65.4 20.6 Q55 13 44.6 19Z" fill="#f3c9a8"/>
-<path d="M44.6 21 Q47.6 27 53 26.4 Q49.4 30.4 46.4 34.6 Q44.4 30 44.6 21Z" fill="#d9987a" stroke="none"/><path d="M47.4 38.6 Q51.6 44 57 44.2 Q53 41 50.4 37.6Z" fill="#d9987a" stroke="none"/>
-<path d="M64.4 25 L64.6 34.2 Q62.6 41.4 57 44.2" fill="none" stroke="#ffb36b" stroke-width="1.2" stroke-opacity=".9"/>
-<path d="M44 29 Q41 30 42 33.6 Q43.6 35.6 45.4 34.4" fill="#f3c9a8"/>
-<path d="M44 31 L33 27 L41 23.4 L29 17 L42 16.4 L36 6 L48 11.6 L50 0 L57 10 L64 2 L64.8 12.6 L74 8.6 L70 17.6 L77 19.6 L66.4 23.4 Q61 17 53 18.4 Q46.4 20.4 45.4 29Z" fill="#12131c"/>
-<path d="M44 18 L22 14.6 L37 21.4 L19 26 L39 27.4 L44.6 24Z" fill="#12131c"/>
-<path d="M46.4 19.6 L48.2 28.2 L50.6 21 L53.4 29.4 L55.6 21.2 L58.6 27.6 L60.4 19.4 Q53.6 15 46.4 19.6Z" fill="#12131c"/>
-<path d="M49 7 L53 15 M59.6 6 L59.4 14 M30 18.4 L42 19.6 M27 25 L38 25.4 M68 11 L64.6 17" fill="none" stroke="#4a5a86" stroke-width="1.4"/>
-<path d="M64.8 12.6 L74 8.6 L70 17.6 L77 19.6 L66.4 23.4" fill="none" stroke="#ffb36b" stroke-width="1" stroke-opacity=".8"/>
-</g>
-<g class="nj-eyes"><path d="M46.6 26.2 L54.4 27.6" stroke="#0b0f1a" stroke-width="2" stroke-linecap="round"/><path d="M57.2 27.4 L63.8 25.4" stroke="#0b0f1a" stroke-width="2" stroke-linecap="round"/>
-<path d="M47.6 30 Q51 27.6 54.4 29.6 Q51.6 32.4 47.8 31.4Z" fill="#fff"/><circle cx="51.6" cy="30.2" r="1.6" fill="url(#njIris)"/><circle cx="51.8" cy="30.3" r=".75" fill="#140a02"/><circle cx="52.4" cy="29.5" r=".5" fill="#fff"/><path d="M47 29.6 Q51 26.9 55 29.4 L56.4 28.6" fill="none" stroke="#0b0f1a" stroke-width="1.7" stroke-linecap="round"/>
-<path d="M57.8 29.6 Q60.6 27.8 63 29.1 Q60.8 31.6 58.1 31Z" fill="#fff"/><circle cx="60.4" cy="29.9" r="1.35" fill="url(#njIris)"/><circle cx="60.6" cy="30" r=".65" fill="#140a02"/><circle cx="61.1" cy="29.3" r=".45" fill="#fff"/><path d="M57.4 29.4 Q60.6 27.4 63.4 28.8 L64.2 28.2" fill="none" stroke="#0b0f1a" stroke-width="1.6" stroke-linecap="round"/></g>
-<path d="M58 33.2 L59.4 35.8 L57.8 36" fill="none" stroke="#d9987a" stroke-width="1"/><path d="M53.6 39.4 Q57 40.2 60.4 38.2" fill="none" stroke="#0b0f1a" stroke-width="1.1" stroke-linecap="round"/><path d="M60.4 38.2 L61.2 37.4" stroke="#0b0f1a" stroke-width=".8"/><path class="nj-band" d="M44 48 L43 48" fill="none" stroke="none"/></svg>`;
+const NJ_HERO_SVG=`<img src="assets/ninja-hero.webp" class="nj-svg nj-art nj-pic" alt="" draggable="false">`;
 const NJ_SENSEI_SVG=`<svg viewBox="0 0 80 90" class="nj-svg nj-art" aria-hidden="true"><ellipse cx="40" cy="86" rx="22" ry="4" fill="#0007"/>
 <g stroke="#0b0f1a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
 <path d="M17 86 Q19 51 40 48 Q61 51 63 86Z" fill="#8a6440"/><path d="M17 86 Q19 51 40 48 L36 86Z" fill="#6b4c30" stroke="none"/><path d="M40 48 L33 86 M40 48 L47 86" fill="none"/><path d="M20 66 L60 65 L60 70 L20 71Z" fill="#f4c96b"/>
