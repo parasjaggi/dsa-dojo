@@ -11,7 +11,7 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = args[0] if args else '/tmp/world-kit.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
-MATS = {n: bpy.data.materials.new(n) for n in ('bark', 'leaf', 'needle', 'stone', 'wood', 'tile')}
+MATS = {n: bpy.data.materials.new(n) for n in ('bark', 'leaf', 'needle', 'stone', 'wood', 'tile', 'crystal', 'glow', 'flower')}
 def act(): return bpy.context.active_object
 def apply_all(o):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
@@ -165,6 +165,83 @@ rf.append(block((0, 0, 4.48), (6.5, 0.3, 0.18), 0, 0.04))
 join(rf, 'house_roof', 'tile')
 beams = [block((0, sy * 2.05, 2.95), (5.8, 0.2, 0.2), 0, 0.02) for sy in (-1, 1)] + [block((0, -2.3, 1.0), (1.05, 0.1, 2.05), 0, 0.01)]
 join(beams, 'house_wood', 'wood')
+# ---------- land trees: bamboo, saguaro cactus, crystal clusters ----------
+def cyl(a, b, r1, r2, verts=10):
+    a, b = Vector(a), Vector(b); d = b - a
+    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=d.length, location=(a + b) / 2)
+    o = act(); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized()); return o
+def cards(name, mat, spots, size, R, up=0.8):
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new()
+    for cpos in spots:
+        nrm = Vector((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(0.2, up + 0.6))).normalized()
+        t = nrm.cross(Vector((0, 0, 1)) if abs(nrm.z) < 0.95 else Vector((1, 0, 0))).normalized(); bb = nrm.cross(t); sz = size * R.uniform(0.75, 1.2)
+        q = [bm.verts.new(Vector(cpos) + (t * sx + bb * sy) * sz / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        f = bm.faces.new(q); cell = R.randrange(4); u0, v0 = (cell % 2) * 0.5, (cell // 2) * 0.5
+        for l, (uu, vv) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): l[uv].uv = (u0 + uu * 0.5, v0 + vv * 0.5)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); lo = bpy.data.objects.new(name, me); scn.collection.objects.link(lo)
+    return join([lo], name, mat, False)
+R = random.Random(21); culms, tipsB = [], []
+for k in range(7):   # a bamboo clump: culms with swollen nodes, leaning out a little
+    a = R.uniform(0, math.tau); r0 = R.uniform(0.1, 0.55); base = Vector((math.cos(a) * r0, math.sin(a) * r0, 0)); lean = Vector((math.cos(a) * 0.08, math.sin(a) * 0.08, 1)).normalized()
+    H = R.uniform(5.5, 8.5); rad = R.uniform(0.045, 0.075); n = int(H / 0.55)
+    for i in range(n):
+        p0 = base + lean * (H * i / n); p1 = base + lean * (H * (i + 1) / n) + Vector((0, 0, 0)) ; rr = rad * (1 - 0.35 * i / n)
+        culms.append(cyl(p0, p1, rr, rr * 0.97, 6))
+        bpy.ops.mesh.primitive_torus_add(major_radius=rr * 1.02, minor_radius=rr * 0.16, major_segments=6, minor_segments=3, location=p1); culms.append(act())
+        if i > n * 0.45: tipsB.append(p1 + Vector((R.uniform(-0.6, 0.6), R.uniform(-0.6, 0.6), R.uniform(-0.2, 0.3))))
+join(culms, 'tree_bamboo_bark', 'bark', True)
+cards('tree_bamboo_leaves', 'leaf', [p for p in tipsB for _ in range(2)], 1.1, R)
+# saguaro: a ribbed trunk and two to three upturned arms (Skin modifier), ribs pushed out along the length
+R = random.Random(22); V = [(0, 0, -0.2), (0, 0, 1.2), (0, 0, 2.6), (0, 0, 3.9), (0, 0, 4.6)]; E = [(0, 1), (1, 2), (2, 3), (3, 4)]; RAD = [0.34, 0.34, 0.32, 0.29, 0.2]
+for side, h, L in ((1, 1.6, 1.0), (-1, 2.2, 0.8), (1, 2.9, 0.6)):
+    j = 1 if h < 2 else 2; V += [(side * 0.55, 0, h), (side * (0.55 + 0.25), 0, h + 0.3), (side * 0.8, 0, h + 0.3 + L), (side * 0.8, 0, h + 0.5 + L)]
+    i0 = len(V) - 4; E += [(j, i0), (i0, i0 + 1), (i0 + 1, i0 + 2), (i0 + 2, i0 + 3)]; RAD += [0.2, 0.2, 0.19, 0.12]
+me = bpy.data.meshes.new('cac'); me.from_pydata(V, E, []); o = bpy.data.objects.new('cac', me); scn.collection.objects.link(o)
+sk = o.modifiers.new('skin', 'SKIN'); sk.branch_smoothing = 0.8
+for i, r in enumerate(RAD): o.data.skin_vertices[0].data[i].radius = (r, r)
+o.data.skin_vertices[0].data[0].use_root = True; o.modifiers.new('sub', 'SUBSURF').levels = 2; apply_all(o)
+for v in o.data.vertices:   # 12 vertical ribs
+    a = math.atan2(v.co.y, v.co.x - (0.8 if v.co.x > 0.5 else -0.8 if v.co.x < -0.5 else 0)); v.co += v.normal * 0.035 * math.cos(a * 12)
+join([o], 'tree_cactus_bark', 'bark', True)
+# crystal cluster: hexagonal prisms with pointed tips, fanning out of the ground
+R = random.Random(23); cr = []
+for k in range(11):
+    d = Vector((R.uniform(-0.6, 0.6), R.uniform(-0.6, 0.6), 1)).normalized() if k else Vector((0, 0, 1)); L = R.uniform(1.0, 3.2) * (1.4 if k == 0 else 1); r = R.uniform(0.14, 0.32) * (1.4 if k == 0 else 1)
+    base = Vector((R.uniform(-0.35, 0.35), R.uniform(-0.35, 0.35), -0.3)) if k else Vector((0, 0, -0.3))
+    cr.append(cyl(base, base + d * L, r, r * 0.92, 6)); cr.append(cyl(base + d * L, base + d * (L + r * 1.8), r * 0.92, 0.0, 6))
+join(cr, 'tree_crystal_bark', 'crystal', False)
+
+# ---------- props: bushes, flowers, fallen logs, fences, stone lanterns, clay pots ----------
+R = random.Random(31); stems = []
+spots = []
+for k in range(7):
+    a = R.uniform(0, math.tau); r = R.uniform(0.1, 0.5); p = Vector((math.cos(a) * r, math.sin(a) * r, 0)); top = p * 1.6 + Vector((0, 0, R.uniform(0.6, 1.1)))
+    stems.append(cyl(p, top, 0.03, 0.012, 5)); spots += [top + Vector((R.uniform(-0.35, 0.35), R.uniform(-0.35, 0.35), R.uniform(-0.3, 0.2))) for _ in range(5)]
+join(stems, 'prop_bush_wood', 'bark', True); cards('prop_bush', 'leaf', spots, 0.95, R)
+R = random.Random(32); fl = []
+for k in range(10):   # a patch of small flowers: a stem and a five-petal head each
+    p = Vector((R.uniform(-0.7, 0.7), R.uniform(-0.7, 0.7), 0)); h = R.uniform(0.18, 0.42); fl.append(cyl(p, p + Vector((0, 0, h)), 0.008, 0.006, 4))
+    for i in range(5):
+        a = i / 5 * math.tau + k; bpy.ops.mesh.primitive_uv_sphere_add(segments=4, ring_count=3, radius=0.035, location=p + Vector((math.cos(a) * 0.04, math.sin(a) * 0.04, h))); pe = act(); pe.scale = (1, 1, 0.3); fl.append(pe)
+join(fl, 'prop_flowers', 'flower', True)
+R = random.Random(33); lg = [cyl((-1.6, 0, 0.28), (1.6, 0, 0.32), 0.3, 0.26, 12), cyl((0.6, 0, 0.45), (0.9, 0.35, 0.9), 0.08, 0.04, 6), cyl((-0.9, 0, 0.4), (-1.2, -0.3, 0.7), 0.06, 0.03, 6)]
+join(lg, 'prop_log', 'bark', True)
+fe = []
+for k in range(3): fe.append(block((k * 1.4 - 1.4, 0, 0.55), (0.14, 0.14, 1.2), R.uniform(-0.04, 0.04), 0.02))
+for z in (0.45, 0.9): fe.append(block((0, 0, z), (3.1, 0.07, 0.12), 0, 0.01))
+join(fe, 'prop_fence', 'wood')
+ln = [block((0, 0, 0.12), (0.7, 0.7, 0.24), 0, 0.03), cyl((0, 0, 0.24), (0, 0, 0.9), 0.13, 0.11, 8), block((0, 0, 0.98), (0.6, 0.6, 0.16), 0, 0.02), block((0, 0, 1.3), (0.5, 0.5, 0.48), 0, 0.02)]
+bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.62, radius2=0.08, depth=0.36, location=(0, 0, 1.72), rotation=(0, 0, math.pi / 4)); ln.append(act())
+bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.08, location=(0, 0, 1.96)); ln.append(act())
+join(ln, 'prop_lantern', 'stone')
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 1.3)); gw = act(); gw.scale = (0.52, 0.34, 0.26); join([gw], 'prop_lantern_glow', 'glow')
+prof = [(0.0, 0.0), (0.18, 0.0), (0.28, 0.12), (0.32, 0.3), (0.28, 0.48), (0.16, 0.6), (0.15, 0.68), (0.19, 0.72)]
+bm = bmesh.new(); ring = []
+for i, (r, z) in enumerate(prof): ring.append([bm.verts.new((r * math.cos(a / 16 * math.tau), r * math.sin(a / 16 * math.tau), z)) for a in range(16)])
+for i in range(len(prof) - 1):
+    for a in range(16): bm.faces.new((ring[i][a], ring[i][(a + 1) % 16], ring[i + 1][(a + 1) % 16], ring[i + 1][a]))
+me = bpy.data.meshes.new('pot'); bm.to_mesh(me); bm.free(); po = bpy.data.objects.new('pot', me); scn.collection.objects.link(po); join([po], 'prop_pot', 'tile', True)
+
 for o in list(scn.objects):
     if o.type == 'MESH' and (o.name.startswith('Cube') or o.name.startswith('Cone')): bpy.data.objects.remove(o)
 for o in scn.objects:

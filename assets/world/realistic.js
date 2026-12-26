@@ -3,7 +3,7 @@
 // without UV work. Every set is albedo + normal + ORM (R = ambient occlusion, G = roughness, B = metalness).
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader, LOAD } from './gltf.js';
 
 export const SETS = ['stone', 'rock', 'sand', 'wood', 'metal', 'bark'];
 const BASE = new URL('./tex/', import.meta.url).href;
@@ -13,18 +13,21 @@ export let sky = null;                // the HDRI as an equirectangular texture
 export const sunDir = new THREE.Vector3(0.45, 0.62, -0.65).normalize();
 
 function loadImg(url) { return new Promise((ok, no) => { const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = no; im.src = url; }); }
-export async function loadRealistic(lowSpec) {
-  res = lowSpec ? '_1k' : '';
+// every set loads at 1K first so the world opens fast; on a capable device the 2K sets swap in a few seconds later
+let wantLow = false, loading = null;
+export function loadRealistic(lowSpec) { return loading || (loading = doLoad(lowSpec)); }
+async function doLoad(lowSpec) {
+  res = '_1k'; wantLow = lowSpec;
   const jobs = [];
   for (const s of SETS) {
     TEX[s] = {};
     for (const k of ['albedo', 'normal', 'orm']) {
       const t = new THREE.Texture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = k === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       TEX[s][k] = t;
-      jobs.push(loadImg(`${BASE}${s}_${k}${res}.jpg`).then(im => { t.image = im; t.needsUpdate = true; }));
+      jobs.push(LOAD.track(loadImg(`${BASE}${s}_${k}${res}.jpg`).then(im => { t.image = im; t.needsUpdate = true; })));
     }
   }
-  jobs.push(new RGBELoader().setDataType(THREE.FloatType).loadAsync(BASE + 'sky.hdr').then(h => {
+  jobs.push(LOAD.track(new RGBELoader().setDataType(THREE.FloatType).loadAsync(BASE + 'sky.hdr').then(h => {
     h.mapping = THREE.EquirectangularReflectionMapping; sky = h;
     // aim the game's sun exactly at the sun in the sky picture: find its brightest pixel and turn that into a direction
     const { data, width: w, height: hh } = h.image; let best = 0, bi = 0;
@@ -32,19 +35,28 @@ export async function loadRealistic(lowSpec) {
     const x = bi % w, row = Math.floor(bi / w), u = (x + 0.5) / w, v = 1 - (row + 0.5) / hh;
     const lat = (v - 0.5) * Math.PI, phi = (u - 0.5) * 2 * Math.PI;
     sunDir.set(Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat)).normalize();
-  }));
+  })));
   // leaf atlases (alpha) and the Blender scenery kit: trees, ruins, arches, stairs, watchtowers and houses
   for (const n of ['leaves_broad', 'leaves_pine']) jobs.push(new THREE.TextureLoader().loadAsync(BASE + n + '.png').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; TEX[n] = t; }));
-  jobs.push(new GLTFLoader().loadAsync(new URL('./models/world-kit.glb', import.meta.url).href).then(g => {
+  jobs.push(LOAD.track(gltfLoader().loadAsync(new URL('./models/world-kit.glb', import.meta.url).href).then(g => {
     g.scene.updateMatrixWorld(true);
-    g.scene.traverse(o => { if (o.isMesh) { const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.computeBoundingBox(); KIT[o.name] = geo; } });
-  }).catch(() => {}));
+    g.scene.traverse(o => { if (o.isMesh) { const geo = unpack(o.geometry.clone()); geo.applyMatrix4(o.matrixWorld); geo.computeBoundingBox(); KIT[o.name] = geo; } });
+  })).catch(() => {}));
   await Promise.all(jobs);
+  if (!lowSpec) setTimeout(() => { if (!wantLow) swapRes(''); }, 5000);
 }
-export const KIT = {};               // KIT.tree_broad_bark, KIT.house ... geometries from tools/blender/world_kit.py
+export const KIT = {};
+// compressed models store positions as small integers; turn them back into floats before baking transforms in
+function unpack(geo) {
+  for (const k in geo.attributes) { const a = geo.attributes[k]; if (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute) continue;
+    const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent ? a.getComponent(i, c) : [a.getX, a.getY, a.getZ, a.getW][c].call(a, i);
+    geo.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); }
+  return geo;
+}               // KIT.tree_broad_bark, KIT.house ... geometries from tools/blender/world_kit.py
 // swap every set between 2K and 1K in place; every material keeps working because they share the texture objects
-export function setTextureRes(low) {
-  const want = low ? '_1k' : ''; if (want === res || !TEX.stone) return; res = want;
+export function setTextureRes(low) { wantLow = low; if (TEX.stone && TEX.stone.albedo.image) swapRes(low ? '_1k' : ''); }
+function swapRes(want) {
+  if (want === res || !TEX.stone) return; res = want;
   for (const s of SETS) for (const k of ['albedo', 'normal', 'orm']) { const t = TEX[s][k]; loadImg(`${BASE}${s}_${k}${res}.jpg`).then(im => { t.image = im; t.needsUpdate = true; }); }
 }
 

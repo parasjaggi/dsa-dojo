@@ -60,6 +60,11 @@ export async function createPhysics(height) {
     }
   }
   const kindMass = () => 1;
+  // the hero leaning into a crate or barrel: shove it along at walking pace (velocity change, so any mass slides)
+  function shove(p, dx, dz, speed) {
+    const m = 1 / Math.max(1e-4, p.b.GetMotionProperties().GetInverseMass()), k = m * Math.min(3.2, speed) * 0.08;
+    bi.AddImpulse(p.b.GetID(), V(dx * k, 0.05 * k, dz * k)); bi.ActivateBody(p.b.GetID());
+  }
 
   // ---------- ragdoll ----------
   const RD = [   // body name, start bone, end bone (or null: a length along the bone), radius, bones it drives
@@ -130,5 +135,5 @@ export async function createPhysics(height) {
     jolt.Step(Math.min(dt, 1 / 30), dt > 1 / 55 ? 2 : 1);
     for (const p of props) { const P = p.b.GetPosition(), R = p.b.GetRotation(); p.mesh.position.set(P.GetX(), P.GetY(), P.GetZ()); p.mesh.quaternion.set(R.GetX(), R.GetY(), R.GetZ(), R.GetW()); }
   }
-  return { Jolt, step, staticBox, addProp, impulse, ragdollStart, ragdollApply, ragdollStop, get ragdoll() { return !!rag; }, props };
+  return { Jolt, step, staticBox, addProp, impulse, shove, ragdollStart, ragdollApply, ragdollStop, get ragdoll() { return !!rag; }, props };
 }

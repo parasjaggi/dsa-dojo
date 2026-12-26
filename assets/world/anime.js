@@ -5,24 +5,27 @@
 //   - animation blending: idle, walk and run are mixed by speed (feet stay in sync), and attacks play over them
 //   - foot IK on slopes, squash and stretch on dash and landing, and dash afterimages
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader, LOAD } from './gltf.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 
 const cache = {};
 export function loadNinja(kind) {
-  return cache[kind] || (cache[kind] = new GLTFLoader().loadAsync(new URL(`./models/ninja-${kind}.glb`, import.meta.url).href));
+  return cache[kind] || (cache[kind] = LOAD.track(gltfLoader().loadAsync(new URL(`./models/ninja-${kind}.glb`, import.meta.url).href)));
 }
 // the armoured hero's baked textures: three sets (body, armour, head), each colour / normal / ORM / glow, plus tiling
 // detail normals (cloth weave, leather grain, brushed metal) that keep surfaces crisp up close. Slow devices get 1K maps.
 let heroMaps = null;
 export function loadHeroMaps(low = false) {
   if (heroMaps) return heroMaps;
-  const L = new THREE.TextureLoader(), base = new URL('./models/hero/', import.meta.url).href, sfx = low ? '_1k' : '';
-  const ld = (n, srgb) => L.loadAsync(base + n + '.jpg').then(t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; });
+  const L = new THREE.TextureLoader(), base = new URL('./models/hero/', import.meta.url).href, sfx = '_1k';
+  const ld = (n, srgb) => LOAD.track(L.loadAsync(base + n + '.jpg').then(t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }));
   const det = n => L.loadAsync(base + 'detail_' + n + '.jpg').then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; });
   const R = ['body', 'armor', 'head'];
   heroMaps = Promise.all([...R.flatMap(r => [ld(r + '_albedo' + sfx, true), ld(r + '_normal' + sfx), ld(r + '_orm' + sfx), ld(r + '_glow' + sfx, true)]), det('weave'), det('grain'), det('brushed')])
-    .then(a => { const M = { low }; R.forEach((r, i) => { M[r] = { albedo: a[i * 4], normal: a[i * 4 + 1], orm: a[i * 4 + 2], glow: a[i * 4 + 3] }; }); M.detail = { weave: a[12], grain: a[13], brushed: a[14] }; return M; });
+    .then(a => { const M = { low }; R.forEach((r, i) => { M[r] = { albedo: a[i * 4], normal: a[i * 4 + 1], orm: a[i * 4 + 2], glow: a[i * 4 + 3] }; }); M.detail = { weave: a[12], grain: a[13], brushed: a[14] };
+      // the hero opens with 1K maps; a capable device swaps in the 2K ones a few seconds later, in place
+      if (!low) setTimeout(() => R.forEach(r => ['albedo', 'normal', 'orm', 'glow'].forEach(k => { const im = new Image(); im.decoding = 'async'; im.onload = () => { const t = M[r][k]; t.image = im; t.needsUpdate = true; }; im.src = base + r + '_' + k + '.jpg'; })), 6000);
+      return M; });
   return heroMaps;
 }
 // surface by surface: cloth has a soft sheen, leather a thin clear coat, metal a stretched (anisotropic) brushed highlight
@@ -33,10 +36,14 @@ const SURF = {
   armor: { detail: 'brushed', scale: 22, k: 0.35, phys: m => { m.anisotropy = 0.45; m.anisotropyRotation = Math.PI / 2; } },
   blade: { detail: 'brushed', scale: 40, k: 0.25, phys: m => { m.anisotropy = 0.8; } },
   glow: { detail: null, phys: () => {} },
+  accent: { detail: 'weave', scale: 38, k: 0.5, phys: m => { m.sheen = 1; m.sheenColor = new THREE.Color(0xc04848); m.sheenRoughness = 0.5; } },
+  skin: { detail: null, phys: m => { m.sheen = 0.35; m.sheenColor = new THREE.Color(0xffb8a0); m.sheenRoughness = 0.6; m.envMapIntensity = 0.7; } },
+  eye: { detail: null, phys: m => { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } },
+  iris: { detail: null, phys: m => { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } },
 };
 export function heroMaterial(name, M, glow, U) {
   const [reg, type] = (name || 'body.cloth').split('.'), T = M[reg] || M.body, S = SURF[type] || SURF.cloth;
-  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : 2.2 };
+  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : type === 'skin' || type === 'eye' || type === 'iris' ? 0 : 2.2 };
   const m = M.low ? new THREE.MeshStandardMaterial(P) : new THREE.MeshPhysicalMaterial(P);
   if (!M.low) S.phys(m);
   m.userData.surface = type; m.userData.baseGlow = P.emissiveIntensity;
@@ -246,7 +253,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     // attacks own the upper body, but while moving the legs keep stepping underneath
     const shotW = shotActive ? (shot.name === 'death' || shot.name === 'awaken' || shot.name === 'heavy' || SHOTS[shot.name].full ? 1 : wMove > 0.3 ? 0.75 : 1) : 0;
     for (const n of LOOPS) { W[n] += (loopT[n] * (1 - shotW) - W[n]) * Math.min(1, dt * 14); A[n].setEffectiveWeight(W[n]); }
-    A.walk.timeScale = clamp(sp / 2.1, 0.6, 2.2); A.run.timeScale = clamp(sp / 4.6, 0.7, 2.0);
+    // one shared phase: its rate blends from the walk's stride to the run's, so the feet match the ground at every speed
+    A.walk.timeScale = clamp(sp / 2.1 * (1 - wRun) + sp / 4.2 * (walkDur / runDur) * wRun, 0.6, 3.2); A.run.timeScale = A.walk.timeScale;
     A.run.time = (A.walk.time / walkDur) * runDur;
     mixer.update(dt);
     // head and neck turn toward a nearby foe (or ahead), within what a neck can do
