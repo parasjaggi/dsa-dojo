@@ -12,6 +12,15 @@ const cache = {};
 export function loadNinja(kind) {
   return cache[kind] || (cache[kind] = new GLTFLoader().loadAsync(new URL(`./models/ninja-${kind}.glb`, import.meta.url).href));
 }
+// the armoured hero's baked texture atlas (one set shared by both forms; the glow colour differs per form)
+let heroMaps = null;
+export function loadHeroMaps() {
+  if (heroMaps) return heroMaps;
+  const L = new THREE.TextureLoader(), base = new URL('./models/hero/', import.meta.url).href;
+  const ld = (n, srgb) => L.loadAsync(base + n + '.jpg').then(t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; });
+  heroMaps = Promise.all([ld('albedo', true), ld('normal'), ld('orm'), ld('glow', true)]).then(([albedo, normal, orm, glow]) => ({ albedo, normal, orm, glow }));
+  return heroMaps;
+}
 let ramp = null;
 export function toonRamp() {
   if (ramp) return ramp;
@@ -64,7 +73,15 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     if (!o.isMesh) return;
     const src = o.material;
     // realistic style: keep the model's own PBR materials, no toon bands or ink lines (the armoured hero arrives in PR 2)
-    if (opts.realistic) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true; if (src.metalness < 0.5) src.roughness = Math.max(src.roughness, 0.6); mats.push(src); return; }
+    if (opts.realistic) {
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
+      const M = opts.maps;
+      if (M) {  // armoured hero: worn metal, leather and cloth from the baked atlas, with faint energy lines
+        const m = new THREE.MeshStandardMaterial({ map: M.albedo, normalMap: M.normal, roughnessMap: M.orm, metalnessMap: M.orm, aoMap: M.orm, roughness: 1, metalness: 1, emissiveMap: M.glow, emissive: new THREE.Color(opts.glow || 0x7b6cff), emissiveIntensity: 2.2 });
+        U.rimStr.value = 0.12; toonExtras(m, U); o.material = m; mats.push(m); return;
+      }
+      if (src.metalness < 0.5) src.roughness = Math.max(src.roughness, 0.6); mats.push(src); return;
+    }
     const m = new THREE.MeshToonMaterial({ color: src.color, map: src.map, gradientMap: grad, emissive: src.emissive, emissiveIntensity: src.emissiveIntensity ?? 1 });
     if (src.name === 'blade' && kind === 'dp') m.emissiveIntensity = 2.2;
     if (/^(EyeW|Iris|Brow)/.test(o.name) || /^(EyeW|Iris|Brow)/.test(o.parent && o.parent.name || '')) o.userData.noOutline = true;
@@ -166,7 +183,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     U.flash.value = s.hurt > 0 ? clamp(s.hurt * 3, 0, 0.7) : 0;
     const aw = s.awaken || 0; S.awaken += (aw - S.awaken) * Math.min(1, dt * 5);
     auraMat.uniforms.uOn.value = S.awaken; auraMat.uniforms.uTime.value = t; aura.visible = S.awaken > 0.02;
-    U.rim.value.set(aw > 0 ? (kind === 'dp' ? 0xffd040 : 0xffffff) : (kind === 'dp' ? 0xffb070 : 0x9ff0ff)); U.rimStr.value = 0.9 + S.awaken * 1.1;
+    U.rim.value.set(aw > 0 ? (kind === 'dp' ? 0xffd040 : 0xffffff) : (kind === 'dp' ? 0xffb070 : 0x9ff0ff)); U.rimStr.value = (opts.maps ? 0.12 : 0.9) + S.awaken * (opts.maps ? 0.5 : 1.1);
+    if (opts.maps) for (const m of mats) m.emissiveIntensity = 2.2 + S.awaken * 4;
     model.visible = !s.blink;
     if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = s.dead ? 0.2 : 0.35; blob.visible = root.visible; }
   }
