@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js","three/addons/":"./assets/vendor/three/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js","three/addons/":"./assets/vendor/three/addons/","@recast-navigation/core":"./assets/vendor/recast/core.mjs","@recast-navigation/generators":"./assets/vendor/recast/generators.mjs","@recast-navigation/wasm":"./assets/vendor/recast/recast-navigation.wasm.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSA Dojo — Interview Training</title>
 <style>
@@ -728,6 +728,7 @@ body.learn-open{overflow:hidden}
 .nj-arena.nj-3d .nj-vs{position:relative;z-index:1}
 .nj-arena.nj-3d .nj-buffs{position:absolute;left:0;right:0;bottom:-2px;z-index:2}
 .nj-3dbtn.active{border-color:#65e7e8;color:#65e7e8}
+.nj-arena.nj-duel3d .nj-fighter{opacity:0!important}
 /* Code Comprehension track */
 .cc-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.cc-tab.on{border-color:var(--gold);color:var(--gold);background:#2a2a3a}
 .cc-prog{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -944,7 +945,7 @@ main a{color:#9fe2d9;text-decoration-color:#9fe2d955;text-underline-offset:3px}m
   <div class="nav-label">Prepare</div>
   <button class="nav-btn" data-view="resume"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Interview Prep</span></button>
  </nav>
- <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 25 · Lit monsters</p></div>
+ <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 26 · Realistic world</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -6260,8 +6261,8 @@ function njBossStrike(fx){
 njFx=function(fx){
  if(!fx||!document.getElementById('njFx'))return;
  if(fx.buff){const h=document.getElementById('njHero');if(h){h.classList.remove('buff');void h.offsetWidth;h.classList.add('buff');}njSparks('left',12,'#6de0ae');njPopTxt('buff','✦ POWER UP','left');return;}
- if(fx.who==='boss'){const big=fx.crit||(nb&&nb.combo>=3);if(big){const w=nb&&nb.S.weapons[0];njCutIn((fx.crit?'Critical! ':'Combo! ')+(w?w.name:'Shadow Strike'),()=>njHeroStrike(fx));}else njHeroStrike(fx);}
- else njBossStrike(fx);
+ if(fx.who==='boss'){const big=fx.crit||(nb&&nb.combo>=3);const go=()=>{if(nj3d&&nj3d.heroStrike)try{nj3d.heroStrike(Object.assign({},fx,{crit:fx.crit||big}));}catch(e){}njHeroStrike(fx);};if(big){const w=nb&&nb.S.weapons[0];njCutIn((fx.crit?'Critical! ':'Combo! ')+(w?w.name:'Shadow Strike'),go);}else go();}
+ else{if(nj3d&&nj3d.bossStrike)try{nj3d.bossStrike(fx);}catch(e){}njBossStrike(fx);}
 };
 const _njDuelStart=njDuelStart;
 njDuelStart=function(tk,w){
@@ -6273,6 +6274,7 @@ njDuelStart=function(tk,w){
 };
 const _njEnd=njEnd;
 njEnd=function(won){
+ if(nj3d&&nj3d.ko&&nb&&!nb.ko3d){nb.ko3d=true;try{nj3d.ko(won);}catch(e){}}
  if(won&&nb&&!nb.koShown){nb.koShown=true;const k=njEl('nj-ko');if(k){k.textContent='K.O.!';playSound('rank');njShake();njSparks('right',20);setTimeout(()=>_njEnd(true),1100);return;}}
  _njEnd(won);
 };
@@ -7947,8 +7949,10 @@ function nj3dSync(){
  const tk=a.classList.contains('nj-bg-dp')?'dp':'sd';
  if(nj3d){nj3d.attach(a,tk);return;}
  if(nj3dLoading)return;
- nj3dLoading=import('./assets/nj3d.js').then(m=>{nj3d=m.create({onSlow:()=>{try{localStorage.setItem(NJ3D_KEY,'0');}catch(e){}nj3dBtnSync();nj3dSync();toast('The 3D arena ran slowly on this device, so it switched back to 2D. Turn it on again with the 3D arena button.');}});nj3dLoading=null;nj3dSync();}).catch(e=>{console.warn('3D arena could not load, using 2D',e);nj3dFailed=true;nj3dLoading=null;nj3dBtnSync();});
+ nj3dLoading=import(nj3dWorldLook()?'./assets/world/duel.js':'./assets/nj3d.js').then(m=>{nj3d=m.create({onFail:()=>{nj3dFailed=true;nj3dBtnSync();nj3dSync();},onSlow:()=>{try{localStorage.setItem(NJ3D_KEY,'0');}catch(e){}nj3dBtnSync();nj3dSync();toast('The 3D arena ran slowly on this device, so it switched back to 2D. Turn it on again with the 3D arena button.');}});nj3dLoading=null;nj3dSync();}).catch(e=>{console.warn('3D arena could not load, using 2D',e);nj3dFailed=true;nj3dLoading=null;nj3dBtnSync();});
 }
+// Duels use the world's own engine (armoured hero, lit guardian, ruined courtyard) unless the world is set to the anime look
+function nj3dWorldLook(){let st=null;try{st=new URLSearchParams(location.search).get('style')||localStorage.getItem('dojo_world_style');}catch(e){}return st!=='anime';}
 function nj3dToggle(){try{localStorage.setItem(NJ3D_KEY,nj3dWanted()?'0':'1');}catch(e){}nj3dBtnSync();nj3dSync();}
 (function(){const box=document.getElementById('njBox');if(box&&typeof MutationObserver!=='undefined')new MutationObserver(()=>nj3dSync()).observe(box,{childList:true,subtree:true});nj3dBtnSync();})();
 const _njSparks3d=njSparks;

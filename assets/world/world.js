@@ -21,6 +21,7 @@ import { CSM } from 'three/addons/csm/CSM.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import * as REALS from './realistic.js';
 import { DUSTY_MOUNTAINS } from './scenery.js';
+import { makeVFX } from './vfx.js';
 import { buildHeightfield, heightTexture, colorTexture, makeGrass, GodRaysShader, installAerialFog, makeCaustics } from './terrain.js';
 
 const STEP = 1 / 60;
@@ -32,7 +33,7 @@ const REAL = STYLE === 'realistic';
 // low-spec devices start on the lowest quality tier: no cascaded shadows, no AO, 1K textures
 const LOWSPEC = (() => { try { return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || /Mobi|Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
 export function preload() {
-  const heroes = REAL ? [loadNinja('armored').then(g => { NINJA.armored = g; }), loadHeroMaps().then(m => { NINJA.maps = m; })] : ['sd', 'dp'].map(k => loadNinja(k).then(g => { NINJA[k] = g; }));
+  const heroes = REAL ? [loadNinja('armored').then(g => { NINJA.armored = g; }), loadHeroMaps(LOWSPEC).then(m => { NINJA.maps = m; })] : ['sd', 'dp'].map(k => loadNinja(k).then(g => { NINJA[k] = g; }));
   return Promise.all([...heroes.map(p => p.catch(e => console.warn('hero model', e))), REAL ? REALS.loadRealistic(LOWSPEC) : null]);
 }
 const ELDERS = ['Elder Kaito', 'Spirit Ren', 'Elder Mira', 'Sage Hoshi', 'Spirit Asha', 'Elder Taro', 'Sage Lumi', 'Spirit Kenji', 'Elder Noor', 'Sage Ishaan', 'Spirit Aiko', 'Elder Rohan', 'Sage Yuki', 'Spirit Dev', 'Elder Sora', 'Sage Priya', 'Spirit Arjun', 'Elder Hana', 'Sage Vikram'];
@@ -211,19 +212,72 @@ export function create(root, api) {
   makePatch(0, 0, 112);
   L.regions.forEach(r => makePatch(r.center.x, r.center.y, 116)); mark('terrain');
 
+  // ---------------- stone architecture plan (realistic look): ruins, arches, stairs, watchtowers and village houses ----------------
+  // Pieces come from the Blender kit (tools/blender/world_kit.py). They are planned here, before the forests, so no tree
+  // grows through a wall; they are built after the landmarks, where they also become solid so the hero walks around them.
+  const ARCH = [];   // { kind, x, z, yaw }
+  const FOOT = { house: [[-1.4, 0, 2.3], [1.4, 0, 2.3]], tower: [[0, 0, 2.4]], ruin_wall: [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map(x => [x, 0, 0.62]), ruin_arch: [[-4.6, 0, 0.85], [4.6, 0, 0.85]], stairs: [[0, 1.4, 2.0]] };
+  const footR = { house: 4, tower: 3, ruin_wall: 3.4, ruin_arch: 5.4, stairs: 2.2 };
+  function archFree(x, z, r) { for (const a of ARCH) if (Math.hypot(a.x - x, a.z - z) < r + footR[a.kind] + 1.5) return false; return true; }
+  if (REAL && REALS.KIT.house) {
+    const ar = rng(913);
+    const avoid = [];
+    for (const r of L.regions) { avoid.push([r.elderPos.x, r.elderPos.y, 9], [r.guardPos.x, r.guardPos.y, 9]); if (r.gate) avoid.push([r.gate.pos.x, r.gate.pos.y, 10]); for (let k = 0; k < 3; k++) avoid.push([r.center.x + Math.cos(k * 2.1 + r.idx) * 15, r.center.y + Math.sin(k * 2.1 + r.idx) * 13, 5]); }
+    avoid.push([17, -15, 8], [L.lake.x, L.lake.y, 14]);
+    const clear = (x, z, r) => avoid.every(a => Math.hypot(a[0] - x, a[1] - z) > a[2] + r) && archFree(x, z, r);
+    const site = (cx, cz, kind, rmin, rmax, inside, tries = 40) => {
+      for (let t = 0; t < tries; t++) {
+        const ang = ar() * Math.PI * 2, rad = rmin + ar() * (rmax - rmin), x = cx + Math.cos(ang) * rad, z = cz + Math.sin(ang) * rad, wi = walkInfo(x, z);
+        if (wi.dPath < 6 + footR[kind] || wi.dLake < 4 || (inside ? wi.dReg > -footR[kind] : wi.d < 2)) continue;
+        if (!clear(x, z, footR[kind])) continue;
+        ARCH.push({ kind, x, z, yaw: Math.atan2(cx - x, cz - z) + (kind === 'ruin_wall' ? (ar() - 0.5) * 0.8 : 0) }); return ARCH[ARCH.length - 1];
+      }
+      return null;
+    };
+    const lands = [{ c: L.village, r: 26 }, ...L.regions.map(r => ({ c: r.center, r: 25, reg: r }))];
+    for (const ld of lands) {
+      const cx = ld.c.x, cz = ld.c.y;
+      site(cx, cz, 'house', 13, 22, true); site(cx, cz, 'house', 13, 22, true); if (!ld.reg) site(cx, cz, 'house', 14, 23, true);
+      const w = site(cx, cz, 'ruin_wall', 12, 21, true); site(cx, cz, 'ruin_wall', 12, 21, true);
+      if (w) for (const e of [4.4, -4.4]) { const sx = w.x + Math.cos(w.yaw) * e, sz = w.z - Math.sin(w.yaw) * e, wi = walkInfo(sx, sz); if (wi.dPath > 8 && clear(sx, sz, 1.6)) { ARCH.push({ kind: 'stairs', x: sx, z: sz, yaw: w.yaw }); break; } }
+      site(cx, cz, 'tower', 29, 36, false, 60);
+      if (ld.reg) {   // an old arch over the road, a little past the land's centre
+        const B = L.branches[ld.reg.tk], k = B.pts.indexOf(ld.reg.center), nx = B.pts[k + 1];
+        if (nx) { const d = nx.clone().sub(ld.reg.center).normalize(), at = ld.reg.center.clone().addScaledVector(d, 12); if (avoid.every(a => Math.hypot(a[0] - at.x, a[1] - at.y) > a[2] + 3)) ARCH.push({ kind: 'ruin_arch', x: at.x, z: at.y, yaw: Math.atan2(d.x, d.y) }); }
+      }
+    }
+  }
+
   // ---------------- vegetation, rocks, lava ----------------
   const rand = rng(77), props = new THREE.Group(); scene.add(props);
+  // realistic trees grown in Blender: a branching bark trunk and leaf cards, swaying in the wind
+  const realKits = {};
+  function realTreeKit(kind, biome) {
+    const key = kind + biome.name; if (realKits[key]) return realKits[key];
+    const bark = REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: biome.name === 'snow' ? 0xd0ccc8 : 0xffffff, roughness: 1 }), 'bark', 0.7, 1.5);
+    addOccluderFade(bark);
+    const parts = [[REALS.KIT[`tree_${kind}_bark`], bark]];
+    if (kind !== 'dead') {
+      const leaf = new THREE.MeshStandardMaterial({ map: REALS.TEX[kind === 'pine' ? 'leaves_pine' : 'leaves_broad'], alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.78,
+        color: biome.name === 'autumn' ? 0xffa060 : biome.name === 'snow' ? 0xc8d4cc : biome.name === 'swamp' ? 0x9aa070 : 0xffffff });
+      addTranslucency(leaf, 0.55); addOccluderFade(leaf); addWind(leaf); parts.push([REALS.KIT[`tree_${kind}_leaves`], leaf]);
+    }
+    return (realKits[key] = { parts });
+  }
   function scatterFor(cx, cz, biome, n) {
     const trees = [], rocks = [];
     for (let i = 0; i < n; i++) {
       const x = cx + (rand() - 0.5) * 112, z = cz + (rand() - 0.5) * 112, wi = walkInfo(x, z);
       if (wi.d < 1.5 || wi.dLake < 3) continue;
+      if (ARCH.length && !archFree(x, z, 1)) continue;
       const y = height(x, z, wi) - 0.1;
       if (rand() < 0.82) trees.push({ x, y, z, r: rand() * 6.28, s: 0.8 + rand() * 0.9 + Math.min(1, wi.d / 30) * 0.4 });
       else rocks.push({ x, y, z, r: rand() * 6.28, s: 0.5 + rand() * 1.6, sy: 0.6 + rand() * 0.5 });
     }
     const grp = new THREE.Group(); grp.userData.cx = cx; props.add(grp); propGroups.push(grp);
-    const kit = treeKit(biome.tree, biome.leaf); if (!REAL) kit.parts.forEach(([, m]) => { if (!m.userData.cel) { m.userData.cel = true; addCel(m); } });
+    const realKind = REAL && REALS.KIT.tree_broad_bark ? { round: 'broad', pine: 'pine', dead: 'dead' }[biome.tree] : null;
+    if (realKind) trees.forEach(t => { t.s *= realKind === 'pine' ? 0.75 : 0.85; });
+    const kit = realKind ? realTreeKit(realKind, biome) : treeKit(biome.tree, biome.leaf); if (!REAL) kit.parts.forEach(([, m]) => { if (!m.userData.cel) { m.userData.cel = true; addCel(m); } });
     const tg = scatterInstanced(kit, trees); grp.add(tg); if (!REAL) outlineInstances(tg, 0.045, biome.tree !== 'crystal');
     const rockMat = REAL ? REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: new THREE.Color(biome.rock).lerp(new THREE.Color(0xffffff), 0.55), roughness: 1 }), 'rock', 0.4, 1.3)
       : addCel(new THREE.MeshStandardMaterial({ color: biome.rock, map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1 }));
@@ -336,6 +390,27 @@ export function create(root, api) {
       if (!made.has(hex)) made.set(hex, REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: spec[1], roughness: 1, metalness: spec[0] === 'metal' ? 1 : 0 }), spec[0], spec[2], 1.1)); o.material = made.get(hex); });
   } else { const lm = propOutline(0.05, false), list = []; landmarks.traverse(o => { if (o.isMesh) list.push(o); }); for (const o of list) { const ol = new THREE.Mesh(o.geometry, lm); ol.userData.noAO = true; ol.userData.isOutline = true; o.add(ol); } }
   { const seen = new Set(); landmarks.traverse(o => { if (o.isMesh && !o.userData.isOutline && !seen.has(o.material)) { seen.add(o.material); addOccluderFade(o.material); } }); }
+  // build the planned architecture as instanced meshes (one draw call per piece) and make every footprint solid
+  if (ARCH.length) {
+    const tint = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
+    const AM = { stone: REALS.triplanarPBR(tint(0xe4dccf), 'stone', 0.45, 1.3), wood: REALS.triplanarPBR(tint(0xb08a6a), 'wood', 0.5, 1.1), tile: REALS.triplanarPBR(tint(0xb4664a), 'stone', 0.9, 1.4) };
+    Object.values(AM).forEach(addOccluderFade);
+    const PIECES = { house: [['house', 'stone'], ['house_roof', 'tile'], ['house_wood', 'wood']], tower: [['tower', 'stone'], ['tower_roof', 'tile'], ['tower_posts', 'wood']], ruin_wall: [['ruin_wall', 'stone']], ruin_arch: [['ruin_arch', 'stone']], stairs: [['stairs', 'stone']] };
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
+    for (const kind in PIECES) {
+      const list = ARCH.filter(a => a.kind === kind); if (!list.length) continue;
+      for (const [name, mk] of PIECES[kind]) {
+        const geo = REALS.KIT[name]; if (!geo) continue;
+        const im = new THREE.InstancedMesh(geo, AM[mk], list.length);
+        list.forEach((a, i) => {
+          let gy = 1e9; for (const [ox, oz] of [[-2, -2], [2, -2], [-2, 2], [2, 2], [0, 0]]) gy = Math.min(gy, height(a.x + ox, a.z + oz));
+          q.setFromAxisAngle(up, a.yaw); m4.compose(pv.set(a.x, gy - 0.15, a.z), q, one); im.setMatrixAt(i, m4);
+        });
+        im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); landmarks.add(im);
+      }
+      for (const a of list) { const c = Math.cos(a.yaw), sn = Math.sin(a.yaw); for (const [ox, oz, r] of FOOT[kind]) solids.push([a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, r]); }
+    }
+  }
 
   // ---------------- sprites: player, monsters, guardians ----------------
   const loader = new THREE.TextureLoader(); const texCache = {};
@@ -344,7 +419,7 @@ export function create(root, api) {
   // a soft round shadow under each monster's feet, so it stands on the ground instead of floating
   const contactGeo = new THREE.CircleGeometry(1, 32), contactMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0x000000,
     alphaMap: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#999'); gr.addColorStop(0.6, '#444'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })() });
-  const player = { pos: new THREE.Vector3(0, 0, 6), vel: new THREE.Vector2(), face: 1, sprite: null, hp: 100, maxHp: 100, ki: 0, inv: 0, atkCd: 0, combo: 0, comboT: 0, actT: 0, heavyCd: 0, blastCd: 0, awakenT: 0, hits: 0, hitsT: 0, dashT: 0, dashCd: 0, dashDir: new THREE.Vector2(1, 0), mvel: new THREE.Vector2(), speedNow: 0, bob: 0, lunge: 0, hurt: 0, dead: false };
+  const player = { pos: new THREE.Vector3(0, 0, 6), vel: new THREE.Vector2(), face: 1, sprite: null, hp: 100, maxHp: 100, ki: 0, inv: 0, atkCd: 0, combo: 0, comboT: 0, actT: 0, heavyCd: 0, blastCd: 0, awakenT: 0, hits: 0, hitsT: 0, dashT: 0, dashCd: 0, dashDir: new THREE.Vector2(1, 0), mvel: new THREE.Vector2(), air: 0, vy: 0, rollT: 0, rollCd: 0, skidCd: 0, runT: 0, speedNow: 0, bob: 0, lunge: 0, hurt: 0, dead: false };
   const saved = api.ninja().world || {};
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z) && walkable(saved.x, saved.z)) player.pos.set(saved.x, 0, saved.z);
   const playerGroup = new THREE.Group(); scene.add(playerGroup);
@@ -400,12 +475,15 @@ export function create(root, api) {
   // ---------------- grass ----------------
   const ht = heightTexture(hf);
   const colTex = colorTexture(hf, (x, z, c) => { const b = biomeAt(x, z); c.set(b.g2).lerp(cB.set(b.leaf), 0.35); c.offsetHSL(0, 0.05, 0.03); if (REAL) c.lerp(cB.set(0x8f8a4a), 0.3); });
-  const grass = makeGrass(ht, colTex, 26000, 64); scene.add(grass); mark('grass');
+  const grass = makeGrass(ht, colTex, REAL && !LOWSPEC ? 70000 : 26000, 64, REAL ? { width: 0.032, dry: 0.75, tall: 0.85 } : {}); scene.add(grass); mark('grass');
   grass.material.uniforms.uSunDir.value.copy(SUN_DIR); grass.material.uniforms.uSunCol.value.set(0xffc38a).multiplyScalar(1.1);
 
   // ---------------- particles ----------------
   const ambient = ambientParticles(1600); ambient.userData.noAO = true; scene.add(ambient);
   const bursts = burstPool(8, 160); scene.add(bursts.group);
+  // Blender-simulated fire, flame and smoke flipbooks on every burst (hits, kills, Ki blast impacts) in the realistic look
+  const vfx = REAL ? makeVFX(scene) : null;
+  if (vfx) { const fire0 = bursts.fire; bursts.fire = (p, c, s = 1) => { fire0(p, c, s); vfx.spawn('fire', p, 1.5 * s + 0.4, c, 0.5 + s * 0.15, 0.6); if (s >= 1) vfx.spawn('smoke', p.clone().setY(p.y - 0.2), 2.2 * s, 0x8a8278, 1.3, 0.9); }; }
 
   // glowing crescent slash arcs: a ring sector whose brightness peaks at the blade's leading edge and fades behind it
   const slashes = (() => {
@@ -460,11 +538,12 @@ export function create(root, api) {
           for (const t of b.trail) if (t.visible) { t.material.opacity -= dt * 2.4; t.scale.multiplyScalar(1 - dt * 2); if (t.material.opacity <= 0) t.visible = false; }
           if (b.life <= 0) continue;
           b.life -= dt; b.g.position.addScaledVector(b.vel, dt); b.halo.scale.setScalar(1.8 + Math.sin(time * 40) * 0.25);
-          if ((b.tt -= dt) <= 0) { b.tt = 0.025; const t = b.trail[b.ti++ % b.trail.length]; t.position.copy(b.g.position); t.scale.setScalar(1.3); t.material.opacity = 0.6; t.visible = true; }
+          if ((b.tt -= dt) <= 0) { b.tt = 0.025; const t = b.trail[b.ti++ % b.trail.length]; t.position.copy(b.g.position); t.scale.setScalar(1.3); t.material.opacity = 0.6; t.visible = true; if (vfx && b.ti % 2) vfx.spawn('flame', b.g.position, 1.1, b.halo.material.color.getHex(), 0.3, 0.4); }
           const gy = height(b.g.position.x, b.g.position.z);
           let hitM = null; for (const m of mobs) { if (m.state === 'dead' || m.state === 'hidden') continue; if (Math.hypot(m.pos.x - b.g.position.x, m.pos.z - b.g.position.z) < (m.guardian ? 2.4 : 1.4)) { hitM = m; break; } }
           if (hitM || b.life <= 0 || gy > b.g.position.y - 0.2) {
             const at = b.g.position.clone(); b.life = 0; b.g.visible = false; b.light.intensity = 0; bursts.fire(at, b.halo.material.color.getHex(), 1.3); shake = Math.max(shake, 0.25);
+            if (phys) phys.impulse(at.x, at.y, at.z, 4.5, 14);
             for (const m of mobs) { if (m.state === 'dead' || m.state === 'hidden') continue; const d = Math.hypot(m.pos.x - at.x, m.pos.z - at.z); if (d < (m.guardian ? 3.6 : 2.4)) hurtMob(m, player.atk * 1.9 * atkMul(), tmp2.set(m.pos.x - at.x, m.pos.z - at.z).normalize(), false, 'blast'); }
           }
         }
@@ -480,8 +559,8 @@ export function create(root, api) {
   <div class="w-banner"></div><div class="w-combo"><b></b><small>HITS</small></div><div class="w-prompt"></div><div class="w-dmg"></div>
   <div class="w-dialog" hidden><div class="w-dname"></div><div class="w-dtext"></div><div class="w-dbtns"></div></div>
   <div class="w-modal" hidden></div>
-  <div class="w-keys">WASD move · J or click light combo · K heavy · L or Shift dash · Space Ki blast · E talk, break shields, Awaken · Q potion · C character · Esc leave</div>
-  <div class="w-touch"><div class="w-stick"><i></i></div><div class="w-btns"><button data-k="atk" aria-label="Light attack">⚔</button><button data-k="heavy" aria-label="Heavy attack">💥</button><button data-k="dash" aria-label="Dash">💨</button><button data-k="blast" aria-label="Ki blast">✺</button><button data-k="potion" aria-label="Potion">🧪</button><button data-k="use" aria-label="Talk or Awaken">✦</button></div></div>
+  <div class="w-keys">WASD move · J or click light combo · K heavy · L or Shift dash · R roll · X jump · Space Ki blast · E talk, break shields, Awaken · Q potion · C character · Esc leave</div>
+  <div class="w-touch"><div class="w-stick"><i></i></div><div class="w-btns"><button data-k="atk" aria-label="Light attack">⚔</button><button data-k="heavy" aria-label="Heavy attack">💥</button><button data-k="dash" aria-label="Dash">💨</button><button data-k="roll" aria-label="Dodge roll">🌀</button><button data-k="jump" aria-label="Jump">⤴</button><button data-k="blast" aria-label="Ki blast">✺</button><button data-k="potion" aria-label="Potion">🧪</button><button data-k="use" aria-label="Talk or Awaken">✦</button></div></div>
   <div class="w-top"><button class="btn ghost" data-style>🎨 ${REAL ? 'Realistic' : 'Anime'} look</button><button class="btn ghost" data-k="char">🎒 Character</button><button class="btn ghost" data-k="exit">✕ Leave world</button></div>`;
   root.appendChild(hud);
   const $ = s => hud.querySelector(s);
@@ -491,7 +570,7 @@ export function create(root, api) {
 
   // ---------------- input ----------------
   const keys = {}, pressed = new Set(); let stick = null;
-  const keyMap = { KeyJ: 'atk', Enter: 'atk', KeyK: 'heavy', KeyL: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', Space: 'blast', KeyQ: 'potion', KeyE: 'use', KeyF: 'use', KeyC: 'char', Escape: 'esc', KeyI: 'char' };
+  const keyMap = { KeyJ: 'atk', Enter: 'atk', KeyK: 'heavy', KeyL: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', Space: 'blast', KeyQ: 'potion', KeyR: 'roll', KeyX: 'jump', KeyE: 'use', KeyF: 'use', KeyC: 'char', Escape: 'esc', KeyI: 'char' };
   function onKey(e, down) {
     if (!running || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
     if (document.body.classList.contains('learn-open')) return;
@@ -603,11 +682,13 @@ export function create(root, api) {
   function hurtPlayer(dmg, from) {
     if (player.inv > 0 || player.dead) return;
     dmg = Math.max(2, Math.round(dmg - player.def * 0.5)); player.hp -= dmg; player.inv = 0.6; player.hurt = 0.25; shake = Math.max(shake, 0.3);
+    if (from && !player.dead && player.hp - 0 > 0) { const fx = from.x - player.pos.x, fz = from.z - player.pos.z; heroPlay(fx * player.faceDir.x + fz * player.faceDir.y < 0 ? 'hitBack' : 'hit'); }
     floatText(v3.copy(player.pos).setY(player.pos.y + 3), '-' + dmg, 'hurt'); api.sound('wrong');
     if (from) { const d = tmp2.set(player.pos.x - from.x, player.pos.z - from.z).normalize(); player.vel.addScaledVector(d, 10); }
     if (player.hp <= 0) die();
   }
   function die() {
+    { const h = heroes[player.formKey || 'sd']; if (phys && h.ragdoll) h.ragdoll(phys, v3.set(player.vel.x * 0.5, 2.5, player.vel.y * 0.5)); }
     player.dead = true; player.hp = 0; mode = 'modal'; modal.hidden = false; const lost = api.loseGold(0.1);
     modal.innerHTML = `<div class="w-card"><h3>You fell in battle</h3><p>Your spirit returns to the nearest shrine${lost ? `, and you dropped ${lost} gold` : ''}. Train, gear up, and try again.</p><button class="btn" data-x>Rise again</button></div>`;
     modal.querySelector('[data-x]').onclick = () => { closeModal(); respawn(); };
@@ -635,6 +716,8 @@ export function create(root, api) {
       if (d < rr && (d < 1.6 || (dx * fd.x + dz * fd.y) / d > cone)) { const crit = Math.random() < (kind === 'heavy' ? 0.25 : 0.1); hurtMob(m, player.atk * mul * atkMul() * (0.85 + Math.random() * 0.3) * (crit ? 1.8 : 1), tmp2.set(dx, dz).normalize(), crit, kind); hit = true; }
     }
     slashes.fire(player.pos, fd, arcStyle, player.awakenT > 0);
+    if (phys) phys.impulse(player.pos.x, player.pos.y + 0.8, player.pos.z, reach, kind === 'heavy' ? 10 : kind === 'finisher' ? 8 : 5, fd.x, fd.y);
+    if (vfx) for (let i = -1; i <= 1; i++) vfx.spawn('flame', v3.set(player.pos.x + fd.x * 1.7 - fd.y * i * 0.9, player.pos.y + 1.1 + i * 0.15, player.pos.z + fd.y * 1.7 + fd.x * i * 0.9), 0.9, player.awakenT > 0 ? 0xffd060 : heroColor(), 0.28, 0.5);
     return hit;
   }
   const COMBO = [
@@ -779,7 +862,13 @@ export function create(root, api) {
       else if (pressed.has('dash') && player.dashCd <= 0) { player.actT = 0; player.combo = 0; player.dashT = 0.2; player.dashCd = 0.65; player.inv = Math.max(player.inv, 0.32); player.dashDir.copy(dir.lengthSq() ? dir : player.faceDir).normalize(); api.sound('swish'); }
       // momentum: the hero accelerates and slows over a fraction of a second instead of snapping to full speed
       const atkSlow = (player.actT > 0 ? 0.3 : 1) * (player.awakenT > 0 ? 1.3 : 1);
+      // jump, dodge roll and a skid when a sprint stops suddenly
+      if (pressed.has('jump') && player.air <= 0 && player.rollT <= 0) { player.vy = 7; player.air = 0.001; heroPlay('jump'); api.sound('swish'); }
+      if (pressed.has('roll') && player.rollCd <= 0 && player.air <= 0) { player.rollT = 0.5; player.rollCd = 0.8; player.inv = Math.max(player.inv, 0.4); player.actT = 0; player.combo = 0; player.dashDir.copy(dir.lengthSq() ? dir : player.faceDir).normalize(); heroPlay('roll'); api.sound('swish'); }
+      if (player.speedNow > 5.5) player.runT += dt; else if (dir.lengthSq() > 0.01) player.runT = 0;
+      if (!dir.lengthSq() && player.runT > 0.5 && player.skidCd <= 0 && player.air <= 0 && player.actT <= 0 && player.rollT <= 0) { heroPlay('skid'); player.skidCd = 1; player.runT = 0; player.vel.addScaledVector(player.faceDir, 3); }
       if (player.dashT > 0) player.mvel.copy(player.dashDir).multiplyScalar(22);
+      else if (player.rollT > 0) player.mvel.copy(player.dashDir).multiplyScalar(9);
       else player.mvel.lerp(tmp2.copy(dir).multiplyScalar(7 * atkSlow), 1 - Math.exp(-dt * (dir.lengthSq() ? 10 : 14)));
       const ox = player.pos.x, oz = player.pos.z;
       let nx = player.pos.x + (player.mvel.x + player.vel.x) * dt, nz = player.pos.z + (player.mvel.y + player.vel.y) * dt;
@@ -808,7 +897,10 @@ export function create(root, api) {
     if (player.awakenT > 0 && (player.awakenT -= dt) <= 0) { player.awakenT = 0; banner('Awakening faded'); }
     if (mode === 'explore' && !player.awakenT) player.ki = Math.min(100, player.ki + dt * 1.5);
     for (let i = pending.length - 1; i >= 0; i--) { const pd = pending[i]; if ((pd.t -= dt) <= 0) { pending.splice(i, 1); if (!player.dead && mode === 'explore') pd.fn(); } }
-    blasts.update(dt); if (mode !== 'explore') player.speedNow = 0; player.dashT -= dt; player.dashCd -= dt; player.inv -= dt; player.lunge -= dt; player.hurt -= dt;
+    blasts.update(dt); if (phys) phys.step(dt, player.dead ? null : player.pos); if (vfx) vfx.update(dt);
+    if (vfx && player.awakenT > 0 && !player.dead && (player.auraT = (player.auraT || 0) - dt) <= 0) { player.auraT = 0.07; const a = Math.random() * Math.PI * 2; vfx.spawn('flame', v3.set(player.pos.x + Math.cos(a) * 0.45, player.pos.y + 0.2 + player.air, player.pos.z + Math.sin(a) * 0.45), 1.5, heroColor(), 0.55, 2.2); }
+    if (mode !== 'explore') player.speedNow = 0; player.dashT -= dt; player.dashCd -= dt; player.rollT -= dt; player.rollCd -= dt; player.skidCd -= dt; player.inv -= dt;
+    if (player.air > 0) { player.air += player.vy * dt; player.vy -= 20 * dt; if (player.air <= 0) { player.air = 0; player.vy = 0; } } player.lunge -= dt; player.hurt -= dt;
     player.pos.y = height(player.pos.x, player.pos.z);
 
     // region change
@@ -821,6 +913,55 @@ export function create(root, api) {
     if (mode === 'explore') for (const m of mobs) mobUpdate(m, dt);
   }
   const tmp3 = new THREE.Color();
+  // ---------------- physics: Jolt for the hero's ragdoll and the crates and barrels by the houses ----------------
+  let phys = null;
+  if (REAL) setTimeout(() => {
+    import('./physics.js').then(M => M.createPhysics(height)).then(P => {
+      phys = P;
+      const HALF = { house: [2.95, 2.2, 2.25], tower: [2.0, 4.5, 1.85], ruin_wall: [3.1, 1.5, 0.45], stairs: [2.1, 0.8, 1.6] };
+      for (const a of ARCH) {
+        const h = HALF[a.kind]; if (!h) continue; const c = Math.cos(a.yaw), sn = Math.sin(a.yaw), oz = a.kind === 'stairs' ? 1.4 : 0;
+        P.staticBox(a.x + oz * sn, height(a.x, a.z) + h[1] - 0.3, a.z + oz * c, h[0], h[1], h[2], a.yaw);
+      }
+      const crateGeo = new THREE.BoxGeometry(0.84, 0.84, 0.84), barrelGeo = new THREE.CylinderGeometry(0.36, 0.36, 1.0, 18);
+      const crateMat = REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xc8a27c, roughness: 1 }), 'wood', 1.1, 1.2), barrelMat = REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0x8a6a4c, roughness: 1 }), 'wood', 1.4, 1.2);
+      const spots = [[3.7, 2.7], [-3.5, 2.9], [4.0, -1.0], [-4.0, -1.4], [3.7, 3.7]];
+      for (const a of ARCH) {
+        if (a.kind !== 'house') continue; const c = Math.cos(a.yaw), sn = Math.sin(a.yaw);
+        spots.forEach(([ox, oz], i) => {
+          const x = a.x + ox * c + oz * sn, z = a.z - ox * sn + oz * c; if (!walkable(x, z)) return;
+          const barrel = i % 2 === 1, mesh = new THREE.Mesh(barrel ? barrelGeo : crateGeo, barrel ? barrelMat : crateMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+          P.addProp(mesh, barrel ? 'barrel' : 'crate', x, z, a.yaw + i);
+        });
+      }
+      console.info('[dojo] physics ready:', P.props.length, 'props');
+    }).catch(e => console.warn('[dojo] physics unavailable', e));
+  }, 1800);
+
+  // ---------------- navigation: Recast builds a navigation mesh around every solid, Detour finds monster paths ----------------
+  let nav = null; const steerOut = new THREE.Vector2(), navA = { x: 0, y: 0, z: 0 }, navB = { x: 0, y: 0, z: 0 };
+  setTimeout(() => {
+    if (!running && !root.isConnected) return;
+    const xsN = L.regions.map(r => r.center.x), area = { x0: Math.min(-60, ...xsN) - 40, x1: Math.max(60, ...xsN) + 40, z0: -90, z1: 90 };
+    const zone = (x, z) => { const w = walkInfo(x, z); return (w.dPath < 7.5 || w.dReg < 0) && w.dLake > 0.6; };
+    const solidAt = (x, z) => { for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + 0.2) ** 2) return true; return false; };
+    import('./nav.js').then(N => N.buildNav(area, zone, solidAt, height)).then(n => { nav = n; if (n) console.info('[dojo] navigation mesh ready:', n.tris, 'triangles'); }).catch(e => console.warn('[dojo] navigation unavailable', e));
+  }, 1200);
+  // head for (tx, tz) along a Detour path when the navigation mesh is ready, else straight; result in steerOut
+  function steer(m, tx, tz, speed, dt) {
+    if (nav) {
+      m.pathT = (m.pathT || 0) - dt; m.pathGoal = m.pathGoal || new THREE.Vector2(1e9, 0);
+      if (m.pathT <= 0 || Math.hypot(tx - m.pathGoal.x, tz - m.pathGoal.y) > 1.5) {
+        m.pathT = 0.35 + Math.random() * 0.25; m.pathGoal.set(tx, tz);
+        navA.x = m.pos.x; navA.y = m.pos.y; navA.z = m.pos.z; navB.x = tx; navB.y = height(tx, tz); navB.z = tz;
+        m.path = nav.path(navA, navB); m.pathI = 1;
+      }
+      const P = m.path; while (P && m.pathI < P.length - 1 && Math.hypot(P[m.pathI].x - m.pos.x, P[m.pathI].z - m.pos.z) < 0.7) m.pathI++;
+      if (P && P.length > 1 && m.pathI < P.length) { tx = P[m.pathI].x; tz = P[m.pathI].z; }
+    }
+    const ddx = tx - m.pos.x, ddz = tz - m.pos.z, dd = Math.hypot(ddx, ddz);
+    return dd > 0.3 ? steerOut.set(ddx / dd * speed, ddz / dd * speed) : steerOut.set(0, 0);
+  }
   function mobUpdate(m, dt) {
     if (m.state === 'hidden') return;
     if (m.state === 'dead') { if (!m.guardian && (m.respawn -= dt) <= 0) { m.state = 'idle'; m.hp = m.maxHp; m.pos.set(m.home.x, 0, m.home.y); if (m.sprite) m.sprite.mesh.visible = true; } return; }
@@ -833,12 +974,12 @@ export function create(root, api) {
       case 'idle':
         if (d < aggro && !player.dead && homeD < 26) { m.state = 'chase'; break; }
         if (m.t <= 0) { m.t = 2 + Math.random() * 3; m.target.set(m.home.x + (Math.random() - 0.5) * 12, m.home.y + (Math.random() - 0.5) * 12); }
-        { const tx = m.target.x - m.pos.x, tz = m.target.y - m.pos.z, td = Math.hypot(tx, tz); if (td > 0.5) { mx = tx / td * 1.6; mz = tz / td * 1.6; } }
+        if (Math.hypot(m.target.x - m.pos.x, m.target.y - m.pos.z) > 0.5) { steer(m, m.target.x, m.target.y, 1.6, dt); mx = steerOut.x; mz = steerOut.y; }
         break;
       case 'chase':
         if (d > aggro * 1.6 || homeD > 30 || player.dead) { m.state = 'idle'; m.target.copy(m.home); break; }
         if (d < reach + 0.4) { m.state = 'windup'; m.t = m.guardian ? 1.0 : 0.75; m.atkCount++; m.charge = m.guardian && m.atkCount % 3 === 0 ? new THREE.Vector2(dx, dz).normalize() : null; m.telegraph.visible = true; break; }
-        mx = dx / d * spd; mz = dz / d * spd; break;
+        steer(m, player.pos.x, player.pos.z, spd, dt); mx = steerOut.x; mz = steerOut.y; break;
       case 'windup': {
         const k = 1 - Math.max(0, m.t) / (m.guardian ? 1.0 : 0.75);
         m.telegraph.position.set(m.pos.x, m.pos.y + 0.12, m.pos.z); m.telegraph.scale.setScalar(0.3 + k * 0.7); m.telegraph.material.opacity = 0.3 + k * 0.5;
@@ -856,17 +997,19 @@ export function create(root, api) {
     }
     if (m.shield && m.state === 'chase' && d < 6) { mx *= 0.3; mz *= 0.3; }
     let nx = m.pos.x + (mx + m.kb.x) * dt, nz = m.pos.z + (mz + m.kb.y) * dt;
-    if (walkable(nx, nz)) { m.pos.x = nx; m.pos.z = nz; }
+    if (walkable(nx, nz)) { m.pos.x = nx; m.pos.z = nz; } else if (walkable(nx, m.pos.z)) m.pos.x = nx; else if (walkable(m.pos.x, nz)) m.pos.z = nz;   // slide along walls
     m.kb.multiplyScalar(Math.max(0, 1 - dt * 7));
     if (mx) m.face = Math.sign(mx);
     m.pos.y = height(m.pos.x, m.pos.z);
   }
 
   // ---------------- render ----------------
-  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), hpos = new THREE.Vector3();
   function render(dt) {
     // the 3D hero: procedural walk, run, dodge, slash, hurt and fall, with feet kept on the ground
-    const hs = { pos: player.pos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: heroes.sd.play ? -1 : player.atkT, awaken: player.awakenT > 0 ? 1 : 0, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: height };
+    hpos.copy(player.pos); hpos.y += player.air;
+    let look = null, lookD = 12; for (const m of mobs) { if (m.state === 'hidden' || m.state === 'dead') continue; const d = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z); if (d < lookD) { lookD = d; look = m.pos; } }
+    const hs = { look, air: player.air, pos: hpos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: heroes.sd.play ? -1 : player.atkT, awaken: player.awakenT > 0 ? 1 : 0, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: height };
     heroes[player.formKey || 'sd'].update(dt, hs);
     for (const m of mobs) {
       if (m.contact) { const on = !!m.sprite && m.state !== 'hidden' && m.state !== 'dead' && Math.abs(m.pos.x - player.pos.x) < 130; m.contact.visible = on; if (on) m.contact.position.set(m.pos.x, height(m.pos.x, m.pos.z) + 0.05, m.pos.z + 0.15); }
@@ -943,6 +1086,6 @@ export function create(root, api) {
     // compile every shader up front (in parallel where the GPU driver allows) so the first frames do not stutter
     warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
-    _t: { setQuality(q) { quality = q; applyQuality(); }, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
+    _t: { setQuality(q) { quality = q; applyQuality(); }, get phys() { return phys; }, get nav() { return nav; }, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
   };
 }

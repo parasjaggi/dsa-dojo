@@ -12,14 +12,82 @@ const cache = {};
 export function loadNinja(kind) {
   return cache[kind] || (cache[kind] = new GLTFLoader().loadAsync(new URL(`./models/ninja-${kind}.glb`, import.meta.url).href));
 }
-// the armoured hero's baked texture atlas (one set shared by both forms; the glow colour differs per form)
+// the armoured hero's baked textures: three sets (body, armour, head), each colour / normal / ORM / glow, plus tiling
+// detail normals (cloth weave, leather grain, brushed metal) that keep surfaces crisp up close. Slow devices get 1K maps.
 let heroMaps = null;
-export function loadHeroMaps() {
+export function loadHeroMaps(low = false) {
   if (heroMaps) return heroMaps;
-  const L = new THREE.TextureLoader(), base = new URL('./models/hero/', import.meta.url).href;
+  const L = new THREE.TextureLoader(), base = new URL('./models/hero/', import.meta.url).href, sfx = low ? '_1k' : '';
   const ld = (n, srgb) => L.loadAsync(base + n + '.jpg').then(t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; });
-  heroMaps = Promise.all([ld('albedo', true), ld('normal'), ld('orm'), ld('glow', true)]).then(([albedo, normal, orm, glow]) => ({ albedo, normal, orm, glow }));
+  const det = n => L.loadAsync(base + 'detail_' + n + '.jpg').then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; });
+  const R = ['body', 'armor', 'head'];
+  heroMaps = Promise.all([...R.flatMap(r => [ld(r + '_albedo' + sfx, true), ld(r + '_normal' + sfx), ld(r + '_orm' + sfx), ld(r + '_glow' + sfx, true)]), det('weave'), det('grain'), det('brushed')])
+    .then(a => { const M = { low }; R.forEach((r, i) => { M[r] = { albedo: a[i * 4], normal: a[i * 4 + 1], orm: a[i * 4 + 2], glow: a[i * 4 + 3] }; }); M.detail = { weave: a[12], grain: a[13], brushed: a[14] }; return M; });
   return heroMaps;
+}
+// surface by surface: cloth has a soft sheen, leather a thin clear coat, metal a stretched (anisotropic) brushed highlight
+const SURF = {
+  cloth: { detail: 'weave', scale: 38, k: 0.55, phys: m => { m.sheen = 1; m.sheenColor = new THREE.Color(0x58688c); m.sheenRoughness = 0.55; } },
+  hair: { detail: 'weave', scale: 6, k: 0.3, phys: m => { m.sheen = 0.7; m.sheenColor = new THREE.Color(0x6c5c86); m.sheenRoughness = 0.35; m.anisotropy = 0.6; } },
+  leather: { detail: 'grain', scale: 30, k: 0.5, phys: m => { m.clearcoat = 0.35; m.clearcoatRoughness = 0.38; } },
+  armor: { detail: 'brushed', scale: 22, k: 0.35, phys: m => { m.anisotropy = 0.45; m.anisotropyRotation = Math.PI / 2; } },
+  blade: { detail: 'brushed', scale: 40, k: 0.25, phys: m => { m.anisotropy = 0.8; } },
+  glow: { detail: null, phys: () => {} },
+};
+export function heroMaterial(name, M, glow, U) {
+  const [reg, type] = (name || 'body.cloth').split('.'), T = M[reg] || M.body, S = SURF[type] || SURF.cloth;
+  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : 2.2 };
+  const m = M.low ? new THREE.MeshStandardMaterial(P) : new THREE.MeshPhysicalMaterial(P);
+  if (!M.low) S.phys(m);
+  m.userData.surface = type; m.userData.baseGlow = P.emissiveIntensity;
+  const detail = !M.low && S.detail ? M.detail[S.detail] : null;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uRim: U.rim, uRimStr: U.rimStr, uFlash: U.flash, uDetail: { value: detail }, uDetailScale: { value: S.scale || 1 }, uDetailK: { value: S.k || 0 } });
+    let f = 'uniform vec3 uRim; uniform float uRimStr, uFlash, uDetailScale, uDetailK; uniform sampler2D uDetail;\n' + sh.fragmentShader;
+    if (detail) f = f.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale; vec3 dN = texture2D(uDetail, vNormalMapUv * uDetailScale).xyz * 2.0 - 1.0; mapN = normalize(vec3(mapN.xy + dN.xy * uDetailK, mapN.z));');
+    sh.fragmentShader = f.replace('#include <opaque_fragment>', `float rimF = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
+       outgoingLight += uRim * smoothstep(0.35, 0.6, rimF) * uRimStr; outgoingLight = mix(outgoingLight, vec3(1.0), uFlash);
+       #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'hero-' + type + (detail ? 'd' : '') + (M.low ? 'l' : '');
+  return m;
+}
+// spring bones: each chain (scarf, sash, helmet ribbons, ponytail) swings with the body's motion and settles under gravity
+export function makeSprings(bones, root) {
+  const chains = [], CH = { scarf: [0.55, 0.12], sash: [0.5, 0.18], ribbon: [0.35, 0.1], hair: [0.3, 0.12] };
+  for (const c of ['scarfL', 'scarfR', 'sashL', 'sashR', 'ribbonL', 'ribbonR', 'hairC']) {
+    const base = c.slice(0, -1), side = c.slice(-1), list = [];
+    for (let i = 1; bones[base + i + side]; i++) list.push(bones[base + i + side]);
+    if (!list.length) continue;
+    const [stiff, drag] = CH[base];
+    chains.push({ stiff, drag, joints: list.map((b, i) => ({ b, len: (list[i + 1] ? list[i + 1].position.length() : list[i].position.length() || 0.1) || 0.1, tail: null, prev: null, rest: b.quaternion.clone() })) });
+  }
+  const cols = [['chest', 0.2, 0.02], ['spine', 0.18, 0], ['hips', 0.19, -0.02], ['thighL', 0.12, -0.18], ['thighR', 0.12, -0.18]].filter(c => bones[c[0]]).map(([n, r, dy]) => ({ b: bones[n], r, dy }));
+  const _c = new THREE.Vector3(), _h = new THREE.Vector3(), _t = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), G = new THREE.Vector3(0, -1, 0);
+  function update(dt) {
+    if (!chains.length) return;
+    dt = Math.min(dt, 1 / 30); root.updateMatrixWorld(true);
+    for (const ch of chains) for (const j of ch.joints) {
+      const b = j.b; b.quaternion.copy(j.rest); b.updateMatrixWorld(true);
+      b.getWorldPosition(_h); b.parent.getWorldQuaternion(_pq);
+      _r.copy(Y).applyQuaternion(_q.copy(_pq).multiply(j.rest)).multiplyScalar(j.len);   // where the tail would rest
+      if (!j.tail) { j.tail = _h.clone().add(_r); j.prev = j.tail.clone(); }
+      _v.copy(j.tail).sub(j.prev).multiplyScalar(1 - ch.drag);
+      j.prev.copy(j.tail);
+      j.tail.add(_v).addScaledVector(_r.normalize(), ch.stiff * dt * 6).addScaledVector(G, 0.35 * dt);
+      for (const c of cols) {   // keep cloth outside the body
+        c.b.getWorldPosition(_c); _c.y += c.dy; _v.copy(j.tail).sub(_c); const d = _v.length();
+        if (d < c.r) j.tail.copy(_c).addScaledVector(_v.normalize(), c.r);
+      }
+      _t.copy(j.tail).sub(_h).normalize(); if (_t.y > 0.5) { _t.y = 0.5; _t.normalize(); }
+      j.tail.copy(_h).addScaledVector(_t, j.len);
+      // rotate the bone so its +Y points at the simulated tail
+      _v.copy(_t).applyQuaternion(_q.copy(_pq).invert());
+      b.quaternion.setFromUnitVectors(Y, _v); b.updateMatrixWorld(true);
+    }
+  }
+  function reset() { for (const ch of chains) for (const j of ch.joints) j.tail = null; }
+  return { update, reset, chains };
 }
 let ramp = null;
 export function toonRamp() {
@@ -62,7 +130,8 @@ export function addOutlines(obj, width, color) {
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LOOPS = ['idle', 'walk', 'run', 'dash'];
-const SHOTS = { slash1: { speed: 1.25 }, slash2: { speed: 1.25 }, slash3: { speed: 1.15 }, heavy: { speed: 1.1 }, blast: { speed: 1.2 }, hit: { speed: 1.2 }, awaken: { speed: 1 }, death: { speed: 0.9, hold: true } };
+const SHOTS = { slash1: { speed: 1.25 }, slash2: { speed: 1.25 }, slash3: { speed: 1.15 }, heavy: { speed: 1.1 }, blast: { speed: 1.2 }, hit: { speed: 1.2 }, hitBack: { speed: 1.2 }, awaken: { speed: 1 }, death: { speed: 0.9, hold: true },
+  jump: { speed: 1.15, full: true }, roll: { speed: 1.3, full: true }, skid: { speed: 1.1, full: true } };
 
 export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -76,9 +145,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     if (opts.realistic) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
       const M = opts.maps;
-      if (M) {  // armoured hero: worn metal, leather and cloth from the baked atlas, with faint energy lines
-        const m = new THREE.MeshStandardMaterial({ map: M.albedo, normalMap: M.normal, roughnessMap: M.orm, metalnessMap: M.orm, aoMap: M.orm, roughness: 1, metalness: 1, emissiveMap: M.glow, emissive: new THREE.Color(opts.glow || 0x7b6cff), emissiveIntensity: 2.2 });
-        U.rimStr.value = 0.12; toonExtras(m, U); o.material = m; mats.push(m); return;
+      if (M) {  // armoured hero: per-surface physical materials over the three baked texture sets
+        const m = heroMaterial(src.name, M, opts.glow || 0x7b6cff, U); U.rimStr.value = 0.12; o.material = m; mats.push(m); return;
       }
       if (src.metalness < 0.5) src.roughness = Math.max(src.roughness, 0.6); mats.push(src); return;
     }
@@ -89,6 +157,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   });
   if (!opts.realistic) addOutlines(model, 0.011);
   const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  const springs = makeSprings(bones, root);
+  const lookQ = new THREE.Quaternion(), lookE = new THREE.Euler(), lookV = new THREE.Vector3(); let lookYaw = 0, lookPitch = 0;
   // soft contact shadow under the feet so the hero never looks like it floats
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.renderOrder = 2; blob.userData.noAO = true; scene.add(blob);
@@ -107,7 +177,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const mixer = new THREE.AnimationMixer(model), A = {}, W = {};
   for (const c of gltf.animations) { const a = mixer.clipAction(c); A[c.name] = a; W[c.name] = 0; }
   for (const n of LOOPS) { A[n].play(); A[n].setEffectiveWeight(0); }
-  for (const n in SHOTS) { A[n].setLoop(THREE.LoopOnce, 1); A[n].clampWhenFinished = true; }
+  for (const n in SHOTS) if (A[n]) { A[n].setLoop(THREE.LoopOnce, 1); A[n].clampWhenFinished = true; }
   let shot = null, yaw = 0, t = 0, squash = 0, wasDash = false, wasDead = false, lean = 0;
   const walkDur = A.walk.getClip().duration, runDur = A.run.getClip().duration;
   function play(name) {
@@ -147,10 +217,21 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   }
 
   function setVisible(v) { root.visible = v; blob.visible = v; }
+  // ragdoll: on a fall, Jolt bodies take over the skeleton (physics.js); getting up hands it back to the animations
+  let rag = null;
+  function ragdoll(phys, push) {
+    body.rotation.set(0, 0, 0); body.scale.set(1, 1, 1); body.position.y = 0; root.updateMatrixWorld(true);
+    if (!phys.ragdollStart(bones, push)) return false;
+    rag = phys; if (shot) { shot.a.stop(); shot = null; } for (const n of LOOPS) A[n].setEffectiveWeight(0); return true;
+  }
   const S = { awaken: 0 };
   function update(dt, s) {
     // s: { pos, faceX, faceZ, speed, dash, hurt, dead, blink, ground(x,z), awaken (0..1) }
     t += dt;
+    if (rag) {
+      if (!s.dead) { rag.ragdollStop(); rag = null; wasDead = false; springs.reset(); }
+      else { springs.update(dt); rag.ragdollApply(); U.flash.value = 0; model.visible = true; if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = 0.2; } return; }
+    }
     root.position.copy(s.pos);
     const targetYaw = Math.atan2(s.faceX, s.faceZ); let dy = targetYaw - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * 16);
     root.rotation.y = yaw;
@@ -163,11 +244,22 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     const shotActive = shot && (shot.a.isRunning() || shot.name === 'death') && !(shot.name !== 'death' && shot.a.time * 1 >= shot.a.getClip().duration * 0.97);
     if (shot && !shotActive) { shot.a.fadeOut(0.12); shot = null; }
     // attacks own the upper body, but while moving the legs keep stepping underneath
-    const shotW = shotActive ? (shot.name === 'death' || shot.name === 'awaken' || shot.name === 'heavy' ? 1 : wMove > 0.3 ? 0.75 : 1) : 0;
+    const shotW = shotActive ? (shot.name === 'death' || shot.name === 'awaken' || shot.name === 'heavy' || SHOTS[shot.name].full ? 1 : wMove > 0.3 ? 0.75 : 1) : 0;
     for (const n of LOOPS) { W[n] += (loopT[n] * (1 - shotW) - W[n]) * Math.min(1, dt * 14); A[n].setEffectiveWeight(W[n]); }
     A.walk.timeScale = clamp(sp / 2.1, 0.6, 2.2); A.run.timeScale = clamp(sp / 4.6, 0.7, 2.0);
     A.run.time = (A.walk.time / walkDur) * runDur;
     mixer.update(dt);
+    // head and neck turn toward a nearby foe (or ahead), within what a neck can do
+    let ly = 0, lp = 0;
+    if (s.look && bones.head && !s.dead) {
+      lookV.set(s.look.x - s.pos.x, 0, s.look.z - s.pos.z); const d = lookV.length();
+      if (d > 0.5 && d < 12) { ly = Math.atan2(lookV.x, lookV.z) - yaw; ly = Math.atan2(Math.sin(ly), Math.cos(ly)); ly = clamp(ly, -1.1, 1.1); lp = clamp(-Math.atan2((s.look.y || s.pos.y) + 1.2 - (s.pos.y + 1.7), d), -0.4, 0.4); }
+    }
+    lookYaw += (ly - lookYaw) * Math.min(1, dt * 6); lookPitch += (lp - lookPitch) * Math.min(1, dt * 6);
+    if (bones.head && Math.abs(lookYaw) + Math.abs(lookPitch) > 0.002) {
+      lookQ.setFromEuler(lookE.set(lookPitch * 0.6, lookYaw * 0.6, 0)); bones.head.quaternion.multiply(lookQ);
+      if (bones.neck) { lookQ.setFromEuler(lookE.set(lookPitch * 0.4, lookYaw * 0.4, 0)); bones.neck.quaternion.multiply(lookQ); }
+    }
     // forward lean into speed and a little bank into turns (secondary motion)
     lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.08) - lean) * Math.min(1, dt * 6);
     body.rotation.x = lean; body.rotation.z = clamp(-dy * 0.25, -0.12, 0.12) * clamp(sp / 5, 0, 1);
@@ -175,7 +267,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     if (dash && !wasDash) squash = 1; if (!dash && wasDash) squash = -0.8; wasDash = dash;
     squash *= Math.exp(-dt * 9); const sq = squash > 0 ? squash * 0.16 : squash * 0.12;
     body.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
-    body.position.y = (!dash && !shotActive && !s.dead && s.ground) ? footIK(s.ground) : 0;
+    body.position.y = (!dash && !shotActive && !s.dead && s.ground && !(s.air > 0)) ? footIK(s.ground) : 0;
+    springs.update(dt);
     // ghosts
     if (dash && (ghostT -= dt) <= 0) { ghostT = 0.045; spawnGhost(); }
     for (const gh of ghosts) if (gh.life > 0) { gh.life -= dt * 3.2; gh.gm.opacity = Math.max(0, gh.life) * 0.45; if (gh.life <= 0) gh.g.visible = false; }
@@ -184,9 +277,9 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     const aw = s.awaken || 0; S.awaken += (aw - S.awaken) * Math.min(1, dt * 5);
     auraMat.uniforms.uOn.value = S.awaken; auraMat.uniforms.uTime.value = t; aura.visible = S.awaken > 0.02;
     U.rim.value.set(aw > 0 ? (kind === 'dp' ? 0xffd040 : 0xffffff) : (kind === 'dp' ? 0xffb070 : 0x9ff0ff)); U.rimStr.value = (opts.maps ? 0.12 : 0.9) + S.awaken * (opts.maps ? 0.5 : 1.1);
-    if (opts.maps) for (const m of mats) m.emissiveIntensity = 2.2 + S.awaken * 4;
+    if (opts.maps) for (const m of mats) m.emissiveIntensity = (m.userData.baseGlow || 2.2) + S.awaken * 4;
     model.visible = !s.blink;
     if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = s.dead ? 0.2 : 0.35; blob.visible = root.visible; }
   }
-  return { root, update, setVisible, play, aura: auraMat, bones, mixer, _ghosts: ghosts, mats };
+  return { root, update, setVisible, play, ragdoll, has: n => !!A[n], aura: auraMat, bones, mixer, springs, _ghosts: ghosts, mats };
 }
