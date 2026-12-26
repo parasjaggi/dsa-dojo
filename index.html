@@ -728,6 +728,36 @@ body.learn-open{overflow:hidden}
 .nj-arena.nj-3d .nj-vs{position:relative;z-index:1}
 .nj-arena.nj-3d .nj-buffs{position:absolute;left:0;right:0;bottom:-2px;z-index:2}
 .nj-3dbtn.active{border-color:#65e7e8;color:#65e7e8}
+/* Code Comprehension track */
+.cc-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.cc-tab.on{border-color:var(--gold);color:var(--gold);background:#2a2a3a}
+.cc-prog{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cc-warn{font-size:13px;line-height:1.6}.cc-warn a,.cc-credit a,#codecomp .mini a{color:var(--cyan)}
+.cc-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:4px}
+.cc-list{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.6}.cc-list li{margin:3px 0}
+.cc-p{font-size:13px;line-height:1.6;margin:8px 0 0;color:var(--text)}
+.cc-skills,.cc-prompts,.cc-drills{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.cc-time{padding:6px 16px}.cc-trow{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:9px 0;border-bottom:1px solid #1c2a42;font-size:13px;line-height:1.55}.cc-trow:last-child{border-bottom:0}.cc-trow b{color:var(--gold);white-space:nowrap}
+.cc-fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:10px}.cc-fhead b{color:var(--text);font-size:13px}
+.cc-copy{padding:4px 9px;font-size:11px}
+.cc-file .lp-code{margin-top:4px;max-height:460px}
+.cc-credit{margin-top:22px}
+.cc-box{width:100%;max-width:880px}.cc-h{margin:6px 0 4px;font-size:20px}
+.cc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.cc-lang{margin-bottom:0}
+.cc-run{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0 4px;font-size:12px;color:var(--muted)}.cc-run code{background:#0a111d;border:1px solid #2b3d5e;border-radius:8px;padding:6px 9px;color:#cfe3ff;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.cc-drill{display:flex;flex-direction:column}.cc-dicon{font-size:26px}.cc-drill h3{margin-top:6px}.cc-dfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:12px}
+.cc-mockhead{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}.cc-mockhead>div:first-child{flex:1;min-width:240px}
+.cc-clockbox{display:flex;align-items:center;gap:12px}.cc-clock{font:800 30px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}.cc-clock.on{color:var(--gold)}.cc-clock.over{color:var(--red);font-size:20px}
+#codecomp .card{margin-bottom:14px}
+.cc-note textarea{min-height:64px}
+.cc-score{display:grid;gap:10px;margin:12px 0}.cc-srow{display:grid;grid-template-columns:110px repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}.cc-srow>b{align-self:center;font-size:13px}
+.cc-sbtn{display:flex;gap:8px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:#17243b;color:var(--text);border-radius:10px;padding:9px 10px;font-size:12px;line-height:1.45}.cc-sbtn i{font-style:normal;font-weight:800;color:var(--gold)}.cc-sbtn.on{border-color:var(--gold);background:#3a311c55}
+.cc-hist{display:grid;gap:8px;margin-top:8px}.cc-hrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}.cc-hrow>span:first-child{min-width:90px;color:var(--muted)}.cc-hist .pill.hard{background:#4a2530;color:#ffc0ca}
+.cc-planhead{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}.cc-planhead>div:first-child{flex:1;min-width:260px}
+.cc-planprog{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.cc-planprog b{font-size:30px;line-height:1}.cc-planprog small{color:var(--muted)}.cc-short{font-size:12px;display:flex;gap:6px;align-items:center;margin-top:6px;cursor:pointer}
+.cc-day{display:grid;grid-template-columns:52px minmax(0,1fr) 190px;gap:14px;align-items:start}.cc-day.done{opacity:.72}.cc-day.next{border-color:var(--gold)}
+.cc-dayn{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:12px;padding:6px 0}.cc-dayn b{font-size:20px;line-height:1.1}.cc-dayn small{font-size:9px;color:var(--muted);letter-spacing:.1em}
+.cc-daymain .btn{margin-top:8px}.cc-dayticks{display:flex;flex-direction:column;gap:4px}
+@media(max-width:900px){.cc-grid{grid-template-columns:1fr}.cc-day{grid-template-columns:44px minmax(0,1fr)}.cc-dayticks{grid-column:2}.cc-srow{grid-template-columns:1fr}.cc-trow{grid-template-columns:1fr;gap:2px}}
 </style>
 </head>
 <body>
@@ -747,6 +777,7 @@ body.learn-open{overflow:hidden}
   <button class="nav-btn" data-view="usaco"><span class="ico">◆</span> USACO Guide</button>
   <button class="nav-btn" data-view="resume"><span class="ico">📄</span> My Resume</button>
   <button class="nav-btn" data-view="buildlab"><span class="ico">🛠</span> Build Lab</button>
+  <button class="nav-btn" data-view="codecomp"><span class="ico">🔍</span> Code Comprehension</button>
  </nav>
  <div class="side-bottom"><b>THE TRAINING ARC</b><p>Small daily wins. Clean patterns. Interview-ready thinking.</p><p style="margin-top:8px;font-size:10.5px;opacity:.6">Version 18 · resume section matches your docs</p></div>
 </aside>
@@ -803,7 +834,7 @@ body.learn-open{overflow:hidden}
    <div class="card xp-card"><div class="card-head"><div><h3>XP &amp; rank</h3><div class="sub">SHINOBI RANK · EVERY SOLVE COUNTS</div></div><span class="xp-flame" id="streakBadge">🔥 0</span></div>
     <div class="xp-top"><div><div class="xp-rank" id="xpRank">Academy Student</div><div class="xp-total"><b id="xpTotal">0</b>XP</div></div><div class="xp-streak"><b id="streakCur">0</b><small>day streak</small><em id="streakBest">Best 0</em></div></div>
     <div class="bar xp-bar"><span id="xpBar" style="width:0%"></span></div><div class="mini" id="xpNext" style="margin-top:6px"></div><div class="mini" id="streakHint" style="margin-top:2px"></div>
-    <div class="xp-rules mini">XP: Basic 10 · Core 20 · Pro 35 · Game level 20+ (5 per right answer) · System design lesson 25 · USACO module 15 · USACO challenge 3 per right answer · USACO problem solved 40 · Revision 8 · Pattern guessed 3 · Boss win 150 (+50 under 30 min)</div>
+    <div class="xp-rules mini">XP: Basic 10 · Core 20 · Pro 35 · Game level 20+ (5 per right answer) · System design lesson 25 · USACO module 15 · USACO challenge 3 per right answer · USACO problem solved 40 · Revision 8 · Pattern guessed 3 · Boss win 150 (+50 under 30 min) · Code Comprehension: worked example 40, drill 5 per right answer, mock round 60, plan 10 per tick</div>
    </div>
    <div class="card recap-card"><div class="card-head"><div><h3>Weekly recap</h3><div class="sub" id="recapRange">LAST 7 DAYS</div></div><span class="pill" id="recapDelta"></span></div>
     <div class="recap-bars" id="recapBars"></div><div class="recap-stats" id="recapStats"></div><p class="mini" id="recapLine" style="margin:10px 0 0"></p>
@@ -994,6 +1025,12 @@ body.learn-open{overflow:hidden}
   <div id="blProjects"></div>
   <div class="section-title"><div><h3>Also learn</h3><p>Short checklists for the topics interviewers ask about on their own. Each says which project practises it.</p></div></div>
   <div id="blExtra"></div>
+ </section>
+
+ <section class="view" id="codecomp">
+  <div class="hero"><div class="eyebrow">CODE COMPREHENSION · DEBUG AND SPEED UP CODE YOU DID NOT WRITE</div><h3>Read first, guess, prove it with a test, then let the AI help.</h3><p>Practice for the newer AI-assisted coding round, where you get an existing codebase and an AI helper (Gemini at Google). Start with the warning in Start here, play the worked example, sharpen your prompts in the drills, then do the 45-minute mock round. Code is in Python and C++. Progress saves in this browser and syncs with ☁ Sync.</p><div class="cc-prog" id="ccProg"></div></div>
+  <div class="cc-tabs" id="ccTabs" role="group" aria-label="Code Comprehension sections"></div>
+  <div id="ccBody"></div>
  </section>
 
  <section class="view" id="sdquest">
@@ -1440,9 +1477,9 @@ document.getElementById('resetBtn').addEventListener('click',()=>{
  rescheduleOutstanding(data,new Date(),0);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));
  calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);calendarSelected=dateStamp(new Date());renderAll();toast('Progress reset for this browser');
 });
-document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,usch:typeof usCh==='object'?usCh:undefined,game,build:typeof buildState==='object'?buildState:undefined,dailyTarget:dailyTarget(),backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
+document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,usch:typeof usCh==='object'?usCh:undefined,game,build:typeof buildState==='object'?buildState:undefined,cc:typeof ccState==='object'?ccState:undefined,dailyTarget:dailyTarget(),backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
-document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());const fitQ=qFit(x.questions);if(!fitQ)throw Error('This backup does not match this question bank.');data=fitQ.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(Number(x.dailyTarget)>=TARGET_MIN&&Number(x.dailyTarget)<=TARGET_MAX){localStorage.setItem(TARGET_KEY,String(Math.round(x.dailyTarget)));document.getElementById('targetInput').value=dailyTarget();}if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.usaco&&typeof x.usaco==='object'){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();renderUsaco();}if(x.usch&&typeof x.usch==='object'){usCh={best:x.usch.best||{},runs:x.usch.runs||{},solved:x.usch.solved||{},pick:x.usch.pick||{}};usChSave();}if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);gameSave();}if(x.build&&typeof x.build==='object'&&typeof buildNorm==='function'){buildState=buildNorm(x.build);buildPersist();renderBuild();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());const fitQ=qFit(x.questions);if(!fitQ)throw Error('This backup does not match this question bank.');data=fitQ.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(Number(x.dailyTarget)>=TARGET_MIN&&Number(x.dailyTarget)<=TARGET_MAX){localStorage.setItem(TARGET_KEY,String(Math.round(x.dailyTarget)));document.getElementById('targetInput').value=dailyTarget();}if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.usaco&&typeof x.usaco==='object'){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();renderUsaco();}if(x.usch&&typeof x.usch==='object'){usCh={best:x.usch.best||{},runs:x.usch.runs||{},solved:x.usch.solved||{},pick:x.usch.pick||{}};usChSave();}if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);gameSave();}if(x.build&&typeof x.build==='object'&&typeof buildNorm==='function'){buildState=buildNorm(x.build);buildPersist();renderBuild();}if(x.cc&&typeof x.cc==='object'&&typeof ccNorm==='function'){ccState=ccNorm(x.cc);ccPersist();ccRender();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
 window.addEventListener('focus',()=>{if(ensureScheduleDate())renderAll()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ensureScheduleDate())renderAll()});
 
@@ -7727,5 +7764,396 @@ function nj3dToggle(){try{localStorage.setItem(NJ3D_KEY,nj3dWanted()?'0':'1');}c
 (function(){const box=document.getElementById('njBox');if(box&&typeof MutationObserver!=='undefined')new MutationObserver(()=>nj3dSync()).observe(box,{childList:true,subtree:true});nj3dBtnSync();})();
 const _njSparks3d=njSparks;
 njSparks=function(side,n,color){_njSparks3d(side,n,color);if(nj3d)try{nj3d.burst(side,color||'#ffb347');}catch(e){}};
+/* ===== Code Comprehension: read, debug and speed up code you did not write, with an AI helper.
+   Built from Avi's "2-week prep plan for Google's Gemini coding round" (credited in the page), rewritten in our own words. ===== */
+const CC_KEY=KEY+'_codecomp',CC_LANG_KEY='dsa_dojo_cc_lang';
+const CC_DOC='https://docs.google.com/document/d/1tWA2eagDf__1UWtYZ_rT9axNu__5Hs8JMSaTxsOJXEk/edit';
+const CC_SRC={"py": {"we": [["orders.py", "from dataclasses import dataclass\n\n\n@dataclass\nclass Order:\n    id: int\n    customer_id: int\n    amount: int            # in paise\n    status: str = \"paid\"   # \"paid\" or \"refunded\""], ["store.py", "class CustomerStore:\n    def __init__(self, customers):\n        self._customers = customers   # list of {\"id\", \"name\"}\n\n    def get(self, customer_id):\n        for c in self._customers:\n            if c[\"id\"] == customer_id:\n                return c\n        return None"], ["report.py", "def average_order_value(orders):\n    total = sum(o.amount for o in orders)\n    return total / len(orders)\n\n\ndef order_lines(orders, store):\n    lines = []\n    for o in orders:\n        customer = store.get(o.customer_id)\n        lines.append(f\"{o.id},{customer['name']},{o.amount}\")\n    return lines"], ["test_report.py", "from orders import Order\nfrom report import average_order_value\n\n\ndef test_average():\n    orders = [Order(1, 7, 10000), Order(2, 7, 20000)]\n    assert average_order_value(orders) == 15000\n\n\ndef test_refunded_orders_are_ignored():\n    orders = [Order(1, 7, 10000), Order(2, 7, 90000, \"refunded\")]\n    assert average_order_value(orders) == 10000"]], "weGem": "    paid = [o for o in orders if o.status == \"paid\"]\n    return sum(o.amount for o in paid) / len(paid)", "weTest": "def test_every_order_refunded():\n    orders = [Order(1, 7, 10000, \"refunded\")]\n    assert average_order_value(orders) == 0", "weFix": "def average_order_value(orders):\n    paid = [o for o in orders if o.status == \"paid\"]\n    if not paid:\n        return 0\n    return sum(o.amount for o in paid) / len(paid)", "weFast": "class CustomerStore:\n    def __init__(self, customers):\n        self._by_id = {}\n        for c in customers:\n            self._by_id.setdefault(c[\"id\"], c)   # keep the first, like the old loop\n\n    def get(self, customer_id):\n        return self._by_id.get(customer_id)", "mock": [["models.py", "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Booking:\n    id: int\n    room: str\n    start: int   # minutes from midnight, 600 = 10:00\n    end: int     # the room is free again at this minute\n    user: str"], ["store.py", "class BookingStore:\n    def __init__(self):\n        self._bookings = []\n\n    def add(self, booking):\n        self._bookings.append(booking)\n\n    def all(self):\n        return list(self._bookings)\n\n    def for_room(self, room):\n        return [b for b in self._bookings if b.room == room]"], ["service.py", "from models import Booking\n\n\nclass BookingService:\n    def __init__(self, store):\n        self.store = store\n        self._next_id = 1\n\n    def book(self, room, start, end, user):\n        \"\"\"Returns the booking, or None if the room is taken.\"\"\"\n        for b in self.store.for_room(room):\n            if start <= b.end and b.start <= end:\n                return None\n        booking = Booking(self._next_id, room, start, end, user)\n        self._next_id += 1\n        self.store.add(booking)\n        return booking\n\n    def free_slots(self, room, day_start, day_end):\n        \"\"\"Free (start, end) gaps inside the working day.\"\"\"\n        slots = []\n        cursor = day_start\n        for b in self.store.for_room(room):\n            if b.start > cursor:\n                slots.append((cursor, b.start))\n            cursor = b.end\n        if cursor < day_end:\n            slots.append((cursor, day_end))\n        return slots\n\n    def busiest_room(self):\n        \"\"\"Room with the most bookings. None if there are none.\"\"\"\n        best, best_count = None, 0\n        for b in self.store.all():\n            count = len(self.store.for_room(b.room))\n            if count > best_count:\n                best, best_count = b.room, count\n        return best"], ["test_service.py", "from service import BookingService\nfrom store import BookingStore\n\n\ndef make():\n    return BookingService(BookingStore())\n\n\ndef test_overlap_is_rejected():\n    s = make()\n    assert s.book(\"A\", 600, 660, \"asha\")\n    assert s.book(\"A\", 630, 690, \"ravi\") is None\n\n\ndef test_free_slots():\n    s = make()\n    s.book(\"A\", 600, 660, \"asha\")\n    assert s.free_slots(\"A\", 540, 1080) == [(540, 600), (660, 1080)]\n\n\ndef test_busiest_room():\n    s = make()\n    s.book(\"A\", 600, 660, \"asha\")\n    s.book(\"B\", 600, 660, \"ravi\")\n    s.book(\"B\", 700, 760, \"ravi\")\n    assert s.busiest_room() == \"B\""]], "mockFix": ["service.py (one possible solution)", "from collections import Counter\nfrom models import Booking\n\n\nclass BookingService:\n    def __init__(self, store):\n        self.store = store\n        self._next_id = 1\n\n    def book(self, room, start, end, user):\n        \"\"\"Returns the booking, or None if the room is taken.\"\"\"\n        if start >= end:\n            raise ValueError(\"start must be before end\")\n        for b in self.store.for_room(room):\n            if start < b.end and b.start < end:   # touching at one minute is fine\n                return None\n        booking = Booking(self._next_id, room, start, end, user)\n        self._next_id += 1\n        self.store.add(booking)\n        return booking\n\n    def free_slots(self, room, day_start, day_end):\n        \"\"\"Free (start, end) gaps inside the working day.\"\"\"\n        slots = []\n        cursor = day_start\n        for b in sorted(self.store.for_room(room), key=lambda b: b.start):\n            if b.end <= day_start or b.start >= day_end:\n                continue                      # outside office hours\n            if b.start > cursor:\n                slots.append((cursor, b.start))\n            cursor = max(cursor, b.end)\n        if cursor < day_end:\n            slots.append((cursor, day_end))\n        return slots\n\n    def busiest_room(self):\n        \"\"\"Room with the most bookings. None if there are none.\"\"\"\n        counts = Counter(b.room for b in self.store.all())\n        # Counter keeps first-seen order, so a tie still goes to the room booked first\n        return max(counts, key=counts.get) if counts else None"]}, "cpp": {"we": [["orders.h", "#pragma once\n#include <string>\n\nstruct Order {\n    int id;\n    int customer_id;\n    long long amount;              // in paise\n    std::string status = \"paid\";   // \"paid\" or \"refunded\"\n};"], ["store.h", "#pragma once\n#include <string>\n#include <vector>\n\nstruct Customer {\n    int id;\n    std::string name;\n};\n\nclass CustomerStore {\npublic:\n    explicit CustomerStore(std::vector<Customer> customers)\n        : customers_(std::move(customers)) {}\n\n    const Customer* get(int customer_id) const {\n        for (const auto& c : customers_)\n            if (c.id == customer_id) return &c;\n        return nullptr;\n    }\n\nprivate:\n    std::vector<Customer> customers_;\n};"], ["report.h", "#pragma once\n#include <string>\n#include <vector>\n#include \"orders.h\"\n#include \"store.h\"\n\ndouble average_order_value(const std::vector<Order>& orders) {\n    long long total = 0;\n    for (const auto& o : orders) total += o.amount;\n    return static_cast<double>(total) / orders.size();\n}\n\nstd::vector<std::string> order_lines(const std::vector<Order>& orders,\n                                     const CustomerStore& store) {\n    std::vector<std::string> lines;\n    for (const auto& o : orders) {\n        const Customer* customer = store.get(o.customer_id);\n        lines.push_back(std::to_string(o.id) + \",\" + customer->name + \",\" +\n                        std::to_string(o.amount));\n    }\n    return lines;\n}"], ["test_report.cpp", "#include <cassert>\n#include <cstdio>\n#include \"report.h\"\n\nint main() {\n    // test_average\n    assert(average_order_value({{1, 7, 10000}, {2, 7, 20000}}) == 15000);\n    // test_refunded_orders_are_ignored\n    assert(average_order_value({{1, 7, 10000}, {2, 7, 90000, \"refunded\"}}) == 10000);\n    std::puts(\"all tests pass\");\n}"]], "weGem": "    long long total = 0;\n    int count = 0;\n    for (const auto& o : orders)\n        if (o.status == \"paid\") { total += o.amount; ++count; }\n    return static_cast<double>(total) / count;", "weTest": "    // test_every_order_refunded\n    assert(average_order_value({{1, 7, 10000, \"refunded\"}}) == 0);", "weFix": "double average_order_value(const std::vector<Order>& orders) {\n    long long total = 0;\n    int count = 0;\n    for (const auto& o : orders)\n        if (o.status == \"paid\") { total += o.amount; ++count; }\n    if (count == 0) return 0;\n    return static_cast<double>(total) / count;\n}", "weFast": "#include <unordered_map>\n\nclass CustomerStore {\npublic:\n    explicit CustomerStore(const std::vector<Customer>& customers) {\n        for (const auto& c : customers)\n            by_id_.try_emplace(c.id, c);   // keeps the first, like the old loop\n    }\n\n    const Customer* get(int customer_id) const {\n        auto it = by_id_.find(customer_id);\n        return it == by_id_.end() ? nullptr : &it->second;\n    }\n\nprivate:\n    std::unordered_map<int, Customer> by_id_;\n};", "mock": [["models.h", "#pragma once\n#include <string>\n\nstruct Booking {\n    int id;\n    std::string room;\n    int start;   // minutes from midnight, 600 = 10:00\n    int end;     // the room is free again at this minute\n    std::string user;\n};"], ["store.h", "#pragma once\n#include <string>\n#include <vector>\n#include \"models.h\"\n\nclass BookingStore {\npublic:\n    void add(const Booking& booking) { bookings_.push_back(booking); }\n\n    std::vector<Booking> all() const { return bookings_; }\n\n    std::vector<Booking> for_room(const std::string& room) const {\n        std::vector<Booking> out;\n        for (const auto& b : bookings_)\n            if (b.room == room) out.push_back(b);\n        return out;\n    }\n\nprivate:\n    std::vector<Booking> bookings_;\n};"], ["service.h", "#pragma once\n#include <optional>\n#include <string>\n#include <utility>\n#include <vector>\n#include \"models.h\"\n#include \"store.h\"\n\nclass BookingService {\npublic:\n    explicit BookingService(BookingStore& store) : store_(store) {}\n\n    // Returns the booking, or nullopt if the room is taken.\n    std::optional<Booking> book(const std::string& room, int start, int end,\n                                const std::string& user) {\n        for (const auto& b : store_.for_room(room))\n            if (start <= b.end && b.start <= end) return std::nullopt;\n        Booking booking{next_id_++, room, start, end, user};\n        store_.add(booking);\n        return booking;\n    }\n\n    // Free (start, end) gaps inside the working day.\n    std::vector<std::pair<int, int>> free_slots(const std::string& room,\n                                                int day_start, int day_end) const {\n        std::vector<std::pair<int, int>> slots;\n        int cursor = day_start;\n        for (const auto& b : store_.for_room(room)) {\n            if (b.start > cursor) slots.push_back({cursor, b.start});\n            cursor = b.end;\n        }\n        if (cursor < day_end) slots.push_back({cursor, day_end});\n        return slots;\n    }\n\n    // Room with the most bookings. Empty string if there are none.\n    std::string busiest_room() const {\n        std::string best;\n        std::size_t best_count = 0;\n        for (const auto& b : store_.all()) {\n            std::size_t count = store_.for_room(b.room).size();\n            if (count > best_count) { best = b.room; best_count = count; }\n        }\n        return best;\n    }\n\nprivate:\n    BookingStore& store_;\n    int next_id_ = 1;\n};"], ["test_service.cpp", "#include <cassert>\n#include <cstdio>\n#include \"service.h\"\n\nusing Slots = std::vector<std::pair<int, int>>;\n\nint main() {\n    {   // test_overlap_is_rejected\n        BookingStore st; BookingService s(st);\n        assert(s.book(\"A\", 600, 660, \"asha\"));\n        assert(!s.book(\"A\", 630, 690, \"ravi\"));\n    }\n    {   // test_free_slots\n        BookingStore st; BookingService s(st);\n        s.book(\"A\", 600, 660, \"asha\");\n        assert((s.free_slots(\"A\", 540, 1080) == Slots{{540, 600}, {660, 1080}}));\n    }\n    {   // test_busiest_room\n        BookingStore st; BookingService s(st);\n        s.book(\"A\", 600, 660, \"asha\");\n        s.book(\"B\", 600, 660, \"ravi\");\n        s.book(\"B\", 700, 760, \"ravi\");\n        assert(s.busiest_room() == \"B\");\n    }\n    std::puts(\"all tests pass\");\n}"]], "mockFix": ["service.h (one possible solution)", "#pragma once\n#include <algorithm>\n#include <optional>\n#include <stdexcept>\n#include <string>\n#include <unordered_map>\n#include <utility>\n#include <vector>\n#include \"models.h\"\n#include \"store.h\"\n\nclass BookingService {\npublic:\n    explicit BookingService(BookingStore& store) : store_(store) {}\n\n    // Returns the booking, or nullopt if the room is taken.\n    std::optional<Booking> book(const std::string& room, int start, int end,\n                                const std::string& user) {\n        if (start >= end) throw std::invalid_argument(\"start must be before end\");\n        for (const auto& b : store_.for_room(room))\n            if (start < b.end && b.start < end) return std::nullopt;  // touching is fine\n        Booking booking{next_id_++, room, start, end, user};\n        store_.add(booking);\n        return booking;\n    }\n\n    // Free (start, end) gaps inside the working day.\n    std::vector<std::pair<int, int>> free_slots(const std::string& room,\n                                                int day_start, int day_end) const {\n        std::vector<Booking> bookings = store_.for_room(room);\n        std::sort(bookings.begin(), bookings.end(),\n                  [](const Booking& a, const Booking& b) { return a.start < b.start; });\n        std::vector<std::pair<int, int>> slots;\n        int cursor = day_start;\n        for (const auto& b : bookings) {\n            if (b.end <= day_start || b.start >= day_end) continue;  // outside office hours\n            if (b.start > cursor) slots.push_back({cursor, b.start});\n            cursor = std::max(cursor, b.end);\n        }\n        if (cursor < day_end) slots.push_back({cursor, day_end});\n        return slots;\n    }\n\n    // Room with the most bookings. Empty string if there are none.\n    std::string busiest_room() const {\n        const std::vector<Booking> all = store_.all();\n        std::unordered_map<std::string, std::size_t> counts;\n        for (const auto& b : all) ++counts[b.room];\n        // Walk the bookings in the same order as before, so a tie still\n        // goes to the room that was booked first.\n        std::string best;\n        std::size_t best_count = 0;\n        for (const auto& b : all)\n            if (counts[b.room] > best_count) { best = b.room; best_count = counts[b.room]; }\n        return best;\n    }\n\nprivate:\n    BookingStore& store_;\n    int next_id_ = 1;\n};"]}};
+const CC_XP={we:40,drill:5,mock:60,plan:10};
+
+/* --- Worked example: the orders report. Each step: what to look at, then one check. --- */
+const CC_WE=[
+ {t:'The bug report',
+  p:['A customer says: **"Average order value is too high for some customers."** You get four small files. Read them once before you answer.'],
+  code:l=>CC_SRC[l].we,
+  q:'Before you open Gemini, what do you do first?',
+  o:['Paste all four files into Gemini and ask it to find the bug','Read the tests, then average_order_value, then run the tests and watch what fails','Rewrite report so it is cleaner, then look for the bug'],a:1,
+  why:'Tests tell you what the code is supposed to do, and a failing run shows you the problem yourself. Asking Gemini before you have read anything tells the interviewer nothing about you.'},
+ {t:'Run it and see the failure',
+  p:['You run the tests. The first passes. **test_refunded_orders_are_ignored fails: it expects 10000 and gets 50000.**'],
+  q:'Where does 50000 come from?',
+  o:['(10000 + 90000) / 2: the refunded order is in the total and in the count','The amount is in paise, so it is off by 100 somewhere','Integer division rounds the result up'],a:0,
+  why:'Follow one real input through the code: total is 10000 + 90000 = 100000, and len(orders) is 2. Nothing ever looks at status.'},
+ {t:'Say your guess out loud',
+  p:['Before any fix, say what you think is wrong and why. This is the "debugging ownership" part of the round.'],
+  q:'Which guess is complete?',
+  o:['"The total includes refunded orders."','"Order has a status, but average_order_value never checks it, so refunded orders count in the total and in the number of orders. Both need to change."','"The second test is probably wrong."'],a:1,
+  why:'The first guess fixes half the bug: if you only drop refunded amounts from the total, you still divide by 2. A good guess names both places that have to change.'},
+ {t:'Ask Gemini something narrow',
+  p:['Now you know what you want, so the prompt can be small and exact.'],
+  q:'Which prompt would you send?',
+  o:['"Fix this code."','"average_order_value in report counts refunded orders. Change only this function so it uses orders with status \\"paid\\". Keep the same name and inputs. Show only the changed lines."','"Rewrite report to be production ready, with logging and type hints."'],a:1,
+  why:'One function, one change, the same signature, and only the changed lines back. That answer is quick to read and quick to check.'},
+ {t:'Check the confident answer',
+  p:['Gemini sends this back, and both tests pass now:'],
+  code:l=>[['Gemini\'s change',CC_SRC[l].weGem]],
+  q:'Many people stop here. What do you check before you accept it?',
+  o:['Nothing, both tests pass','A customer whose every order was refunded','Orders with a negative amount'],a:1,
+  why:{py:'If every order was refunded, paid is empty and the code divides by zero: ZeroDivisionError. Passing tests only prove the cases someone already thought of.',
+   cpp:'If every order was refunded, count is 0. In C++ 0.0 / 0 does not crash, it quietly returns NaN, which is worse because nothing tells you. Passing tests only prove the cases someone already thought of.'}},
+ {t:'Prove it with a test, then fix it',
+  p:['Write the test first and watch it fail. Then make the smallest fix.'],
+  code:l=>[['New test',CC_SRC[l].weTest],['Fixed function',CC_SRC[l].weFix]],
+  q:'All three tests pass. You chose to return 0 when there are no paid orders. What do you say?',
+  o:['Nothing, 0 is fine','"I return 0 when there are no paid orders. If the team wants None or an error here, I\'ll change it."','"0 is obviously the right answer."'],a:1,
+  why:'What to return for "no data" is a product decision, not yours alone. Saying it out loud shows you saw the choice, and asking is a good sign in this round.'},
+ {t:'Make it faster without changing the output',
+  p:['Now look at order_lines. For every order, store.get walks the whole customer list. With 20,000 orders and 5,000 customers that took about a second on Avi\'s laptop. Putting customers in a dictionary by id took it under 0.01 seconds.','There is a trap: if two customers share an id, the old loop returns the **first** one.'],
+  code:l=>[['A faster store that keeps the old behaviour',CC_SRC[l].weFast]],
+  q:{py:'Which way of building the dictionary keeps the old answer when ids repeat?',cpp:'Which way of filling the map keeps the old answer when ids repeat?'},
+  o:{py:['{c["id"]: c for c in customers}','by_id.setdefault(c["id"], c) in a loop','dict(zip(ids, customers))'],
+   cpp:['by_id_[c.id] = c; in a loop','by_id_.try_emplace(c.id, c); in a loop','Copy everything into a std::multimap'],},
+  a:1,
+  why:{py:'A dict comprehension and dict(zip(...)) both overwrite, so the last customer wins. setdefault only stores the first one. Or ask whether ids are always unique.',
+   cpp:'operator[] with assignment overwrites, so the last customer wins. try_emplace (or insert/emplace) leaves the first one alone. Or ask whether ids are always unique.'}}
+];
+
+/* --- Drills: short multiple-choice sets. code/o/a/why can differ for Python and C++. --- */
+const CC_DRILLS=[
+ {id:'prompt',icon:'🎯',t:'Narrow prompts',d:'Pick the message that shows your thinking and gets an answer you can check.',items:[
+  {q:'You\'ve read merge_intervals and you think the bug is the < on line 4. What is your best first message to Gemini?',
+   o:['"Find the bug in this file and fix it."','"I think the bug is the < on line 4 of merge_intervals, because intervals that touch are not merged. Give me one input that would prove me wrong."','"Explain this whole file to me."'],a:1,
+   why:'It states your guess and asks Gemini to attack it. The interviewer sees your reasoning, and the reply is short enough to check.'},
+  {q:'test_parse_date fails and you want a fix. Which prompt keeps the change easy to review?',
+   o:['"Rewrite this module properly."','"test_parse_date fails: expected 2026-02-01, got 2026-01-32. Change only parse_date. Keep the same name, inputs and return type. Show only the changed lines."','"Make all the tests pass however you like."'],a:1,
+   why:'The failing test, one function, the same signature, only the changed lines. Limits like these stop a 60-line rewrite of a 2-line bug.'},
+  {q:'You don\'t understand yet what to_base(31, 16) returns. Which prompt?',
+   o:['"Walk me step by step through what to_base returns for (31, 16). Don\'t suggest any changes."','"Is to_base correct?"','"Make to_base faster."'],a:0,
+   why:'Understand first. Saying "no changes" keeps Gemini from jumping to a fix you can\'t judge yet.'},
+  {q:'In a 45-minute round, when do you send your first prompt?',
+   o:['In minute 1: paste everything and ask what is wrong','Around minute 12 to 15, after reading the tests and the code, running it and saying your guess','Never, because using Gemini looks weak'],a:1,
+   why:'Reading first is what the round checks. Never using the helper skips half of what they want to see.'},
+  {q:'A loop is slow for 20,000 rows. Which prompt?',
+   o:['"Make this faster."','"This loop is slow for 20,000 rows. Give me two ways to make it faster, with the time and memory cost of each. The output and its order must stay the same."','"Use multithreading here."'],a:1,
+   why:'Two options let you pick and explain why. "Output and order must stay the same" is the limit that catches most speed-up bugs.'},
+  {q:'You wrote a fix and want Gemini to review it. Which prompt?',
+   o:['"Is my code good?"','"Here is the old code and my new code. For which inputs do they behave differently?"','"Add comments to my code."'],a:1,
+   why:'Asking where two versions differ turns the review into test ideas you can run.'},
+  {q:'Gemini answers a 2-line bug with a 60-line rewrite. What next?',
+   o:['Paste it in, since the tests pass','Say out loud that you want a small, reviewable change, then ask again with "change only X, show only the changed lines"','Ask it to shorten its explanation'],a:1,
+   why:'Rejecting an answer and saying why is your best chance to show output validation. Keep working code as it is.'}
+ ]},
+ {id:'validate',icon:'🧪',t:'Catch the confident fix',d:'Each answer passes the obvious test. Find what it misses.',items:[
+  {q:'Gemini says this is fixed, and it passes [1, -2, 3, 4] → 7. Which input proves it wrong?',
+   code:{py:'def max_sublist_sum(arr):\n    """Largest sum of a non-empty run of neighbours."""\n    best = cur = 0\n    for x in arr:\n        cur = max(0, cur + x)\n        best = max(best, cur)\n    return best',
+    cpp:'// Largest sum of a non-empty run of neighbours.\nlong long max_sublist_sum(const std::vector<int>& arr) {\n    long long best = 0, cur = 0;\n    for (int x : arr) {\n        cur = std::max(0LL, cur + x);\n        best = std::max(best, cur);\n    }\n    return best;\n}'},
+   o:['[5]','[-3, -1, -2]','[2, 2, 2]'],a:1,
+   why:'With every number negative, the best non-empty run is -1, but the code returns 0, the sum of nothing. The comment says non-empty, so 0 is not allowed. Start from the first element instead of 0.'},
+  {q:'What happens with find_first([1, 2], 1)?',
+   code:{py:'def find_first(arr, x):\n    """Index of the first x in sorted arr, or -1."""\n    lo, hi = 0, len(arr)\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid\n    return lo if lo < len(arr) and arr[lo] == x else -1',
+    cpp:'// Index of the first x in sorted arr, or -1.\nint find_first(const std::vector<int>& arr, int x) {\n    int lo = 0, hi = arr.size();\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (arr[mid] < x) lo = mid + 1;\n        else hi = mid;\n    }\n    return lo < (int)arr.size() && arr[lo] == x ? lo : -1;\n}'},
+   o:['It returns 0','It never ends: once lo equals hi, hi = mid keeps the same range','It returns -1'],a:1,
+   why:{py:'Trace it: hi goes 2 → 1 → 0, then lo = hi = 0 and hi = mid = 0 forever. For an x bigger than everything it reads arr[len(arr)] and crashes instead. With hi = len(arr) the loop must be while lo < hi.',
+    cpp:'Trace it: hi goes 2 → 1 → 0, then lo = hi = 0 and hi = mid = 0 forever. For an x bigger than everything it reads arr[arr.size()], which is undefined behaviour in C++, not a clean crash. With hi = size the loop must be while (lo < hi).'}},
+  {q:'This passes unique([1, 1, 2]) == [1, 2]. What did that test miss?',
+   code:{py:'def unique(items):\n    """Remove repeats, keep the first-seen order."""\n    return list(set(items))',
+    cpp:'// Remove repeats, keep the first-seen order.\nstd::vector<int> unique_items(const std::vector<int>& items) {\n    std::set<int> seen(items.begin(), items.end());\n    return {seen.begin(), seen.end()};\n}'},
+   o:['Order: [3, 1, 3] should give [3, 1] but comes back as [1, 3]','It is too slow for big lists','It fails on an empty list'],a:0,
+   why:{py:'A set keeps no order. Small numbers often come back sorted, which hides the bug when the test input is already sorted. Use list(dict.fromkeys(items)) or a loop with a seen set.',
+    cpp:'std::set sorts what it holds, so the original order is lost whenever the input is not already sorted. Keep an unordered_set of seen values and push_back in a loop.'}},
+  {q:'This passes your six normal tests. Which three extra tests are worth writing?',
+   code:{py:'def merge(meetings):\n    meetings.sort()\n    out = [meetings[0]]\n    for s, e in meetings[1:]:\n        if s < out[-1][1]:\n            out[-1] = (out[-1][0], max(out[-1][1], e))\n        else:\n            out.append((s, e))\n    return out',
+    cpp:'std::vector<std::pair<int, int>> merge(std::vector<std::pair<int, int>>& meetings) {\n    std::sort(meetings.begin(), meetings.end());\n    std::vector<std::pair<int, int>> out{meetings[0]};\n    for (size_t i = 1; i < meetings.size(); ++i) {\n        auto [s, e] = meetings[i];\n        if (s < out.back().second) out.back().second = std::max(out.back().second, e);\n        else out.push_back({s, e});\n    }\n    return out;\n}'},
+   o:['An empty list, two meetings that touch like (1, 3) and (3, 5), and a check that the caller\'s list was not reordered','(1, 2) alone, (1, 2) with (5, 6), and (1, 10) with (2, 3)','One very large list'],a:0,
+   why:'An empty list breaks meetings[0]. Touching meetings stay apart because of <, so ask whether they should merge. And it sorts the caller\'s list in place, a side effect nobody asked for. The second set are normal cases your six tests probably cover already.'},
+  {q:'Gemini changed a loop to start at index 0 instead of 1, and all tests pass. The interviewer asks why that line works. Best answer?',
+   o:['"Gemini found it and the tests pass."','"Index 0 was skipped, so the first item was never counted. For [9] it returned 0 before and 9 now. I added that as a test."','"Loops usually start at 0."'],a:1,
+   why:'The explanation has to come from you, with an input that proves it and a test that keeps it fixed.'},
+  {q:'To speed up get_price(item_id), Gemini stores every price the first time it is read. Prices can change during the day. What do you raise before accepting?',
+   o:['Nothing, it is faster','The cache can return an old price after an update, so ask whether that is allowed, or add an expiry or clear it on update','Make the cache bigger'],a:1,
+   why:'Faster is only right if the output stays the same. A stale price is a changed output.'}
+ ]},
+ {id:'edge',icon:'💥',t:'Break it',d:'Name the input that breaks the code. Think empty, one item, duplicates, zero, case, order.',items:[
+  {q:'Which input breaks it?',
+   code:{py:'def average(xs):\n    return sum(xs) / len(xs)',cpp:'double average(const std::vector<double>& xs) {\n    double sum = 0;\n    for (double x : xs) sum += x;\n    return sum / xs.size();\n}'},
+   o:['[]','[1.5, 2.5]','[-4, 4]'],a:0,
+   why:{py:'An empty list divides by zero: ZeroDivisionError.',cpp:'An empty vector gives 0.0 / 0, which is NaN. Nothing crashes, so the wrong value travels on quietly.'}},
+  {q:'Which input gives a wrong answer without crashing?',
+   code:{py:'def second_largest(xs):\n    """Second largest distinct value."""\n    s = sorted(xs)\n    return s[-2]',cpp:'// Second largest distinct value.\nint second_largest(std::vector<int> xs) {\n    std::sort(xs.begin(), xs.end());\n    return xs[xs.size() - 2];\n}'},
+   o:['[3, 5, 5]','[1]','[2, 9]'],a:0,
+   why:'Sorted it is [3, 5, 5], so it returns 5, but the second largest distinct value is 3. [1] fails loudly. The quiet wrong answer is the dangerous one.'},
+  {q:'Which input do you ask about first?',
+   code:{py:'def to_base(num, b):\n    digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"\n    out = ""\n    while num > 0:\n        out = digits[num % b] + out\n        num //= b\n    return out',cpp:'std::string to_base(int num, int b) {\n    const std::string digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";\n    std::string out;\n    while (num > 0) {\n        out = digits[num % b] + out;\n        num /= b;\n    }\n    return out;\n}'},
+   o:['to_base(31, 16)','to_base(0, 2)','to_base(8, 2)'],a:1,
+   why:'For 0 the loop never runs, so it returns an empty string instead of "0". Negative numbers are worth asking about next.'},
+  {q:'Which input breaks the promise in the comment?',
+   code:{py:'def is_palindrome(s):\n    """True if s reads the same both ways, ignoring case."""\n    return s == s[::-1]',cpp:'// True if s reads the same both ways, ignoring case.\nbool is_palindrome(const std::string& s) {\n    return s == std::string(s.rbegin(), s.rend());\n}'},
+   o:['"level"','"Racecar"','""'],a:1,
+   why:'The comment promises to ignore case, but "Racecar" backwards is "racecaR". Treat the comment as the spec and test what it promises.'},
+  {q:'Which input needs a decision from the team?',
+   code:{py:'def chunks(xs, k):\n    return [xs[i:i + k] for i in range(0, len(xs), k)]',cpp:'std::vector<std::vector<int>> chunks(const std::vector<int>& xs, size_t k) {\n    std::vector<std::vector<int>> out;\n    for (size_t i = 0; i < xs.size(); i += k)\n        out.emplace_back(xs.begin() + i, xs.begin() + std::min(xs.size(), i + k));\n    return out;\n}'},
+   o:['chunks([1, 2, 3, 4, 5], 2)','chunks([1, 2, 3], 0)','chunks([], 3)'],a:1,
+   why:{py:'range() with a step of 0 raises ValueError. Decide whether to raise a clear error yourself or reject k < 1 earlier. The empty list is fine.',cpp:'i += 0 never moves, so it loops forever adding empty chunks until memory runs out. Reject k == 0. The empty vector is fine.'}},
+  {q:'Which single call shows the bug?',
+   code:{py:'def page(items, n, size=10):\n    """Return page n. Pages are numbered from 1, like in the app."""\n    return items[n * size:(n + 1) * size]',cpp:'// Return page n. Pages are numbered from 1, like in the app.\nstd::vector<int> page(const std::vector<int>& items, size_t n, size_t size = 10) {\n    size_t from = std::min(items.size(), n * size);\n    size_t to = std::min(items.size(), (n + 1) * size);\n    return {items.begin() + from, items.begin() + to};\n}'},
+   o:['page(items, 1) on a list of 25','page(items, 100) on a list of 25','page([], 1)'],a:0,
+   why:'Page 1 should be items 0 to 9, but n * size starts at 10. Every page is shifted by one and the first page can never be read. The comment is your proof.'},
+  {q:'Back in the worked example: what does order_lines do when an order\'s customer_id is not in the store?',
+   o:['It skips that order','It fails: get returns nothing and the code still reads the name','It prints an empty name'],a:1,
+   why:{py:'store.get returns None and customer[\'name\'] raises TypeError. Nobody reported it, so it is worth raising as an extra find.',cpp:'store.get returns nullptr and customer->name dereferences it, which is undefined behaviour and usually a crash. Nobody reported it, so it is worth raising as an extra find.'}}
+ ]},
+ {id:'speed',icon:'⚡',t:'Faster, same output',d:'Speed-ups that quietly change the answer. Catch them before you accept.',items:[
+  {q:'The users list can hold the same email twice. Does the faster version change the result?',
+   code:{py:'# old\ndef find_user(users, email):\n    for u in users:\n        if u["email"] == email:\n            return u\n    return None\n\n# Gemini\'s faster version\nby_email = {u["email"]: u for u in users}\ndef find_user(email):\n    return by_email.get(email)',
+    cpp:'// old\nconst User* find_user(const std::vector<User>& users, const std::string& email) {\n    for (const auto& u : users)\n        if (u.email == email) return &u;\n    return nullptr;\n}\n\n// Gemini\'s faster version\nstd::unordered_map<std::string, User> by_email;\nfor (const auto& u : users) by_email[u.email] = u;'},
+   o:['No, a lookup returns the same user','Yes: the old loop returns the first match, the new map keeps the last one','Only for an empty list'],a:1,
+   why:{py:'Build it with setdefault so the first one stays, or ask whether emails are always unique.',cpp:'Use try_emplace so the first one stays, or ask whether emails are always unique.'}},
+  {q:'Does the new version change the answer when two words tie?',
+   code:{py:'# old: the word that appears first wins a tie\ndef top_word(words):\n    best, best_n = None, 0\n    for w in words:\n        n = words.count(w)\n        if n > best_n:\n            best, best_n = w, n\n    return best\n\n# new\nfrom collections import Counter\ndef top_word(words):\n    return Counter(words).most_common(1)[0][0] if words else None',
+    cpp:'// old: the word that appears first wins a tie\nstd::string top_word(const std::vector<std::string>& words) {\n    std::string best;\n    long best_n = 0;\n    for (const auto& w : words) {\n        long n = std::count(words.begin(), words.end(), w);\n        if (n > best_n) { best = w; best_n = n; }\n    }\n    return best;\n}\n\n// new\nstd::string top_word(const std::vector<std::string>& words) {\n    std::unordered_map<std::string, long> counts;\n    for (const auto& w : words) ++counts[w];\n    std::string best;\n    long best_n = 0;\n    for (const auto& [w, n] : counts)\n        if (n > best_n) { best = w; best_n = n; }\n    return best;\n}'},
+   o:{py:['Yes, Counter can pick any of them','No: most_common orders equal counts by first appearance, so the first word still wins','Only for an empty list'],
+    cpp:['No, it counts the same way','Yes: an unordered_map has no fixed order, so a tie can go to any word','Only for an empty list']},a:1,
+   why:{py:'Python documents that most_common keeps first-seen order for equal counts. Still say so out loud and add a tie test, so the claim is checked and not assumed.',
+    cpp:'Count with the map, then walk the original words in order and keep the first word with the top count. That keeps the old tie rule.'}},
+  {q:{py:'The old code checks if x in banned, where banned is a list, inside a loop over 100,000 items. Gemini makes banned a set. What do you check?',cpp:'The old code checks std::find(banned.begin(), banned.end(), x) inside a loop over 100,000 items. Gemini puts banned in an unordered_set. What do you check?'},
+   o:['Nothing, it cannot change anything','That the items can go in a set and the extra memory is fine. The result stays the same, because it is only a yes or no check','That the output is now sorted'],a:1,
+   why:{py:'Items must be hashable (a list inside banned would fail). Membership gives the same yes or no, so this one is safe, and you can say why.',cpp:'The type needs a hash (or use std::set with <). Membership gives the same yes or no, so this one is safe, and you can say why.'}},
+  {q:{py:'The old code ranks players with sorted(), which keeps equal scores in their original order. Gemini\'s faster version uses a heap that does not promise that. When can the output change?',cpp:'The old code ranks players with std::stable_sort. Gemini\'s faster version uses std::sort. When can the output change?'},
+   o:['Never','When two players have the same score','When the list is empty'],a:1,
+   why:'Unstable sorts can swap equal items. If the order of ties matters to someone, keep a stable sort or add the original index as a tie-breaker.'},
+  {q:'Gemini says its version is "much faster". How do you show it?',
+   o:['Trust the big-O','Time old and new on the same large input, then check both outputs are exactly equal','Ask Gemini to benchmark it'],a:1,
+   why:'Measure, change one thing, measure again, and compare outputs. Numbers you measured yourself are what you say in the round.'}
+ ]}
+];
+
+/* --- Mock round: meeting room booking --- */
+const CC_MOCK_TASKS=['People can\'t book a room from 11:00 when the meeting before it ends at 11:00. Find out why and fix it.','The free slots are wrong on some days. Find out which days and fix it.','busiest_room is slow when there are many bookings. Make it faster without changing the result.','There are at least two more problems nobody has reported. Find them.'];
+const CC_MOCK_ANS=[
+ ['Back-to-back meetings clash','The overlap check uses <= on both sides, so 10:00 to 11:00 and 11:00 to 12:00 count as a clash. The models file says the room is free again at the end minute, so use < on both sides. That comment is your proof.'],
+ ['Free slots assume time order','The loop expects bookings sorted by start time, but the store returns them in the order they were added. Book 14:00 to 15:00, then 10:00 to 11:00, and it says the room is free from 9:00 to 14:00. Sort by start first.'],
+ ['busiest_room scans everything for every booking','It loops over all bookings, and for each one walks all bookings again. Count each room once instead (Counter in Python, unordered_map in C++). Avi measured 5,000 bookings going from about 0.7 seconds to under 0.001. Keep the tie rule: when two rooms tie, both versions must return the room booked first. In C++, picking the winner while walking the unordered_map breaks that, so walk the bookings in order.'],
+ ['Not reported: end before start is accepted','book("A", 660, 600, ...) succeeds. It should be rejected.'],
+ ['Not reported: bookings outside office hours leak in','With a 19:00 to 20:00 booking and a day that ends at 18:00, free_slots says the room is free from 9:00 to 19:00. Skip bookings that fall outside the day.']
+];
+const CC_SCORE_ROWS=[
+ ['Prompting','Asked Gemini to fix everything','Asked for one thing, but before reading the code','Read first, then asked narrow questions with limits'],
+ ['Validation','Took the answer as it came','Ran the tests that were already there','Added a test that could break the answer and rejected what was wrong'],
+ ['Debugging','Changed lines until the tests passed','Found the bug but could not explain it well','Made a guess, proved it with a test and explained it simply']
+];
+
+/* --- 14-day plan: 75 minutes of this track plus 45 minutes of DSA with no AI, every day --- */
+const CC_PLAN=[
+ [1,'Set up and find your weak spot',['Clone QuixBugs and run one Python test. It should fail, because the bug is still there.','Fix to_base in 20 minutes with no AI.','Write down where you got stuck: reading the code, finding the bug, or testing the fix.'],null],
+ [2,'Read code you did not write',['Pick a small open source project in your language (humanize is a good size for Python).','Spend 30 minutes mapping it: where it starts, which file calls which, where the tests live.','Explain one function out loud for 2 minutes. Record it and listen once.'],null],
+ [3,'Debug with no AI',['QuixBugs get_factors, bucketsort and find_first_in_sorted, 15 to 20 minutes each.','Before changing anything, write: "I think the bug is ___ because ___."','find_first_in_sorted can hang, so keep Ctrl+C ready.'],null],
+ [4,'Break code on purpose',['For every program you fixed so far, write five tricky inputs: empty, one item, duplicates, negatives, very large.','Learn pytest parametrize (or a table of cases in your C++ test) so one test runs many inputs.'],['drills','edge','Drill: Break it']],
+ [5,'Write narrow prompts',['Take max_sublist_sum and flatten. Open two Gemini chats for each.','Chat 1: paste the code and write only "fix this". Chat 2: use the prompt kit.','Compare: which answer was easier to check?'],['drills','prompt','Drill: Narrow prompts']],
+ [6,'Catch wrong answers',['Ask Gemini for a function that merges overlapping meetings.','Write six tests before you read its code, then run them.','If all pass, add three harder ones, like a meeting that ends the minute another starts.'],['drills','validate','Drill: Catch the confident fix']],
+ [7,'Redo the worked example',['Type the orders example into a fresh folder and solve it again without looking at the steps.','Explain the fix out loud in under 2 minutes. After your DSA, rest.'],['example',null,'Open the worked example']],
+ [8,'Make slow code fast',['Time order_lines with 20,000 orders and 5,000 customers.','Ask Gemini for two ways to speed it up, pick one and say why.','Check the old and new output are exactly the same.'],['drills','speed','Drill: Faster, same output']],
+ [9,'Fix a real bug from history',['In your Day 2 project, find an old commit that fixed a bug and changed a test.','Check out the commit before it, keep the new test, and fix the bug yourself. In humanize, commit 823ad609 (a rounding bug in naturalsize) is a good start.','Compare with the real fix only at the end.'],null],
+ [10,'Add a small feature',['Add one small option to an existing function in that project, with tests. Keep the change as small as you can.','Review your own change with Google\'s public code review guide.'],null],
+ [11,'Mock round 1',['The meeting room round in this track: 45 minutes, timer and screen recording on, talking the whole time.','Score yourself right after.'],['mock',null,'Open the mock round']],
+ [12,'Work on your lowest score',['Low on prompting: redo Day 5. Low on validation: Day 6. Low on debugging: Day 3 with new programs.','Prepare one 5-minute project story: the problem, your options, what you chose, what went wrong.'],null],
+ [13,'Mock round 2, with a friend',['A friend picks a new bug with the Day 9 method, in a project you have not seen.','They play the interviewer and keep asking "why?" and "how do you know?"'],null],
+ [14,'Light day',['Reread your notes and the prompt kit. Do one easy DSA problem.','Check laptop, mic, camera and internet. Reread the recruiter\'s email. Sleep on time.'],null]
+];
+const CC_SHORT=[1,3,5,6,7,9,11];
+const CC_PROMPTS=[
+ ['To understand','Here is one function and its test. Tell me step by step what it returns for this input: ___. Don\'t suggest any changes.'],
+ ['To test a guess','I think the bug is in ___ because ___. Give me one input that would prove me wrong.'],
+ ['To get a fix','This test fails: ___. Change only ___. Keep the same function name, inputs and return type. Show only the changed lines.'],
+ ['For edge cases','List inputs that can break this function. Don\'t write the fix.'],
+ ['For speed','This part is slow for ___ rows. Give me two ways to make it faster, with the time and memory cost of each. The output and its order must stay the same.'],
+ ['For a review','Here is the old code and my new code. For which inputs will they behave differently?']
+];
+
+/* --- State --- */
+function ccBlank(){return{we:{step:0,first:{},done:''},drills:{},mock:{startedAt:'',endedAt:'',notes:{},revealed:false,scores:[0,0,0],rounds:[]},plan:{},short:false};}
+function ccNorm(x){
+ const o=ccBlank();if(!x||typeof x!=='object')return o;
+ if(x.we&&typeof x.we==='object'){o.we.step=Math.max(0,Math.min(CC_WE.length,Math.round(Number(x.we.step))||0));o.we.first=x.we.first&&typeof x.we.first==='object'?x.we.first:{};o.we.done=typeof x.we.done==='string'?x.we.done:'';}
+ if(x.drills&&typeof x.drills==='object')for(const [k,v] of Object.entries(x.drills))if(v&&typeof v==='object')o.drills[k]={best:Math.max(0,Number(v.best)||0),at:typeof v.at==='string'?v.at:'',runs:Math.max(0,Number(v.runs)||0)};
+ const m=x.mock;if(m&&typeof m==='object'){o.mock.startedAt=typeof m.startedAt==='string'?m.startedAt:'';o.mock.endedAt=typeof m.endedAt==='string'?m.endedAt:'';o.mock.notes=m.notes&&typeof m.notes==='object'?m.notes:{};o.mock.revealed=!!m.revealed;o.mock.scores=Array.isArray(m.scores)?[0,1,2].map(i=>[1,2,3].includes(Number(m.scores[i]))?Number(m.scores[i]):0):[0,0,0];o.mock.rounds=Array.isArray(m.rounds)?m.rounds.filter(r=>r&&typeof r.d==='string'&&Array.isArray(r.s)):[];}
+ if(x.plan&&typeof x.plan==='object')for(const [k,v] of Object.entries(x.plan))if(/^d\d+:[pa]$/.test(k)&&typeof v==='string')o.plan[k]=v;
+ o.short=!!x.short;return o;
+}
+var ccState=(()=>{try{return ccNorm(JSON.parse(localStorage.getItem(CC_KEY)||'null'));}catch(e){return ccBlank();}})();
+function ccPersist(){try{localStorage.setItem(CC_KEY,JSON.stringify(ccState));}catch(e){}}
+function ccLang(){try{return localStorage.getItem(CC_LANG_KEY)==='cpp'?'cpp':'py';}catch(e){return 'py';}}
+function ccL(x){return x&&typeof x==='object'&&!Array.isArray(x)&&('py' in x||'cpp' in x)?x[ccLang()]:x;}
+function ccXpEvents(){
+ const ev=[],day=s=>isStamp(s)?s.slice(0,10):'';
+ if(ccState.we.done)ev.push({d:day(ccState.we.done),xp:CC_XP.we,t:'cc'});
+ Object.values(ccState.drills).forEach(v=>{if(v.best)ev.push({d:day(v.at),xp:CC_XP.drill*v.best,t:'cc'});});
+ const seen=new Set();ccState.mock.rounds.forEach(r=>{const d=day(r.d);if(d&&!seen.has(d)){seen.add(d);ev.push({d,xp:CC_XP.mock,t:'cc'});}});
+ Object.values(ccState.plan).forEach(v=>ev.push({d:day(v),xp:CC_XP.plan,t:'cc'}));
+ return ev;
+}
+function ccChanged(){ccPersist();if(typeof renderGame==='function')try{renderGame();}catch(e){}}
+
+/* --- Rendering helpers --- */
+let ccTab='guide',ccClip=[],ccWeUI={pick:null},ccDr=null,ccClock=null;
+function ccCopyIdx(i){const t=ccClip[i];if(t==null)return;const ok=()=>toast('Copied');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>probCopyFallback(t,ok));else probCopyFallback(t,ok);}
+function ccCode(name,src){const i=ccClip.push(src)-1;return `<div class="cc-file"><div class="cc-fhead"><span>${esc(name||'')}</span><button class="btn ghost cc-copy" type="button" onclick="ccCopyIdx(${i})">Copy</button></div><pre class="lp-code">${esc(src)}</pre></div>`;}
+function ccLangHtml(){const l=ccLang();return `<div class="cl-tabs cc-lang" role="group" aria-label="Code language"><button type="button" class="cl-tab${l==='py'?' on':''}" aria-pressed="${l==='py'}" onclick="ccSetLang('py')">Python</button><button type="button" class="cl-tab${l==='cpp'?' on':''}" aria-pressed="${l==='cpp'}" onclick="ccSetLang('cpp')">C++</button></div>`;}
+function ccSetLang(l){try{localStorage.setItem(CC_LANG_KEY,l==='cpp'?'cpp':'py');}catch(e){}ccRender();}
+function ccP(s){return `<p>${mdLite(s)}</p>`;}
+function ccOpts(opts,pick,a,fn){return `<div class="lp-opts">${opts.map((o,i)=>{let c='';if(pick!=null){if(i===a)c=' right';else if(i===pick)c=' wrong';}return `<button type="button" class="quiz-opt${c}" ${pick===a?'disabled':''} onclick="${fn}(${i})"><span>${i+1}</span>${esc(o)}</button>`;}).join('')}</div>`;}
+function ccPlanDone(){return CC_PLAN.filter(([d])=>ccState.plan['d'+d+':p']&&ccState.plan['d'+d+':a']).length;}
+
+/* --- Tab: Start here --- */
+function ccGuideHtml(){
+ const T=[['0 to 5','Say the problem back in your own words. Ask what correct output looks like.'],['5 to 12','Read the tests first, then the function in the bug report, then what it calls. Follow one real input through, talking as you go. No Gemini yet.'],['12 to 15','Run the code and see the failure yourself. If no test fails, write one.'],['15 to 25','Say your guess: "I think the bug is here, because…". Then ask Gemini one narrow question, or write the fix yourself.'],['25 to 32','Try to break the fix: empty, one item, duplicates, wrong order, very large. Run every test again.'],['32 to 42','The next task, usually speed. Measure, change one thing, measure again.'],['42 to 45','Close in three lines: what was wrong, what you changed, what you would check next.']];
+ const skills=[['🎯 Smart prompting','Read the code first, then ask a small, exact question. "Find the bug and fix it" as your first message tells the interviewer nothing about you.'],['🧪 Output validation','Gemini will sometimes hand you a wrong fix in a very sure tone. Read it, find the case it missed, and say why you accept or reject it.'],['🧠 Debugging ownership','You decide what the problem is: make a guess, prove it with a test, and explain the fix in your own words. If they ask "why does this line work?", the answer comes from you.']];
+ return `<div class="notice cc-warn"><b>Check before you use any AI in a Google interview.</b> Google's normal rule is still no AI: its <a href="https://www.google.com/about/careers/applications/interview-tips/" target="_blank" rel="noopener">interview tips page</a> says Search and AI are not allowed, and its virtual interview guide says using AI gets you disqualified. The Gemini round is a pilot outside that rule. Use Gemini only if your recruiter confirms <b>in writing</b> that your round allows it, and then only the Gemini they give you, with every other AI tool closed.</div>
+ <div class="grid2 cc-grid">
+  <div class="card"><h3>What is known so far</h3><div class="sub">FROM AVI'S DOC · FACTS CHECKED 26 DEC 2026</div><ul class="cc-list">
+   <li><b>Real:</b> Business Insider reported it in May 2026 from an internal Google document, and Google confirmed the helper is Gemini.</li>
+   <li><b>Who:</b> junior and mid-level engineers on some US teams, reported to have reached more teams in October 2026. Google still calls it a pilot.</li>
+   <li><b>India:</b> no confirmed report of this round yet.</li>
+   <li><b>The task:</b> read, debug and speed up code someone else wrote. The round is called Code Comprehension.</li>
+   <li><b>Length and editor:</b> not announced. One candidate was told 45 minutes.</li>
+   <li><b>DSA:</b> reports disagree on whether it replaces a DSA round, so keep your daily DSA going.</li></ul></div>
+  <div class="card"><h3>Why practise it anyway</h3><div class="sub">USEFUL EVEN IF YOU NEVER GET THIS ROUND</div><p class="cc-p">Meta has tried AI in its coding interviews too, so this is wider than one company. And the skills are your day job: reading a payments flow you did not write, finding why a number is wrong, and checking what an AI tool suggests before it ships.</p>
+   <h3 style="margin-top:12px">Ask your recruiter</h3><ol class="cc-list"><li>Is Gemini allowed in any of my rounds? Which one?</li><li>How long is it, and which editor and languages can I use?</li><li>Can Gemini only chat, or also edit files and run code?</li><li>Can I run the code and add my own tests?</li><li>Is there a practice environment I can open before the day?</li></ol></div>
+ </div>
+ <div class="section-title"><div><h3>What they are checking</h3><p>The three skills named in the reports. Google has not published a marking sheet, so this is a reading of them. The mock round's score table uses the same three.</p></div></div>
+ <div class="cc-skills">${skills.map(([h,p])=>`<div class="card"><h3>${h}</h3><p class="cc-p">${esc(p)}</p></div>`).join('')}</div>
+ <div class="section-title"><div><h3>The 45 minutes, minute by minute</h3><p>If you get an hour, spend the extra on reading and testing.</p></div></div>
+ <div class="card cc-time">${T.map(([t,s])=>`<div class="cc-trow"><b>${t} min</b><span>${esc(s)}</span></div>`).join('')}</div>
+ <div class="section-title"><div><h3>Prompt kit</h3><p>Fill the blanks with real names from the code, and send one question at a time.</p></div></div>
+ <div class="cc-prompts">${CC_PROMPTS.map(([h,p])=>{const i=ccClip.push(p)-1;return `<div class="card cc-prompt"><div class="cc-fhead"><b>${esc(h)}</b><button class="btn ghost cc-copy" type="button" onclick="ccCopyIdx(${i})">Copy</button></div><p class="cc-p">${esc(p)}</p></div>`;}).join('')}</div>
+ <div class="grid2 cc-grid">
+  <div class="card"><h3>On the day</h3><ul class="cc-list"><li>Talk while you read. "I don't get this part yet, let me check who calls it" is useful to hear.</li><li>Say what you are about to ask Gemini, and why, before you ask.</li><li>Read its whole answer before you paste anything.</li><li>When you reject an answer, say the reason out loud.</li><li>Don't rewrite code that works. Keep changes small.</li><li>Stuck for 5 minutes? Go back to the failing test and follow the input again.</li></ul></div>
+  <div class="card"><h3>Lines worth saying</h3><ul class="cc-list"><li>"Let me read the tests first, so I know what this code is supposed to do."</li><li>"My guess is ___. I'll write a test to check it."</li><li>"Gemini's fix passes the test, but it fails when the list is empty."</li><li>"I'm not sure about this behaviour. Should it return 0 or an error?"</li></ul></div>
+ </div>
+ <p class="mini cc-credit">This track is built from <a href="${CC_DOC}" target="_blank" rel="noopener">"2-week prep plan for Google's Gemini coding round"</a> by Avi (@decodedbyavi), rewritten for the dojo with C++ versions added. The round can change at any time: if your recruiter says something different, follow your recruiter.</p>`;
+}
+
+/* --- Tab: Worked example --- */
+function ccWeHtml(){
+ const S=ccState.we,n=CC_WE.length,l=ccLang();
+ const dots=`<div class="lp-dots">${CC_WE.map((_,k)=>`<i class="${k===S.step?'on':''}"></i>`).join('')}</div>`;
+ if(S.step>=n){const right=CC_WE.filter((_,k)=>S.first[k]===true).length;return `<div class="learn-play-box cc-box"><div class="eyebrow">WORKED EXAMPLE · CLEARED</div><h3 class="cc-h">Orders report: fixed, proved and made faster</h3><p class="cc-p">${right} of ${n} checks right on the first try${S.done?` · +${CC_XP.we} XP`:''}.</p><p class="cc-p">Now do Day 7 of the plan: type the four files into a fresh folder, solve it again without these steps, and explain the fix out loud in under 2 minutes.</p>${ccRunHtml(l,'we')}${CC_SRC[l].we.map(([f,s])=>ccCode(f,s)).join('')}<div class="lp-foot"><button class="btn ghost" type="button" onclick="ccWeRestart()">↺ Play it again</button><button class="btn primary" type="button" onclick="ccGo('mock')">Try the mock round ▶</button></div></div>`;}
+ const st=CC_WE[S.step],code=st.code?st.code(l):[],pick=ccWeUI.pick,o=ccL(st.o),a=ccL(st.a);
+ let fb='';if(pick!=null)fb=pick===a?`<div class="lp-feedback ok"><b>Right.</b> ${mdLite(ccL(st.why))}<button class="btn primary" type="button" onclick="ccWeNext()">${S.step===n-1?'Finish ▶':'Next step ›'}</button></div>`:`<div class="lp-feedback bad"><b>Not quite.</b> Try another answer.</div>`;
+ return `<div class="learn-play-box cc-box"><div class="cc-top"><div class="eyebrow">WORKED EXAMPLE · STEP ${S.step+1} OF ${n}</div>${ccLangHtml()}</div><h3 class="cc-h">${esc(st.t)}</h3>${st.p.map(ccP).join('')}${S.step===0?ccRunHtml(l,'we'):''}${code.map(([f,s])=>ccCode(f,s)).join('')}<div class="lp-q">${esc(ccL(st.q))}</div>${ccOpts(o,pick,a,'ccWePick')}${fb}${dots}</div>`;
+}
+function ccWePick(i){const S=ccState.we,st=CC_WE[S.step];if(!st)return;const a=ccL(st.a);if(ccWeUI.pick===a)return;ccWeUI.pick=i;if(S.first[S.step]==null){S.first[S.step]=i===a;ccPersist();}if(typeof playSound==='function')playSound(i===a?'solve':'miss');ccRender();}
+function ccWeNext(){const S=ccState.we;ccWeUI.pick=null;S.step=Math.min(CC_WE.length,S.step+1);if(S.step>=CC_WE.length&&!S.done){S.done=new Date().toISOString();ccChanged();if(typeof celebrate==='function')celebrate({xp:CC_XP.we,title:'Worked example cleared',sub:'Bug found, proved with a test, and made faster'});}else ccPersist();ccRender();}
+function ccWeRestart(){ccState.we.step=0;ccState.we.first={};ccWeUI.pick=null;ccPersist();ccRender();}
+function ccRunHtml(l,which){
+ const cmd=which==='we'?(l==='cpp'?'g++ -std=c++17 test_report.cpp -o test && ./test':'pip install pytest\npytest'):(l==='cpp'?'g++ -std=c++17 test_service.cpp -o test && ./test':'pip install pytest\npytest');
+ const i=ccClip.push(cmd)-1;return `<div class="cc-run"><span>Save the files in one folder, then run:</span><code>${esc(cmd).replace(/\n/g,'<br>')}</code><button class="btn ghost cc-copy" type="button" onclick="ccCopyIdx(${i})">Copy</button></div>`;
+}
+
+/* --- Tab: Drills --- */
+function ccDrillsHtml(){
+ if(ccDr)return ccDrillPlayHtml();
+ return `<div class="cc-top"><p class="cc-p" style="margin:0">Short sets you can do in a few minutes. You get ${CC_XP.drill} XP for each answer right on the first try, counted on your best run.</p>${ccLangHtml()}</div><div class="cc-drills">${CC_DRILLS.map(s=>{const v=ccState.drills[s.id];return `<div class="card cc-drill"><div class="cc-dicon">${s.icon}</div><h3>${esc(s.t)}</h3><p class="cc-p">${esc(s.d)}</p><div class="cc-dfoot"><span class="sub">${s.items.length} QUESTIONS${v&&v.runs?` · BEST ${v.best} / ${s.items.length}`:''}</span><button class="btn${v&&v.runs?' ghost':' primary'}" type="button" onclick="ccDrillStart('${s.id}')">${v&&v.runs?'Play again':'Start'}</button></div></div>`;}).join('')}</div>`;
+}
+function ccDrillStart(id){const s=CC_DRILLS.find(x=>x.id===id);if(!s)return;ccDr={id,i:0,pick:null,right:0,missed:false,end:false};ccTab='drills';ccRender();const b=document.getElementById('codecomp');if(b&&b.scrollIntoView)b.scrollIntoView({block:'start'});}
+function ccDrillPlayHtml(){
+ const s=CC_DRILLS.find(x=>x.id===ccDr.id),n=s.items.length;
+ if(ccDr.end){const v=ccState.drills[s.id]||{best:0};return `<div class="learn-play-box cc-box"><div class="eyebrow">${esc(s.t.toUpperCase())} · DONE</div><h3 class="cc-h">${ccDr.right} of ${n} right on the first try</h3><p class="cc-p">Best run: ${v.best} of ${n}.${ccDr.right===n?' Clean run.':' Read the explanations you missed once more, then play again tomorrow.'}</p><div class="lp-foot"><button class="btn ghost" type="button" onclick="ccDr=null;ccRender()">‹ All drills</button><button class="btn primary" type="button" onclick="ccDrillStart('${s.id}')">Play again</button></div></div>`;}
+ const it=s.items[ccDr.i],pick=ccDr.pick,a=ccL(it.a),o=ccL(it.o),code=ccL(it.code);
+ let fb='';if(pick!=null)fb=pick===a?`<div class="lp-feedback ok"><b>${ccDr.missed?'That\'s it.':'Right.'}</b> ${mdLite(ccL(it.why))}<button class="btn primary" type="button" onclick="ccDrillNext()">${ccDr.i===n-1?'See your score ▶':'Next ›'}</button></div>`:`<div class="lp-feedback bad"><b>Not quite.</b> Try another answer.</div>`;
+ return `<div class="learn-play-box cc-box"><div class="cc-top"><div class="eyebrow">${esc(s.t.toUpperCase())} · ${ccDr.i+1} OF ${n}</div>${code?ccLangHtml():''}</div><div class="bar lp-bar" style="margin:10px 0"><span style="width:${Math.round(ccDr.i/n*100)}%"></span></div>${code?ccCode('',code):''}<div class="lp-q">${esc(ccL(it.q))}</div>${ccOpts(o,pick,a,'ccDrillPick')}${fb}<div class="lp-foot"><button class="btn ghost" type="button" onclick="ccDr=null;ccRender()">Quit</button></div></div>`;
+}
+function ccDrillPick(i){if(!ccDr||ccDr.end)return;const s=CC_DRILLS.find(x=>x.id===ccDr.id),it=s.items[ccDr.i],a=ccL(it.a);if(ccDr.pick===a)return;ccDr.pick=i;if(i===a){if(!ccDr.missed)ccDr.right++;}else ccDr.missed=true;if(typeof playSound==='function')playSound(i===a?'solve':'miss');ccRender();}
+function ccDrillNext(){
+ const s=CC_DRILLS.find(x=>x.id===ccDr.id);
+ if(ccDr.i<s.items.length-1){ccDr.i++;ccDr.pick=null;ccDr.missed=false;ccRender();return;}
+ const v=ccState.drills[s.id]||{best:0,at:'',runs:0},gain=Math.max(0,ccDr.right-v.best);v.runs++;if(ccDr.right>v.best){v.best=ccDr.right;v.at=new Date().toISOString();}ccState.drills[s.id]=v;ccDr.end=true;ccChanged();
+ if(gain&&typeof celebrate==='function')celebrate({xp:gain*CC_XP.drill,title:ccDr.right===s.items.length?'Clean run!':'New best',sub:`${s.t}: ${ccDr.right} of ${s.items.length}`});
+ ccRender();
+}
+
+/* --- Tab: Mock round --- */
+function ccMockLeft(){const M=ccState.mock;if(!M.startedAt)return 45*60;const end=M.endedAt?Date.parse(M.endedAt):Date.now();return 45*60-(end-Date.parse(M.startedAt))/1000;}
+function ccMockHtml(){
+ const M=ccState.mock,l=ccLang(),src=CC_SRC[l],left=ccMockLeft(),running=M.startedAt&&!M.endedAt&&left>0;
+ const clock=`<div class="cc-clock${running?' on':''}${M.startedAt&&left<=0?' over':''}" id="ccClock">${M.startedAt?(left>0?probFmt(left):'Time\'s up'):'45:00'}</div>`;
+ const head=`<div class="card cc-mockhead"><div><div class="eyebrow">MOCK ROUND · MEETING ROOM BOOKING · 45 MINUTES</div><p class="cc-p" style="margin:6px 0 0">All three tests pass at the start, and the code still has bugs. Turn on the timer, record your screen if you can, and talk the whole time. Use Gemini only as a chat and type the changes yourself.</p></div><div class="cc-clockbox">${clock}${!M.startedAt?`<button class="btn primary" type="button" onclick="ccMockStart()">⏱ Start 45:00</button>`:`<button class="btn ghost" type="button" onclick="ccMockNew()">↺ New attempt</button>`}</div></div>`;
+ const tasks=`<div class="card"><h3>Your tasks</h3><ol class="cc-list">${CC_MOCK_TASKS.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div>`;
+ const files=`<div class="cc-top"><h3 style="margin:0">The code</h3>${ccLangHtml()}</div>${ccRunHtml(l,'mock')}${src.mock.map(([f,s])=>ccCode(f,s)).join('')}`;
+ const notes=`<div class="card"><h3>Your findings</h3><div class="sub">WHAT IS WRONG · HOW YOU KNOW · WHAT YOU CHANGED</div>${CC_MOCK_TASKS.map((t,i)=>`<label class="pb-sec cc-note"><span>Task ${i+1}</span><textarea rows="3" data-ccnote="${i}" placeholder="${i===3?'Each problem you found, with the input that shows it':'Your guess, the test that proves it, and your fix'}">${esc(M.notes[i]||'')}</textarea></label>`).join('')}<div class="pb-tools">${M.revealed?'':`<button class="btn primary" type="button" onclick="ccMockReveal()">I'm done: show the answers</button>`}<button class="btn ghost" type="button" onclick="ccMockCopy()">📋 Copy my notes for review</button><small id="ccSaved"></small></div></div>`;
+ let ans='';
+ if(M.revealed){
+  const sc=M.scores,ready=sc.every(x=>x>0);
+  ans=`<div class="card cc-ans" id="ccAns"><h3>Answers</h3><ol class="cc-list">${CC_MOCK_ANS.map(([h,p])=>`<li><b>${esc(h)}.</b> ${esc(p)}</li>`).join('')}</ol><p class="cc-p">One possible solution is below. Yours can look different, as long as you can explain it.</p>${ccCode(src.mockFix[0],src.mockFix[1])}</div>
+  <div class="card"><h3>Score yourself</h3><p class="cc-p">Practice only, not Google's marking sheet. Be strict. 3 in every row in both mock rounds means you are in good shape. If a row is still 1, give it a few more days.</p><div class="cc-score">${CC_SCORE_ROWS.map((r,ri)=>`<div class="cc-srow"><b>${r[0]}</b>${[1,2,3].map(v=>`<button type="button" class="cc-sbtn${sc[ri]===v?' on':''}" onclick="ccMockScore(${ri},${v})"><i>${v}</i>${esc(r[v])}</button>`).join('')}</div>`).join('')}</div><div class="pb-tools"><button class="btn primary" type="button" ${ready?'':'disabled'} onclick="ccMockSave()">Save this round</button>${ready?'':'<small>Pick 1, 2 or 3 in each row first.</small>'}</div></div>`;
+ }
+ const hist=M.rounds.length?`<div class="card"><h3>Your rounds</h3><div class="cc-hist">${M.rounds.slice().reverse().map(r=>`<div class="cc-hrow"><span>${esc(dLabel(r.d.slice(0,10)))}</span>${r.s.map((v,i)=>`<span class="pill ${v===3?'done':v===2?'todo':'hard'}">${CC_SCORE_ROWS[i][0]} ${v}</span>`).join('')}${r.m?`<small>${r.m} min</small>`:''}</div>`).join('')}</div></div>`:'';
+ return head+`<div class="grid2 cc-grid">${tasks}<div class="card"><h3>How to play</h3><ul class="cc-list"><li>Read the test file first, then service, then models.</li><li>For each task: say your guess, write a failing test, then fix.</li><li>Task 3: time it with 5,000 bookings before and after, and check the result is the same.</li><li>Write each finding below as you go. The answers stay hidden until you press "I'm done".</li></ul></div></div>`+files+notes+ans+hist;
+}
+function ccMockStart(){const M=ccState.mock;M.startedAt=new Date().toISOString();M.endedAt='';ccPersist();ccRender();}
+function ccMockNew(){const M=ccState.mock;const hasWork=Object.values(M.notes).some(x=>String(x).trim())&&!M.revealed;if(hasWork&&!confirm('Start a new attempt? Your current notes will be cleared.'))return;M.startedAt='';M.endedAt='';M.notes={};M.revealed=false;M.scores=[0,0,0];ccPersist();ccRender();}
+function ccMockReveal(){const M=ccState.mock;if(!Object.values(M.notes).some(x=>String(x).trim())&&!confirm('Your findings are empty. Show the answers anyway?'))return;M.revealed=true;if(M.startedAt&&!M.endedAt)M.endedAt=new Date().toISOString();ccPersist();ccRender();const a=document.getElementById('ccAns');if(a&&a.scrollIntoView)a.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'start'});}
+function ccMockScore(r,v){ccState.mock.scores[r]=v;ccPersist();ccRender();}
+function ccMockSave(){
+ const M=ccState.mock;if(!M.scores.every(x=>x>0))return;
+ const today=dateStamp(new Date()),first=!M.rounds.some(r=>r.d.slice(0,10)===today);
+ let m=0;if(M.startedAt){const end=M.endedAt?Date.parse(M.endedAt):Date.now();m=Math.max(1,Math.round((end-Date.parse(M.startedAt))/60000));}
+ M.rounds.push({d:new Date().toISOString(),s:M.scores.slice(),m});M.startedAt='';M.endedAt='';M.notes={};M.revealed=false;M.scores=[0,0,0];ccChanged();
+ const s=M.rounds[M.rounds.length-1].s,all3=s.every(x=>x===3);
+ if(typeof celebrate==='function')celebrate({xp:first?CC_XP.mock:0,title:all3?'3 in every row!':'Round saved',sub:all3?'Do one more round like this and you are in good shape':'Work on your lowest row next (Day 12 of the plan)',big:all3});
+ ccRender();
+}
+function ccMockBind(box){
+ let t=null;box.querySelectorAll('textarea[data-ccnote]').forEach(el=>el.addEventListener('input',()=>{const sv=document.getElementById('ccSaved');if(sv)sv.textContent='Saving…';clearTimeout(t);t=setTimeout(()=>{box.querySelectorAll('textarea[data-ccnote]').forEach(x=>ccState.mock.notes[x.dataset.ccnote]=x.value);ccPersist();const s2=document.getElementById('ccSaved');if(s2)s2.textContent='Saved';},400);}));
+}
+function ccMockCopy(){
+ const M=ccState.mock,box=document.getElementById('ccBody');if(box)box.querySelectorAll('textarea[data-ccnote]').forEach(x=>M.notes[x.dataset.ccnote]=x.value);ccPersist();
+ const text=`Act as the interviewer for a code comprehension round (debug and speed up an existing meeting room booking service, with an AI helper allowed). Review my findings below.\n\nFor each task, tell me whether I found the real problem, whether my proof and fix are convincing, and what I missed. Then score me 1 to 3 on prompting, output validation and debugging ownership, and ask me 3 follow-up questions.\n\n`+CC_MOCK_TASKS.map((t,i)=>`## Task ${i+1}: ${t}\n${String(M.notes[i]||'').trim()||'(empty)'}`).join('\n\n');
+ const i=ccClip.push(text)-1;ccCopyIdx(i);
+}
+function ccClockTick(){
+ const el=document.getElementById('ccClock');if(!el){ccStopClock();return;}
+ const M=ccState.mock;if(!M.startedAt||M.endedAt){ccStopClock();return;}
+ const left=ccMockLeft();
+ if(left<=0){el.textContent='Time\'s up';el.classList.add('over');el.classList.remove('on');ccStopClock();toast('45 minutes are up. Close it in three lines, then show the answers.');if(typeof playSound==='function')playSound('rank');return;}
+ el.textContent=probFmt(left);
+}
+function ccStopClock(){if(ccClock){clearInterval(ccClock);ccClock=null;}}
+
+/* --- Tab: 14-day plan --- */
+function ccPlanHtml(){
+ const done=ccPlanDone(),short=ccState.short,days=CC_PLAN.filter(([d])=>!short||CC_SHORT.includes(d));
+ const next=days.find(([d])=>!(ccState.plan['d'+d+':p']&&ccState.plan['d'+d+':a']));
+ const box=(d,k,label)=>{const on=!!ccState.plan['d'+d+':'+k];return `<label class="bl-item${on?' on':''}"><input type="checkbox" ${on?'checked':''} onchange="ccPlanTick(${d},'${k}',this.checked)"><span>${label}</span></label>`;};
+ return `<div class="card cc-planhead"><div><h3>14 days, about 2 hours a day</h3><p class="cc-p" style="margin:4px 0 0">75 minutes from this track plus 45 minutes of DSA with no AI, every day, because the rounds without AI are still there. Use Gemini only as a chat during practice, and don't open QuixBugs' answer folder before you finish (Gemini may know those answers too, which is why the first days have no AI). QuixBugs has Python and Java versions; if you work in C++, read and fix the Java one, since the habit matters more than the language.</p></div><div class="cc-planprog"><b>${done}</b><small>of 14 days done</small><label class="cc-short"><input type="checkbox" ${short?'checked':''} onchange="ccState.short=this.checked;ccPersist();ccRender()"> Only 7 days? Show the short plan</label></div></div>
+ <div class="mini" style="margin:0 0 10px">Links: <a href="https://github.com/jkoppel/QuixBugs" target="_blank" rel="noopener">QuixBugs</a> · <a href="https://github.com/python-humanize/humanize" target="_blank" rel="noopener">humanize</a> · <a href="https://docs.pytest.org/en/stable/how-to/parametrize.html" target="_blank" rel="noopener">pytest parametrize</a> · <a href="https://google.github.io/eng-practices/review/reviewer/looking-for.html" target="_blank" rel="noopener">Google's code review guide</a></div>
+ ${days.map(([d,t,items,link])=>{const full=ccState.plan['d'+d+':p']&&ccState.plan['d'+d+':a'];return `${d===1?'<div class="section-title"><div><h3>Week 1: read, debug, then add Gemini</h3></div></div>':''}${d===8||(short&&d===9&&!days.some(x=>x[0]===8))?'<div class="section-title"><div><h3>Week 2: bigger code, timer on</h3></div></div>':''}<div class="card cc-day${full?' done':''}${next&&next[0]===d?' next':''}"><div class="cc-dayn"><b>${d}</b><small>DAY</small></div><div class="cc-daymain"><h3>${esc(t)}${next&&next[0]===d?' <span class="pill todo">Up next</span>':''}</h3><ul class="cc-list">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${link?`<button class="btn ghost" type="button" onclick="${link[1]?`ccDrillStart('${link[1]}')`:`ccGo('${link[0]}')`}">${esc(link[2])} ›</button>`:''}</div><div class="cc-dayticks">${box(d,'p','Track work · 75 min')}${box(d,'a','DSA, no AI · 45 min')}</div></div>`;}).join('')}`;
+}
+function ccPlanTick(d,k,on){const key='d'+d+':'+k;if(on)ccState.plan[key]=new Date().toISOString();else delete ccState.plan[key];const full=ccState.plan['d'+d+':p']&&ccState.plan['d'+d+':a'];ccChanged();if(on&&full&&typeof celebrate==='function')celebrate({xp:CC_XP.plan,title:`Day ${d} done`,sub:d===14?'All 14 days. Good luck in the round.':`${ccPlanDone()} of 14 days`,big:d===14});else if(on&&typeof playSound==='function')playSound('solve');ccRender();}
+
+/* --- Page --- */
+const CC_TABS=[['guide','📘 Start here'],['example','🧾 Worked example'],['drills','🎯 Drills'],['mock','⏱ Mock round'],['plan','📅 14-day plan']];
+function ccGo(t){ccTab=t;if(t!=='drills')ccDr=null;ccRender();const b=document.getElementById('codecomp');if(b&&b.scrollIntoView)b.scrollIntoView({block:'start'});}
+function ccRender(){
+ const body=document.getElementById('ccBody'),tabs=document.getElementById('ccTabs');if(!body||!tabs)return;
+ ccClip=[];ccStopClock();
+ tabs.innerHTML=CC_TABS.map(([id,label])=>`<button type="button" class="btn cc-tab${ccTab===id?' on':''}" aria-pressed="${ccTab===id}" onclick="ccGo('${id}')">${label}</button>`).join('');
+ body.innerHTML=ccTab==='example'?ccWeHtml():ccTab==='drills'?ccDrillsHtml():ccTab==='mock'?ccMockHtml():ccTab==='plan'?ccPlanHtml():ccGuideHtml();
+ if(ccTab==='mock'){ccMockBind(body);const M=ccState.mock;if(M.startedAt&&!M.endedAt&&ccMockLeft()>0)ccClock=setInterval(ccClockTick,1000);}
+ const pg=document.getElementById('ccProg');
+ if(pg){const dr=CC_DRILLS.filter(s=>(ccState.drills[s.id]||{}).runs).length,best=ccState.mock.rounds.length?ccState.mock.rounds[ccState.mock.rounds.length-1].s.reduce((a,b)=>a+b,0):0;
+  pg.innerHTML=`<span class="pill ${ccState.we.done?'done':'todo'}">Worked example ${ccState.we.done?'✓':ccState.we.step+' / '+CC_WE.length}</span><span class="pill ${dr===CC_DRILLS.length?'done':'todo'}">Drills ${dr} / ${CC_DRILLS.length}</span><span class="pill ${ccState.mock.rounds.length?'done':'todo'}">Mock rounds ${ccState.mock.rounds.length}${best?` · last ${best} / 9`:''}</span><span class="pill ${ccPlanDone()===14?'done':'todo'}">Plan ${ccPlanDone()} / 14 days</span>`;}
+}
+
+/* --- Wiring: navigation, XP, sync and backups --- */
+const _xpEventsCC=xpEvents;
+xpEvents=function(){const ev=_xpEventsCC();try{ev.push(...ccXpEvents());}catch(e){}return ev;};
+const _syncCollectCC=syncCollect;
+syncCollect=function(){const o=_syncCollectCC();o.cc=ccState;return o;};
+const _syncApplyCC=syncApply;
+syncApply=function(x){_syncApplyCC(x);if(x&&x.cc&&typeof x.cc==='object'){const was=syncApplying;syncApplying=true;try{ccState=ccNorm(x.cc);ccPersist();}finally{syncApplying=was;}const v=document.getElementById('codecomp');if(v&&v.classList.contains('active'))ccRender();}};
+const _navCC=nav;
+nav=function(view){_navCC(view);if(view==='codecomp'){const t=document.getElementById('pageTitle');if(t)t.textContent='Code Comprehension';ccRender();}else ccStopClock();};
+if(document.getElementById('codecomp')&&document.getElementById('codecomp').classList.contains('active'))ccRender();
+
 </script>
 </body></html>
