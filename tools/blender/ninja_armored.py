@@ -23,7 +23,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene; scn.render.fps = 30
 scn.render.engine = 'CYCLES'; scn.cycles.device = 'CPU'; scn.cycles.samples = 16
 
-TYPES = ['cloth', 'leather', 'armor', 'hair', 'blade', 'glow']
+TYPES = ['cloth', 'leather', 'armor', 'hair', 'blade', 'glow', 'accent', 'skin', 'eye', 'iris']
 REGIONS = ['body', 'armor', 'head']
 MAT = {}
 def mat(region, mtype):
@@ -170,96 +170,103 @@ for sx, s in ((1, 'L'), (-1, 'R')):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0.458 * sx, -0.028, 0.965)); hp = act(); hp.scale = (0.012, 0.07, 0.06); hp.rotation_euler = (0, 0.03 * sx, 0); apply_tf(hp)
     finish(hp, 'armor', f'hand.{s}', [BEVEL(0.004, 2), FACET])
 
-# ---------- head: cloth hood, faceted horned helmet with a crest and visor slits ----------
+# ---------- head: a human face (skin, eyes, brows) inside a cloth hood, a cloth mask over nose and mouth, and a
+#            headband with a small steel plate; the face shows, so the hero reads as a person, not a robot ----------
 def head_shape(co):
     if co.z < 0: co.z *= 1.22; co.x *= 1 - min(0.3, -co.z * 2.0); co.y *= 1 - min(0.18, -co.z * 1.1)
     co.y *= 0.95
-bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=0.128, location=(0, 0, 1.73)); hood = act()
-for v in hood.data.vertices: head_shape(v.co)
-finish(hood, 'cloth', 'head')
-bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.137, location=(0, 0, 1.73)); helm = act()
-for v in helm.data.vertices:
+bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=0.118, location=(0, 0, 1.73)); face = act()
+for v in face.data.vertices:
     head_shape(v.co)
-    if v.co.y < -0.06 and abs(v.co.z) < 0.06: v.co.y -= 0.012 * (1 - abs(v.co.x) / 0.14)   # a pointed brow and nose guard
-cut(helm, (0, -0.03, 0), (0, 1, 0)); cut(helm, (0, 0, 0.085), (0, 0, 1))
-finish(helm, 'armor', 'head', [SOLID(0.008), FACET, BEVEL(0.0025)])
-bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.142, location=(0, 0, 1.73)); dome = act()   # helmet top, behind the visor
-for v in dome.data.vertices: head_shape(v.co)
-cut(dome, (0, 0, 0.02), (0, 0, -1)); cut(dome, (0, -0.06, 0), (0, -1, 0))
-finish(dome, 'armor', 'head', [SOLID(0.008), FACET, BEVEL(0.0025)])
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.005, 1.875)); crest = act(); crest.scale = (0.014, 0.25, 0.03); apply_tf(crest)
-for v in crest.data.vertices: v.co.z -= 1.9 * (v.co.y ** 2)
-finish(crest, 'armor', 'head', [BEVEL(0.006, 2), FACET])
+    if v.co.y < -0.07 and -0.04 < v.co.z < 0.02: v.co.y -= 0.012 * (1 - min(1, abs(v.co.x) / 0.03)) * (1 - min(1, abs(v.co.z + 0.01) / 0.03))   # nose bridge
+    if v.co.y < -0.06 and 0.005 < v.co.z < 0.03: v.co.y -= 0.006 * (1 - min(1, abs(abs(v.co.x) - 0.04) / 0.04))   # brow ridge
+finish(face, 'skin', 'head')
 for sx in (1, -1):
-    pts = [Vector((0.07 * sx, -0.06, 1.82)), Vector((0.11 * sx, -0.02, 1.9)), Vector((0.13 * sx, 0.06, 1.96)), Vector((0.135 * sx, 0.15, 1.99))]
-    for i in range(3):   # swept-back horn in three tapered sections
-        h = seg_cone(pts[i], pts[i + 1] + (pts[i + 1] - pts[i]) * 0.04, 0.024 * (1 - i / 3) + 0.003, 0.024 * (1 - (i + 1) / 3) + 0.002, 8); apply_tf(h)
-        finish(h, 'armor', 'head', [FACET, BEVEL(0.0015)])
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0.043 * sx, -0.135, 1.742)); e = act(); e.scale = (0.052, 0.012, 0.010); e.rotation_euler = (0, -0.3 * sx, 0); apply_tf(e)
-    finish(e, 'glow', 'head', [BEVEL(0.003, 2)])
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0.115 * sx, -0.05, 1.7)); ch = act(); ch.scale = (0.012, 0.09, 0.09); ch.rotation_euler = (0, 0, -0.35 * sx); apply_tf(ch)  # cheek guards
-    finish(ch, 'armor', 'head', [BEVEL(0.004, 2), FACET])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.0165, location=(0.038 * sx, -0.094, 1.738)); e = act(); finish(e, 'eye', 'head')
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.0085, location=(0.038 * sx, -0.1065, 1.738)); ir = act(); ir.scale = (1, 0.45, 1); apply_tf(ir); finish(ir, 'iris', 'head')
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0.04 * sx, -0.112, 1.763)); br = act(); br.scale = (0.036, 0.008, 0.007); br.rotation_euler = (0, 0.18 * sx, 0); apply_tf(br)
+    finish(br, 'hair', 'head', [BEVEL(0.003, 2)])
+bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=0.133, location=(0, 0, 1.73)); hood = act()
+for v in hood.data.vertices: head_shape(v.co)
+bm = bmesh.new(); bm.from_mesh(hood.data)   # open the hood around the eyes and brow
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < -0.04 and (f.calc_center_median().x / 0.088) ** 2 + ((f.calc_center_median().z - 0.025) / 0.043) ** 2 < 1], context='FACES')
+bm.to_mesh(hood.data); bm.free(); finish(hood, 'cloth', 'head', [SOLID(0.006)])
+bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=0.125, location=(0, 0, 1.73)); mask = act()
+for v in mask.data.vertices: head_shape(v.co)
+cut(mask, (0, 0, -0.016), (0, 0, 1)); cut(mask, (0, -0.02, 0), (0, 1, 0)); finish(mask, 'cloth', 'head', [SOLID(0.004)])
+bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.134, depth=0.022, location=(0, 0, 1.792)); hb = act(); hb.scale = (1, 0.92, 1); apply_tf(hb)
+finish(hb, 'accent', 'head', [SOLID(0.003)])
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.131, 1.79)); hp = act(); hp.scale = (0.075, 0.008, 0.032); apply_tf(hp)
+for v in hp.data.vertices: v.co.y += 0.9 * v.co.x ** 2
+finish(hp, 'armor', 'head', [BEVEL(0.004, 2)])
 bpy.ops.mesh.primitive_torus_add(major_radius=0.072, minor_radius=0.02, major_segments=32, minor_segments=10, location=(0, 0.005, 1.585)); cowl = act(); cowl.scale = (1.05, 1.0, 0.7); apply_tf(cowl); finish(cowl, 'cloth', 'neck')
 
-# ---------- cloth on spring chains: scarf tails, sash tails, helmet ribbons and a ponytail of hair cards ----------
+# ---------- cloth on spring chains: a long crimson scarf, sash tails, headband ribbons and a ponytail of hair cards ----------
 SPRUNG = []
-for c, (w, side, twist, mt) in {'scarf.L': (0.06, (1, 0, 0), 0.2, 'cloth'), 'scarf.R': (0.06, (1, 0, 0), -0.2, 'cloth'),
-                                'sash.L': (0.05, (1, 0, 0), 0.3, 'cloth'), 'sash.R': (0.045, (1, 0, 0), -0.25, 'cloth'),
-                                'ribbon.L': (0.034, (1, 0, 0), 0.6, 'cloth'), 'ribbon.R': (0.034, (1, 0, 0), -0.6, 'cloth')}.items():
+for c, (w, side, twist, mt) in {'scarf.L': (0.07, (1, 0, 0), 0.2, 'accent'), 'scarf.R': (0.07, (1, 0, 0), -0.2, 'accent'),
+                                'sash.L': (0.055, (1, 0, 0), 0.3, 'accent'), 'sash.R': (0.05, (1, 0, 0), -0.25, 'accent'),
+                                'ribbon.L': (0.03, (1, 0, 0), 0.6, 'accent'), 'ribbon.R': (0.03, (1, 0, 0), -0.6, 'accent')}.items():
     o = strip(c, SPRING[c][1], w, side, twist, 0.35); finish_mods = [SOLID(0.004), SUB(1)]
     SPRUNG.append((o, c)); finish(o, mt, {b: 0 for b in chain_bones(c)}, finish_mods, region='head' if c.startswith('ribbon') else 'body')
 R = random.Random(7)
-for k in range(9):   # hair cards fanned round the ponytail chain
-    a = (k / 9 - 0.5) * 1.6; off = Vector((math.sin(a) * 0.035, math.cos(a) * 0.02 - 0.01, 0.006 * R.random()))
+for k in range(11):   # hair cards fanned round the ponytail chain
+    a = (k / 11 - 0.5) * 1.7; off = Vector((math.sin(a) * 0.035, math.cos(a) * 0.02 - 0.01, 0.006 * R.random()))
     pts = [Vector(p) + off * (1 + 0.6 * i) for i, p in enumerate(SPRING['hair.C'][1])]
     o = strip('hair%d' % k, pts, 0.034, (math.cos(a), -math.sin(a) * 0.4, 0), 0.5 * (R.random() - 0.5), 0.85, rows=5)
     SPRUNG.append((o, 'hair.C')); finish(o, 'hair', {b: 0 for b in chain_bones('hair.C')}, [SOLID(0.0025)], region='head')
 
-# ---------- torso armour: faceted V-keel chest plate, back plate and abdomen bands ----------
+# ---------- clothes that move with the body: a gi jacket, loose sleeves and hakama trousers, made from copies of the
+#            body's own surface (so they keep its skin weights), pushed out and flared ----------
+def shell(name, keep, push, flare=lambda co: 0.0, mtype='cloth'):
+    me = body.data.copy(); o = bpy.data.objects.new(name, me); scn.collection.objects.link(o)
+    for vg in body.vertex_groups: o.vertex_groups.new(name=vg.name)
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not keep(v.co)], context='VERTS')
+    for v in bm.verts: v.co += v.normal * (push + flare(v.co))
+    bm.to_mesh(me); bm.free()
+    o.data.materials.clear(); o.data.materials.append(mat('body', mtype))
+    for p in o.data.polygons: p.use_smooth = True
+    parts.append((o, 'KEEP')); return o
+def copy_weights(dst, src):
+    dt = dst.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = src; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}
+    dt.vert_mapping = 'POLYINTERP_NEAREST'; dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
+    bpy.context.view_layer.objects.active = dst; bpy.ops.object.modifier_apply(modifier='dt')
+torso = lambda c: 0.98 < c.z < 1.52 and not (abs(c.x) > 0.2 and c.z < 1.43)
+gi = shell('gi', torso, 0.012, lambda c: 0.01 * max(0.0, 1.12 - c.z) / 0.14)
+sleeves = shell('sleeves', lambda c: abs(c.x) > 0.17 and 1.18 < c.z < 1.5, 0.014, lambda c: 0.03 * max(0.0, 1.38 - c.z) / 0.2)
+hakama = shell('hakama', lambda c: 0.44 < c.z < 1.02 and abs(c.x) < 0.24, 0.016, lambda c: 0.032 * max(0.0, 0.85 - c.z) / 0.4)
+for sx in (1, -1):   # crossed lapels of the gi
+    lp = strip('lapel', [(0.09 * sx, -0.07, 1.5), (0.02 * -sx, -0.15, 1.33), (-0.07 * sx, -0.135, 1.12)], 0.045, (1, 0, 0.3), 0.0, 0.0, rows=4)
+    finish(lp, 'cloth', 'chest', [SOLID(0.006)])
+
+# ---------- light armour: a leather chest guard, an obi sash, single shoulder plates, two-lame forearm guards,
+#            knee and shin guards over cloth shin wraps ----------
 def chest_fn(u, v):
-    zb = 1.165 + 0.15 * abs(u); zt = 1.465 + 0.07 * abs(u); z = zb + (zt - zb) * v
-    y = -0.158 + 0.045 * abs(u) + 0.085 * u * u + 0.055 * max(0.0, 0.45 - v) + 0.05 * max(0.0, v - 0.82)
-    return (0.212 * u * (1 - 0.12 * max(0.0, 0.4 - v)), y, z)
-cp = surface('chest', chest_fn, 16, 12, lambda c: (0, 0.0, c.z)); finish(cp, 'armor', 'chest', [SOLID(0.014), FACET, BEVEL(0.004, 2)])
-def back_fn(u, v):
-    z = 1.2 + 0.28 * v + 0.04 * abs(u); y = 0.118 + 0.02 * abs(u) - 0.075 * u * u + 0.03 * max(0.0, v - 0.8)
-    return (0.2 * u, y, z)
-bp = surface('back', back_fn, 14, 10, lambda c: (0, 0.0, c.z)); finish(bp, 'armor', 'chest', [SOLID(0.012), FACET, BEVEL(0.004, 2)])
-for k, z in enumerate((1.24, 1.18, 1.12)):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.146 - k * 0.006, depth=0.05, location=(0, 0, z)); ab = act(); ab.scale = (1.0, 0.76, 1); apply_tf(ab)
-    for v in ab.data.vertices:
-        if v.co.y < 0: v.co.y -= 0.012 * (1 - abs(v.co.x) / 0.15)   # a shallow keel to match the chest
-    cut(ab, (0, -0.02, 0), (0, 1, 0)); finish(ab, 'armor', 'spine', [SOLID(0.01), FACET, BEVEL(0.004, 2)])
-bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.165, depth=0.065, location=(0, 0, 1.03)); belt = act(); belt.scale = (1, 0.82, 1); apply_tf(belt)
-cut(belt, (0, 0, 0.03), (0, 0, 1)); cut(belt, (0, 0, -0.03), (0, 0, -1))
-finish(belt, 'leather', 'hips', [SOLID(0.012), BEVEL(0.003)])
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.15, 1.03)); bk = act(); bk.scale = (0.07, 0.025, 0.06); apply_tf(bk); finish(bk, 'armor', 'hips', [BEVEL(0.006, 3), FACET])
-for sx in (1, -1):
-    for k in range(2):   # two-lame tassets over the upper thighs
-        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.122 - k * 0.006, depth=0.12, location=(0.11 * sx, 0.0, 0.92 - k * 0.09)); ts = act(); ts.scale = (1.0, 0.9, 1); apply_tf(ts)
-        cut(ts, (0, -0.03, 0), (0, 1, 0)); cut(ts, (-0.06 * sx, 0, 0), (-sx, 0, 0))
-        finish(ts, 'armor', 'thigh.' + ('L' if sx > 0 else 'R'), [SOLID(0.009), FACET, BEVEL(0.004)])
-
-# ---------- arms: layered pauldrons and three-lame gauntlets ----------
+    zb = 1.21 + 0.12 * abs(u); zt = 1.44 + 0.06 * abs(u); z = zb + (zt - zb) * v
+    y = -0.168 + 0.04 * abs(u) + 0.085 * u * u + 0.05 * max(0.0, 0.45 - v) + 0.04 * max(0.0, v - 0.82)
+    return (0.175 * u, y, z)
+cp = surface('chest', chest_fn, 14, 10, lambda c: (0, 0.0, c.z)); finish(cp, 'leather', 'chest', [SOLID(0.01), FACET, BEVEL(0.003, 2)])
+bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.168, depth=0.085, location=(0, 0, 1.09)); obi = act(); obi.scale = (1, 0.8, 1); apply_tf(obi)
+cut(obi, (0, 0, 0.04), (0, 0, 1)); cut(obi, (0, 0, -0.04), (0, 0, -1)); finish(obi, 'accent', 'spine', [SOLID(0.012)])
+bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.172, depth=0.03, location=(0, 0, 1.03)); belt = act(); belt.scale = (1, 0.82, 1); apply_tf(belt)
+cut(belt, (0, 0, 0.014), (0, 0, 1)); cut(belt, (0, 0, -0.014), (0, 0, -1)); finish(belt, 'leather', 'hips', [SOLID(0.01), BEVEL(0.002)])
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.152, 1.03)); bk = act(); bk.scale = (0.05, 0.02, 0.04); apply_tf(bk); finish(bk, 'armor', 'hips', [BEVEL(0.005, 2)])
 for sx, s in ((1, 'L'), (-1, 'R')):
-    for k in range(3):
-        r = 0.108 - k * 0.012
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=r, location=(0.218 * sx, 0, 1.48 - k * 0.045)); pd = act(); pd.scale = (1.1, 1.05, 0.68); pd.rotation_euler = (0, 0.45 * sx, 0); apply_tf(pd)
-        cut(pd, (0, 0, -0.01), (0, 0, -1)); cut(pd, (-0.03 * sx, 0, 0), (-sx, 0, 0))
-        finish(pd, 'armor', 'upperarm.' + s, [SOLID(0.01), FACET, BEVEL(0.004, 2)])
-    for k in range(3):
-        a = Vector((0.335 * sx, 0.0, 1.19)).lerp(Vector((0.41 * sx, -0.018, 1.04)), k / 3); b = Vector((0.335 * sx, 0.0, 1.19)).lerp(Vector((0.41 * sx, -0.018, 1.04)), (k + 1.25) / 3)
-        lm = seg_cone(a, b, 0.064 - k * 0.004, 0.058 - k * 0.004, 10); apply_tf(lm); cut(lm, (-0.012 * sx, 0, 0), (-sx, 0.3, 0))
-        finish(lm, 'armor', 'forearm.' + s, [SOLID(0.006), FACET, BEVEL(0.003)])
-
-# ---------- legs ----------
-for sx, s in ((1, 'L'), (-1, 'R')):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.075, location=(0.11 * sx, -0.055, 0.52)); kg = act(); kg.scale = (0.95, 0.7, 1.1); apply_tf(kg)
-    cut(kg, (0, -0.01, 0), (0, 1, 0)); finish(kg, 'armor', 'shin.' + s, [SOLID(0.008), FACET, BEVEL(0.003)])
-    gr = seg_cone((0.11 * sx, -0.005, 0.46), (0.11 * sx, 0.02, 0.17), 0.083, 0.064, 12); apply_tf(gr)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=0.1, location=(0.222 * sx, 0, 1.47)); pd = act(); pd.scale = (1.05, 1.0, 0.62); pd.rotation_euler = (0, 0.5 * sx, 0); apply_tf(pd)
+    cut(pd, (0, 0, -0.005), (0, 0, -1)); cut(pd, (-0.03 * sx, 0, 0), (-sx, 0, 0)); finish(pd, 'armor', 'upperarm.' + s, [SOLID(0.008), FACET, BEVEL(0.003, 2)])
+    for k in range(2):
+        a = Vector((0.34 * sx, -0.002, 1.17)).lerp(Vector((0.41 * sx, -0.018, 1.04)), k / 2); b = Vector((0.34 * sx, -0.002, 1.17)).lerp(Vector((0.41 * sx, -0.018, 1.04)), (k + 1.2) / 2)
+        lm = seg_cone(a, b, 0.06 - k * 0.004, 0.055 - k * 0.004, 12); apply_tf(lm); cut(lm, (-0.012 * sx, 0, 0), (-sx, 0.3, 0))
+        finish(lm, 'armor', 'forearm.' + s, [SOLID(0.005), FACET, BEVEL(0.003)])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.07, location=(0.11 * sx, -0.06, 0.52)); kg = act(); kg.scale = (0.95, 0.7, 1.05); apply_tf(kg)
+    cut(kg, (0, -0.01, 0), (0, 1, 0)); finish(kg, 'armor', 'shin.' + s, [SOLID(0.007), FACET, BEVEL(0.003)])
+    gr = seg_cone((0.11 * sx, -0.01, 0.44), (0.11 * sx, 0.015, 0.19), 0.078, 0.062, 12); apply_tf(gr)
     for v in gr.data.vertices:
-        if v.co.y < 0.0: v.co.y -= 0.01 * (1 - min(1, abs(v.co.x - 0.11 * sx) / 0.07))   # a ridge down the shin
-    cut(gr, (0, 0.0, 0), (0, 1, 0)); finish(gr, 'armor', 'shin.' + s, [SOLID(0.007), FACET, BEVEL(0.003)])
+        if v.co.y < 0.0: v.co.y -= 0.008 * (1 - min(1, abs(v.co.x - 0.11 * sx) / 0.07))
+    cut(gr, (0, 0.0, 0), (0, 1, 0)); finish(gr, 'armor', 'shin.' + s, [SOLID(0.006), FACET, BEVEL(0.003)])
+    for k in range(5):   # cloth wraps round the shins
+        z = 0.42 - k * 0.055; bpy.ops.mesh.primitive_torus_add(major_radius=0.066 - k * 0.002, minor_radius=0.008, major_segments=24, minor_segments=6, location=(0.11 * sx, 0.012, z)); w = act()
+        w.rotation_euler = (0.12 * (1 if k % 2 else -1), 0, 0); apply_tf(w); finish(w, 'cloth', 'shin.' + s)
     cuff = seg_cone((0.11 * sx, 0.02, 0.17), (0.11 * sx, 0.02, 0.1), 0.066, 0.064, 24); apply_tf(cuff); finish(cuff, 'leather', 'shin.' + s, [SOLID(0.006)])
 
 # ---------- back sheath and katana ----------
@@ -289,6 +296,7 @@ chain_of = {id(o): c for o, c in SPRUNG}
 for o, bn in parts:
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if bn == 'KEEP': continue
     if id(o) in chain_of:
         for b, lst in chain_weights(o, chain_of[id(o)]).items():
             vg = o.vertex_groups.get(b) or o.vertex_groups.new(name=b)
@@ -348,7 +356,7 @@ def build(m, mtype):
     if mtype == 'armor':
         wear = _math('MULTIPLY', mrange(point, 0.56, 0.64), mrange(n1, 0.56, 0.7))  # only the sharpest exposed edges, broken up by noise
         scr = mrange(N('ShaderNodeTexNoise', Vector=N('ShaderNodeMapping', Vector=obj, Scale=(160.0, 6.0, 6.0)).outputs[0], Scale=4.0, Detail=2.0).outputs['Fac'], 0.62, 0.7)
-        base = mix(mix((0.05, 0.055, 0.072, 1), (0.068, 0.066, 0.088, 1), n1), (0.3, 0.3, 0.33, 1), wear)
+        base = mix(mix((0.2, 0.205, 0.22, 1), (0.25, 0.25, 0.27, 1), n1), (0.5, 0.5, 0.52, 1), wear)
         base = mix(base, (0.03, 0.028, 0.03, 1), _math('MULTIPLY', grime, 0.7))
         rough = mixf(mixf(0.34, 0.22, wear), 0.72, grime); rough = _math('ADD', rough, _math('MULTIPLY', scr, -0.1))
         metal = mixf(1.0, 0.4, grime)
@@ -357,17 +365,18 @@ def build(m, mtype):
         glow = _math('MULTIPLY', lines, mrange(point, 0.5, 0.49, 1.0, 0.0))
         height = _math('ADD', _math('MULTIPLY', lines, -0.6), _math('ADD', _math('MULTIPLY', scr, -0.3), _math('MULTIPLY', n2, 0.15)))
         bump_s = 0.25
-    elif mtype == 'cloth':
+    elif mtype in ('cloth', 'accent'):
         weave = _math('MULTIPLY', N('ShaderNodeTexWave', Vector=obj, Scale=260.0, _wave_type='BANDS', _bands_direction='X').outputs['Fac'], N('ShaderNodeTexWave', Vector=obj, Scale=260.0, _wave_type='BANDS', _bands_direction='Y').outputs['Fac'])
         dust = _math('MULTIPLY', mrange(geo.outputs['Position'] if False else N('ShaderNodeSeparateXYZ', Vector=obj).outputs['Z'], 0.6, 0.05), mrange(n1, 0.3, 0.7))
-        base = mix(mix((0.03, 0.032, 0.055, 1), (0.05, 0.05, 0.08, 1), n1), (0.35, 0.29, 0.22, 1), _math('MULTIPLY', dust, 0.45))
+        c0, c1 = ((0.3, 0.025, 0.03, 1), (0.4, 0.04, 0.045, 1)) if mtype == 'accent' else ((0.06, 0.064, 0.078, 1), (0.085, 0.088, 0.1, 1))
+        base = mix(mix(c0, c1, n1), (0.35, 0.29, 0.22, 1), _math('MULTIPLY', dust, 0.45))
         base = mix(base, (0.015, 0.015, 0.02, 1), _math('MULTIPLY', grime, 0.6))
         rough = mixf(0.88, 0.97, dust); metal = 0.0; glow = 0.0
         height = _math('ADD', _math('MULTIPLY', weave, 0.25), _math('MULTIPLY', n1, 0.3)); bump_s = 0.35
     elif mtype == 'leather':
         crease = mrange(N('ShaderNodeTexVoronoi', Vector=obj, Scale=45.0, _feature='DISTANCE_TO_EDGE').outputs['Distance'], 0.0, 0.05)
         wear = _math('MULTIPLY', mrange(point, 0.52, 0.58), mrange(n1, 0.4, 0.6))
-        base = mix(mix((0.06, 0.042, 0.03, 1), (0.1, 0.07, 0.05, 1), n1), (0.22, 0.16, 0.11, 1), wear)
+        base = mix(mix((0.13, 0.08, 0.05, 1), (0.18, 0.115, 0.07, 1), n1), (0.3, 0.21, 0.14, 1), wear)
         base = mix(base, (0.02, 0.015, 0.012, 1), _math('MULTIPLY', grime, 0.6))
         rough = mixf(mixf(0.62, 0.45, wear), 0.85, grime); metal = 0.0; glow = 0.0
         height = _math('ADD', _math('MULTIPLY', crease, 0.4), _math('MULTIPLY', n2, 0.2)); bump_s = 0.3
@@ -379,6 +388,13 @@ def build(m, mtype):
     elif mtype == 'blade':
         base = (0.8, 0.82, 0.86, 1); rough = mixf(0.18, 0.3, n2); metal = 1.0
         glow = mrange(point, 0.53, 0.6); height = n2; bump_s = 0.05
+    elif mtype == 'skin':   # warm skin with faint blotches and darker creases
+        base = mix(mix((0.5, 0.33, 0.25, 1), (0.56, 0.37, 0.28, 1), n1), (0.42, 0.24, 0.2, 1), _math('MULTIPLY', grime, 0.5))
+        rough = mixf(0.48, 0.6, n2); metal = 0.0; glow = 0.0; height = _math('MULTIPLY', n2, 0.3); bump_s = 0.12
+    elif mtype == 'eye':
+        base = (0.82, 0.8, 0.76, 1); rough = 0.08; metal = 0.0; glow = 0.0; height = 0.0; bump_s = 0.0
+    elif mtype == 'iris':
+        base = (0.07, 0.045, 0.03, 1); rough = 0.06; metal = 0.0; glow = 0.0; height = 0.0; bump_s = 0.0
     else:  # glow: the eye slits
         base = (0.05, 0.05, 0.08, 1); rough = 0.3; metal = 0.0; glow = 1.0; height = 0.0; bump_s = 0.0
     bump = N('ShaderNodeBump', Strength=min(1.0, bump_s * 2.2), Distance=0.004)

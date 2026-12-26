@@ -33,10 +33,14 @@ const SURF = {
   armor: { detail: 'brushed', scale: 22, k: 0.35, phys: m => { m.anisotropy = 0.45; m.anisotropyRotation = Math.PI / 2; } },
   blade: { detail: 'brushed', scale: 40, k: 0.25, phys: m => { m.anisotropy = 0.8; } },
   glow: { detail: null, phys: () => {} },
+  accent: { detail: 'weave', scale: 38, k: 0.5, phys: m => { m.sheen = 1; m.sheenColor = new THREE.Color(0xc04848); m.sheenRoughness = 0.5; } },
+  skin: { detail: null, phys: m => { m.sheen = 0.35; m.sheenColor = new THREE.Color(0xffb8a0); m.sheenRoughness = 0.6; m.envMapIntensity = 0.7; } },
+  eye: { detail: null, phys: m => { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } },
+  iris: { detail: null, phys: m => { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } },
 };
 export function heroMaterial(name, M, glow, U) {
   const [reg, type] = (name || 'body.cloth').split('.'), T = M[reg] || M.body, S = SURF[type] || SURF.cloth;
-  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : 2.2 };
+  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : type === 'skin' || type === 'eye' || type === 'iris' ? 0 : 2.2 };
   const m = M.low ? new THREE.MeshStandardMaterial(P) : new THREE.MeshPhysicalMaterial(P);
   if (!M.low) S.phys(m);
   m.userData.surface = type; m.userData.baseGlow = P.emissiveIntensity;

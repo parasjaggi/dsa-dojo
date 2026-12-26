@@ -263,10 +263,13 @@ export function create(root, api) {
     const key = kind + biome.name; if (realKits[key]) return realKits[key];
     const bark = REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: biome.name === 'snow' ? 0xd0ccc8 : 0xffffff, roughness: 1 }), 'bark', 0.7, 1.5);
     addOccluderFade(bark);
-    const parts = [[REALS.KIT[`tree_${kind}_bark`], bark]];
-    if (kind !== 'dead') {
+    if (kind === 'bamboo') { bark.color.set(0x86ad52); bark.roughness = 0.5; }
+    if (kind === 'cactus') bark.color.set(0x6f9a4e);
+    const crystalMat = kind === 'crystal' && new THREE.MeshStandardMaterial({ color: biome.leaf, emissive: 0x3a40c0, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.86, envMapIntensity: 1.6 });
+    const parts = [[REALS.KIT[`tree_${kind}_bark`], crystalMat || bark]];
+    if (kind !== 'dead' && REALS.KIT[`tree_${kind}_leaves`]) {
       const leaf = new THREE.MeshStandardMaterial({ map: REALS.TEX[kind === 'pine' ? 'leaves_pine' : 'leaves_broad'], alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.78,
-        color: biome.name === 'autumn' ? 0xffa060 : biome.name === 'snow' ? 0xc8d4cc : biome.name === 'swamp' ? 0x9aa070 : 0xffffff });
+        color: kind === 'bamboo' ? 0xb8e080 : biome.name === 'autumn' ? 0xffa060 : biome.name === 'snow' ? 0xc8d4cc : biome.name === 'swamp' ? 0x9aa070 : 0xffffff });
       addTranslucency(leaf, 0.55); addOccluderFade(leaf); addWind(leaf); parts.push([REALS.KIT[`tree_${kind}_leaves`], leaf]);
     }
     return (realKits[key] = { parts });
@@ -282,8 +285,9 @@ export function create(root, api) {
       else { const t = { x, y, z, r: rand() * 6.28, s: 0.5 + rand() * 1.6, sy: 0.6 + rand() * 0.5 }; rocks.push(t); if (t.s > 0.7) addBlock(x, z, t.s * 0.85); }
     }
     const grp = new THREE.Group(); grp.userData.cx = cx; props.add(grp); propGroups.push(grp);
-    const realKind = REAL && REALS.KIT.tree_broad_bark ? { round: 'broad', pine: 'pine', dead: 'dead' }[biome.tree] : null;
-    if (realKind) trees.forEach(t => { t.s *= realKind === 'pine' ? 0.75 : 0.85; });
+    const realKind = REAL && REALS.KIT.tree_broad_bark ? { round: 'broad', pine: 'pine', dead: 'dead', bamboo: REALS.KIT.tree_bamboo_bark && 'bamboo', cactus: REALS.KIT.tree_cactus_bark && 'cactus', crystal: REALS.KIT.tree_crystal_bark && 'crystal' }[biome.tree] : null;
+    if (realKind) trees.forEach(t => { t.s *= { pine: 0.75, bamboo: 0.9, cactus: 0.75, crystal: 0.8 }[realKind] || 0.85; });
+    if (REAL && REALS.KIT.prop_bush) groundDetail(cx, cz, biome, n, grp, rocks);
     const kit = realKind ? realTreeKit(realKind, biome) : treeKit(biome.tree, biome.leaf); if (!REAL) kit.parts.forEach(([, m]) => { if (!m.userData.cel) { m.userData.cel = true; addCel(m); } });
     const tg = scatterInstanced(kit, trees); grp.add(tg); if (!REAL) outlineInstances(tg, 0.045, biome.tree !== 'crystal');
     const rockMat = REAL ? REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: new THREE.Color(biome.rock).lerp(new THREE.Color(0xffffff), 0.55), roughness: 1 }), 'rock', 0.4, 1.3)
@@ -297,6 +301,31 @@ export function create(root, api) {
     }
   }
   const lavaPools = [], propGroups = [];
+  // the forest floor: bushes, flower patches, fallen logs and pebbles, chosen to suit each land
+  const detailMats = {};
+  function groundDetail(cx, cz, biome, n, grp, rocks) {
+    const b = biome.name, K = REALS.KIT, dry = b === 'canyon' || b === 'volcano', cold = b === 'snow';
+    const dm = detailMats[b] || (detailMats[b] = (() => {
+      const leaf = new THREE.MeshStandardMaterial({ map: REALS.TEX.leaves_broad, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.8, color: b === 'autumn' ? 0xe0a060 : dry ? 0xa8a060 : cold ? 0xb8c8c0 : b === 'swamp' ? 0x8a9a60 : 0xd8f0b0 });
+      addTranslucency(leaf, 0.5); addWind(leaf); addOccluderFade(leaf);
+      const bark = REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xd8c8b8, roughness: 1 }), 'bark', 0.9, 1.4); addOccluderFade(bark);
+      const flower = new THREE.MeshStandardMaterial({ vertexColors: false, color: b === 'crystal' ? 0x9ad8ff : b === 'autumn' ? 0xffc040 : b === 'bamboo' ? 0xffe0f0 : 0xff7fa8, roughness: 0.6, emissive: b === 'crystal' ? 0x3050ff : 0x000000, emissiveIntensity: 0.6 });
+      return { leaf, bark, flower };
+    })());
+    const bushes = [], flowers = [], logs = [];
+    for (let i = 0; i < n * (dry ? 0.25 : cold ? 0.35 : 0.7); i++) {
+      const x = cx + (rand() - 0.5) * 112, z = cz + (rand() - 0.5) * 112, wi = walkInfo(x, z); if (wi.d < 1.2 || wi.dLake < 2) continue;
+      if (ARCH.length && !archFree(x, z, 0.6)) continue;
+      const y = height(x, z, wi) - 0.05, roll = rand();
+      if (roll < 0.5) bushes.push({ x, y, z, r: rand() * 6.28, s: 0.6 + rand() * 0.8 });
+      else if (roll < 0.8 && !dry && !cold && b !== 'volcano') flowers.push({ x, y, z, r: rand() * 6.28, s: 0.8 + rand() * 0.7 });
+      else if (roll < 0.86 && wi.d > 3) { const t = { x, y: y + 0.05, z, r: rand() * 6.28, s: 0.7 + rand() * 0.5 }; logs.push(t); const c = Math.cos(t.r), sn = Math.sin(t.r); addBlock(x + c * 1.1 * t.s, z - sn * 1.1 * t.s, 0.35 * t.s); addBlock(x - c * 1.1 * t.s, z + sn * 1.1 * t.s, 0.35 * t.s); addBlock(x, z, 0.35 * t.s); }
+      else rocks.push({ x, y: y - 0.05, z, r: rand() * 6.28, s: 0.12 + rand() * 0.3, sy: 0.5 + rand() * 0.4 });   // pebbles
+    }
+    if (bushes.length) grp.add(scatterInstanced({ parts: [[K.prop_bush, dm.leaf], [K.prop_bush_wood, dm.bark]] }, bushes));
+    if (flowers.length) grp.add(scatterInstanced({ parts: [[K.prop_flowers, dm.flower]] }, flowers, false));
+    if (logs.length) grp.add(scatterInstanced({ parts: [[K.prop_log, dm.bark]] }, logs));
+  }
   // ink outlines for instanced props: an inflated back-face copy with smoothed normals so the line has no cracks
   // the outline fades with the same dither as the tree it belongs to, so nothing dark is left standing in front of the hero
   function propOutline(width, windy) {
@@ -420,6 +449,22 @@ export function create(root, api) {
       }
       for (const a of list) { const c = Math.cos(a.yaw), sn = Math.sin(a.yaw); for (const [ox, oz, r] of FOOT[kind]) solids.push([a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, r]); }
     }
+    // around each house: stone lanterns by the door, clay pots against the walls and a bit of fence
+    if (REALS.KIT.prop_lantern) {
+      const lan = [], pots = [], fen = [];
+      for (const a of ARCH) {
+        if (a.kind !== 'house') continue; const c = Math.cos(a.yaw), sn = Math.sin(a.yaw);
+        const at = (ox, oz, list, yaw = 0, s = 1, r = 0) => { const x = a.x + ox * c + oz * sn, z = a.z - ox * sn + oz * c, wi = walkInfo(x, z); if (wi.dLake < 1) return; list.push({ x, y: height(x, z) - 0.05, z, r: a.yaw + yaw, s }); if (r) addBlock(x, z, r); };
+        at(-1.9, 3.3, lan, 0, 1, 0.35); at(1.9, 3.3, lan, 0, 1, 0.35);
+        at(3.05, 1.3, pots, 0.3, 1.1, 0.3); at(3.1, 0.5, pots, 1.4, 0.8, 0.25); at(-3.05, -1.5, pots, 2, 1, 0.3);
+        at(-4.3, 0.2, fen, Math.PI / 2, 1); at(4.6, -1.8, fen, Math.PI / 2, 1);
+      }
+      const potMat = REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xc87850, roughness: 1 }), 'sand', 1.4, 0.8);
+      const glowMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb050, emissiveIntensity: 2.6 }); glowMat.userData.noAO = true;
+      if (lan.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_lantern, AM.stone], [REALS.KIT.prop_lantern_glow, glowMat]] }, lan));
+      if (pots.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_pot, potMat]] }, pots));
+      if (fen.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_fence, AM.wood]] }, fen));
+    }
   }
 
   // ---------------- sprites: player, monsters, guardians ----------------
@@ -450,7 +495,7 @@ export function create(root, api) {
       vec3 c = vec3(0.35, 0.8, 1.0); gl_FragColor = vec4(c * (f * 2.2 + hex * 0.35 * (0.3 + f)), 1.0); }` });
   const mobs = [];
   function addMob(r, k, guardian) {
-    const art = r.boss.art, base = r.boss.rot || 0, hue = guardian ? base : base + [40, -50, 110][k % 3];
+    const art = r.boss.art, base = r.boss.rot || 0, hue = guardian ? base : base + [12, -14, 24][k % 3];
     const home = guardian ? r.guardPos.clone() : r.center.clone().add(new THREE.Vector2(Math.cos(k * 2.1 + r.idx) * 15, Math.sin(k * 2.1 + r.idx) * 13));
     const lvl = r.idx + (r.tk === 'dp' ? 1 : 0);
     const m = {
