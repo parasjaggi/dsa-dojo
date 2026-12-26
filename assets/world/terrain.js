@@ -64,20 +64,21 @@ export function colorTexture(hf, colorFn) {
 // One instanced mesh of grass blades that travels with the player. Each blade wraps around inside a square field,
 // reads ground height and density from the heightfield texture, takes its colour from the biome map,
 // sways in the wind, and glows when the low sun shines through it.
-export function makeGrass(ht, colTex, count = 26000, field = 64) {
-  const seg = 4, pos = [], uv = [];
-  for (let s = 0; s <= seg; s++) { const t = s / seg, w = 0.07 * (1 - t * 0.85); pos.push(-w, t, 0, w, t, 0); uv.push(0, t, 1, t); }
+// opts.width: blade width (the realistic look uses thin blades); opts.dry: how much the tips fade to straw
+export function makeGrass(ht, colTex, count = 26000, field = 64, opts = {}) {
+  const seg = 4, pos = [], uv = [], bw = opts.width || 0.07;
+  for (let s = 0; s <= seg; s++) { const t = s / seg, w = bw * (1 - t * 0.85); pos.push(-w, t, 0, w, t, 0); uv.push(0, t, 1, t); }
   const idx = []; for (let s = 0; s < seg; s++) { const a = s * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const geo = new THREE.InstancedBufferGeometry(); geo.setIndex(idx); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const r = rng(808), off = new Float32Array(count * 4); for (let i = 0; i < count; i++) off.set([r(), r(), r(), r()], i * 4);
   geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4)); geo.instanceCount = count;
-  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uHeight: { value: ht.tex }, uInfo: { value: ht.info }, uSize: { value: ht.size }, uCol: { value: colTex }, uCenter: { value: new THREE.Vector2() }, uField: { value: field }, uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 0.8, 0.6) }, uAmb: { value: new THREE.Color(0.35, 0.35, 0.4) }, uPush: { value: new THREE.Vector3(0, -99, 0) } }]);
+  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uHeight: { value: ht.tex }, uInfo: { value: ht.info }, uSize: { value: ht.size }, uCol: { value: colTex }, uCenter: { value: new THREE.Vector2() }, uDry: { value: opts.dry || 0 }, uTall: { value: opts.tall || 1 }, uField: { value: field }, uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 0.8, 0.6) }, uAmb: { value: new THREE.Color(0.35, 0.35, 0.4) }, uPush: { value: new THREE.Vector3(0, -99, 0) } }]);
   const mat = new THREE.ShaderMaterial({
     uniforms, fog: true, side: THREE.DoubleSide,
     vertexShader: `
       #include <fog_pars_vertex>
-      attribute vec4 aOff; uniform sampler2D uHeight, uCol; uniform vec4 uInfo; uniform vec2 uSize, uCenter; uniform float uField, uTime; uniform vec3 uPush;
-      varying vec3 vCol; varying float vT; varying vec3 vN; varying vec3 vW;
+      attribute vec4 aOff; uniform sampler2D uHeight, uCol; uniform vec4 uInfo; uniform vec2 uSize, uCenter; uniform float uField, uTime, uTall; uniform vec3 uPush;
+      varying vec3 vCol; varying float vT, vR; varying vec3 vN; varying vec3 vW;
       vec4 hgt(vec2 w){ vec2 g = (w - uInfo.xy) / uInfo.z; vec2 f = fract(g); ivec2 i = ivec2(floor(g)); ivec2 m = ivec2(uSize) - 2; i = clamp(i, ivec2(0), m);
         vec4 a = texelFetch(uHeight, i, 0), b = texelFetch(uHeight, i + ivec2(1, 0), 0), c = texelFetch(uHeight, i + ivec2(0, 1), 0), d = texelFetch(uHeight, i + ivec2(1, 1), 0);
         return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
@@ -86,7 +87,7 @@ export function makeGrass(ht, colTex, count = 26000, field = 64) {
         vec4 h = hgt(base); float dens = h.y;
         float keep = step(aOff.z, dens);
         float edge = 1.0 - smoothstep(uField * 0.36, uField * 0.5, length(base - uCenter));
-        float tall = (0.45 + aOff.w * 0.65) * keep * edge * (0.5 + dens * 0.6);
+        float tall = (0.45 + aOff.w * 0.65) * keep * edge * (0.5 + dens * 0.6) * uTall; vR = fract(aOff.w * 17.31);
         float ang = aOff.z * 31.4; vec2 rd = vec2(cos(ang), sin(ang));
         float t = position.y; vT = t;
         // wind: a travelling gust wave plus flutter; bend grows with height squared
@@ -103,9 +104,10 @@ export function makeGrass(ht, colTex, count = 26000, field = 64) {
       }`,
     fragmentShader: `
       #include <fog_pars_fragment>
-      uniform vec3 uSunDir, uSunCol, uAmb; varying vec3 vCol; varying float vT; varying vec3 vN; varying vec3 vW;
+      uniform vec3 uSunDir, uSunCol, uAmb; uniform float uDry; varying vec3 vCol; varying float vT, vR; varying vec3 vN; varying vec3 vW;
       void main(){
         vec3 c = vCol * mix(0.38, 1.12, vT);
+        c = mix(c, vec3(0.62, 0.54, 0.34) * (0.8 + vR * 0.4), uDry * smoothstep(0.2, 1.0, vT) * (0.35 + vR * 0.65));
         float dif = max(dot(normalize(vN), uSunDir), 0.0) * 0.6 + 0.4;
         vec3 v = normalize(vW - cameraPosition); float sss = pow(max(dot(v, uSunDir), 0.0), 4.0) * vT;
         vec3 lit = c * (uAmb + uSunCol * dif * 0.55) + c * uSunCol * sss * 0.9;

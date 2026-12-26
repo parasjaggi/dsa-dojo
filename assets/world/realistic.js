@@ -3,8 +3,9 @@
 // without UV work. Every set is albedo + normal + ORM (R = ambient occlusion, G = roughness, B = metalness).
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-export const SETS = ['stone', 'rock', 'sand', 'wood', 'metal'];
+export const SETS = ['stone', 'rock', 'sand', 'wood', 'metal', 'bark'];
 const BASE = new URL('./tex/', import.meta.url).href;
 export const TEX = {};               // TEX.stone = { albedo, normal, orm } textures shared by every material
 let res = '';                         // '' = 2K, '_1k' = 1K
@@ -32,8 +33,15 @@ export async function loadRealistic(lowSpec) {
     const lat = (v - 0.5) * Math.PI, phi = (u - 0.5) * 2 * Math.PI;
     sunDir.set(Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat)).normalize();
   }));
+  // leaf atlases (alpha) and the Blender scenery kit: trees, ruins, arches, stairs, watchtowers and houses
+  for (const n of ['leaves_broad', 'leaves_pine']) jobs.push(new THREE.TextureLoader().loadAsync(BASE + n + '.png').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; TEX[n] = t; }));
+  jobs.push(new GLTFLoader().loadAsync(new URL('./models/world-kit.glb', import.meta.url).href).then(g => {
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse(o => { if (o.isMesh) { const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.computeBoundingBox(); KIT[o.name] = geo; } });
+  }).catch(() => {}));
   await Promise.all(jobs);
 }
+export const KIT = {};               // KIT.tree_broad_bark, KIT.house ... geometries from tools/blender/world_kit.py
 // swap every set between 2K and 1K in place; every material keeps working because they share the texture objects
 export function setTextureRes(low) {
   const want = low ? '_1k' : ''; if (want === res || !TEX.stone) return; res = want;
@@ -89,8 +97,14 @@ export function terrainPBR(mat) {
     sh.fragmentShader = 'uniform sampler2D sA, sN, sO, rA, rN, rO; varying vec3 vTW; varying vec3 vTN;\n' + TRI_PARS + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `
         vec3 gN = normalize(vTN); vec3 tw3 = triW(gN); float slope = 1.0 - gN.y;
-        float rockM = smoothstep(0.22, 0.42, slope + (texture2D(sA, vTW.xz * 0.013).r - 0.5) * 0.25);
         vec2 sp = vTW.xz * 0.16, sp2 = vTW.xz * 0.035;
+        // height blending (the Terrain3D idea): the base amount of rock comes from slope and altitude, then each
+        // layer's own height (its AO) decides which one shows, so rock pokes up through sand in crisp, natural shapes
+        float rockA = clamp(smoothstep(0.16, 0.46, slope) + smoothstep(8.0, 15.0, vTW.y) * 0.55 + (texture2D(sA, vTW.xz * 0.013).r - 0.5) * 0.3, 0.0, 1.0);
+        float hS = texture2D(sO, sp).r, hR = triTex(rO, vTW * 0.11, tw3).r;
+        float ma = max(hS + 1.0 - rockA, hR + rockA) - 0.22;
+        float bS = max(hS + 1.0 - rockA - ma, 0.0), bR = max(hR + rockA - ma, 0.0);
+        float rockM = bR / (bS + bR + 1e-4);
         vec3 sandC = texture2D(sA, sp).rgb * mix(vec3(1.0), texture2D(sA, sp2).rgb * 1.6, 0.35) * 0.72;
         vec3 rockC = triTex(rA, vTW * 0.11, tw3).rgb * 0.85;
         vec4 sandO = texture2D(sO, sp), rockO = triTex(rO, vTW * 0.11, tw3);
