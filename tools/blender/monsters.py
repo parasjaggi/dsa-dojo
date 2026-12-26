@@ -93,6 +93,53 @@ class Creature:
             apply_tf(o, True); s.color(o, color); o.data.materials.clear(); o.data.materials.append(s.mat(kind))
             for p in o.data.polygons: p.use_smooth = smooth
             s.parts.append((o, bone))
+    # Film-level surface detail: a copy of the body is subdivided to about half a million faces and sculpted by
+    # layered displacement per surface (muscle lumps, scales and wrinkles on skin, cracks on stone, ridges on horn,
+    # pitting on armour, folds on cloth). Its colour (with crevices darkened by curvature) and its surface normals are
+    # then baked onto the game mesh's UVs, so the light in the game sees every scale without the extra geometry.
+    def detail(s, b, res):
+        vl = bpy.context.view_layer; bpy.ops.object.select_all(action='DESELECT'); b.select_set(True); vl.objects.active = b
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.006); bpy.ops.object.mode_set(mode='OBJECT')
+        hi = bpy.data.objects.new('hi', b.data.copy()); s.scn.collection.objects.link(hi); hi.matrix_world = b.matrix_world
+        kinds = [m.name.split('.')[0] for m in b.data.materials]
+        for i, k in enumerate(kinds):
+            vg = hi.vertex_groups.get('k_' + k) or hi.vertex_groups.new(name='k_' + k)
+            vg.add(list({v for p in hi.data.polygons if p.material_index == i for v in p.vertices}), 1.0, 'REPLACE')
+        hi.modifiers.new('sub', 'SUBSURF').levels = 3
+        def disp(kind, tex, scale, strength, **kw):
+            if 'k_' + kind not in hi.vertex_groups: return
+            t = bpy.data.textures.new(kind + tex, tex); t.noise_scale = scale
+            for k_, v_ in kw.items(): setattr(t, k_, v_)
+            d = hi.modifiers.new(kind + tex, 'DISPLACE'); d.texture = t; d.strength = strength; d.vertex_group = 'k_' + kind; d.texture_coords = 'LOCAL'; d.mid_level = 0.5
+        disp('skin', 'CLOUDS', 0.22, 0.03 if s.name != 'elder' else 0.006)   # muscle and sinew
+        if s.name != 'elder': disp('skin', 'VORONOI', 0.018, 0.007, distance_metric='DISTANCE')    # scales (people have none)
+        disp('skin', 'CLOUDS', 0.035, 0.005, noise_depth=4)                  # wrinkles
+        disp('rock', 'VORONOI', 0.07, 0.035); disp('rock', 'CLOUDS', 0.025, 0.012)
+        disp('horn', 'MARBLE', 0.02, 0.005); disp('armor', 'CLOUDS', 0.015, 0.0025)
+        disp('cloth', 'WOOD', 0.05, 0.006 if s.name != 'elder' else 0.003, wood_type='BANDNOISE', turbulence=8.0)
+        vl.objects.active = hi
+        for m in list(hi.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+        hm = bpy.data.materials.new('hiBake'); hm.use_nodes = True; nt = hm.node_tree; nt.nodes.clear(); N = nt.nodes.new; Lk = nt.links.new
+        out = N('ShaderNodeOutputMaterial'); em = N('ShaderNodeEmission'); at = N('ShaderNodeVertexColor'); at.layer_name = 'Col'; geo = N('ShaderNodeNewGeometry')
+        mr = N('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.44; mr.inputs['From Max'].default_value = 0.56; mr.inputs['To Min'].default_value = 0.55; mr.inputs['To Max'].default_value = 1.15
+        mul = N('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs['Factor'].default_value = 1.0
+        Lk(geo.outputs['Pointiness'], mr.inputs['Value']); Lk(at.outputs['Color'], mul.inputs[6]); Lk(mr.outputs['Result'], mul.inputs[7]); Lk(mul.outputs[2], em.inputs['Color']); Lk(em.outputs[0], out.inputs[0])
+        hi.data.materials.clear(); hi.data.materials.append(hm)
+        imgs = {'albedo': bpy.data.images.new(s.name + '_albedo', res, res), 'normal': bpy.data.images.new(s.name + '_normal', res, res)}
+        imgs['normal'].colorspace_settings.name = 'Non-Color'
+        nodes = []
+        for m in b.data.materials:
+            m.use_nodes = True; tn = m.node_tree.nodes.new('ShaderNodeTexImage'); m.node_tree.nodes.active = tn; nodes.append(tn)
+        bk = s.scn.render.bake; bk.target = 'IMAGE_TEXTURES'; bk.use_selected_to_active = True; bk.cage_extrusion = 0.02; bk.max_ray_distance = 0.045; bk.margin = 6
+        s.scn.cycles.samples = 1
+        bpy.ops.object.select_all(action='DESELECT'); hi.select_set(True); b.select_set(True); vl.objects.active = b
+        for kind, btype in (('albedo', 'EMIT'), ('normal', 'NORMAL')):
+            for tn in nodes: tn.image = imgs[kind]
+            bpy.ops.object.bake(type=btype)
+            imgs[kind].filepath_raw = os.path.join(OUT, f'{s.name}_{kind}.png'); imgs[kind].file_format = 'PNG'; imgs[kind].save()
+        for m, tn in zip(b.data.materials, nodes): m.node_tree.nodes.remove(tn)
+        bk.use_selected_to_active = False; s.scn.cycles.samples = 16
+        bpy.data.objects.remove(hi); print('DETAIL', s.name, flush=True)
     def finish(s, anims, height):
         b = s.body
         bpy.ops.object.select_all(action='DESELECT'); b.select_set(True); s.rig.select_set(True); bpy.context.view_layer.objects.active = s.rig
@@ -114,6 +161,7 @@ class Creature:
             a = ao.data[i].color[0]; c = col.data[i].color; k = 0.35 + 0.65 * a
             col.data[i].color = (c[0] * k, c[1] * k, c[2] * k, 1)
         b.data.color_attributes.remove(ao); b.data.color_attributes.active_color = b.data.color_attributes['Col']
+        if os.environ.get('NODETAIL') != '1': s.detail(b, int(os.environ.get('RES', 1024)))
         tri = b.modifiers.new('tri', 'TRIANGULATE'); bpy.ops.object.modifier_apply(modifier='tri')
         # animations
         PB = s.rig.pose.bones
@@ -397,10 +445,12 @@ def elder(name, P):
     c.part(hd, 'head', (0.6, 0.43, 0.33), 'skin')
     bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.04, location=(0, 0.02, 1.79)); c.part(act(), 'head', (0.88, 0.88, 0.86), 'cloth')   # topknot
     for x in (1, -1):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.014, location=(0.034 * x, -0.118, 1.68)); c.part(act(), 'head', (0.05, 0.05, 0.06), 'glow')
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.014, location=(0.034 * x, -0.112, 1.685)); c.part(act(), 'head', (0.85, 0.84, 0.8), 'horn')
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.0075, location=(0.034 * x, -0.124, 1.685)); c.part(act(), 'head', (0.06, 0.05, 0.05), 'horn')
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0.036 * x, -0.12, 1.705)); br = act(); br.scale = (0.045, 0.012, 0.014); br.rotation_euler = (0, -0.3 * x, 0); apply_tf(br); c.part(br, 'head', (0.92, 0.92, 0.9), 'cloth')
         c.part(seg_cone((0.03 * x, -0.12, 1.635), (0.09 * x, -0.12, 1.55), 0.012, 0.004, 6), 'head', (0.92, 0.92, 0.9), 'cloth')   # moustache
         bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.05, location=(0.32 * x, -0.27, 0.97)); c.part(act(), f'hand.{"L" if x > 0 else "R"}', (0.6, 0.43, 0.33), 'skin')
+    c.part(seg_cone((0, -0.118, 1.69), (0, -0.142, 1.645), 0.018, 0.008, 8), 'head', (0.6, 0.43, 0.33), 'skin')   # nose
     R = random.Random(5)
     for k in range(18):   # a long beard of white strands
         ox = (k / 17 - 0.5) * 0.1; p0 = Vector((ox, -0.11, 1.62)); p1 = p0 + Vector((ox * 0.3, -0.04 + R.uniform(-0.01, 0.01), -0.22 - R.uniform(0, 0.12)))

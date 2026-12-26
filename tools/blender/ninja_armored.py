@@ -205,24 +205,34 @@ for v in cap.data.vertices: head_shape(v.co)
 bm = bmesh.new(); bm.from_mesh(cap.data)
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if (lambda c: (c.y < -0.035 and c.z < 0.045) or c.z < -0.065 + (0.0 if c.y > 0.04 else 0.05) or (abs(c.x) > 0.09 and c.z < 0.02 and c.y < 0.04))(f.calc_center_median())], context='FACES')
 bm.to_mesh(cap.data); bm.free(); finish(cap, 'hair', 'head', [SOLID(0.006)])
-spikes = []
-for k in range(20):   # swept-back spikes: up and back from the crown, out and down at the back and sides
-    a = R_.uniform(-2.6, 2.6); el = R_.uniform(0.15, 1.1); base = Vector((math.sin(a) * math.cos(el) * 0.115, math.cos(a) * math.cos(el) * 0.115 * 0.95 + 0.01, math.sin(el) * 0.11 + 0.012)) + Vector((0, 0, 1.735))
-    if base.y < -0.06: continue
-    d = (base - Vector((0, -0.02, 1.7))).normalized() + Vector((0, 1.3, 0.25)); d.normalize()
-    L = R_.uniform(0.06, 0.11); spikes.append(seg_cone(base, base + d * L, R_.uniform(0.03, 0.042), 0.003, 6))
-for k in range(7):    # a fringe that falls over the forehead and the headband
-    x = (k - 3) * 0.024; base = Vector((x, -0.085, 1.82)); tipv = base + Vector((x * 0.35 + R_.uniform(-0.01, 0.01), -0.035, -R_.uniform(0.05, 0.075)))
-    spikes.append(seg_cone(base, tipv, 0.018, 0.002, 6))
-for sx in (1, -1):    # longer locks in front of the ears
-    base = Vector((0.1 * sx, -0.045, 1.79)); spikes.append(seg_cone(base, base + Vector((0.012 * sx, -0.012, -0.11)), 0.016, 0.002, 6))
+spikes = []; streak = []
+for k in range(22):   # long strands combed straight back over the skull into the tie at the back
+    a = (k / 21 - 0.5) * 2.4; x0 = math.sin(a) * 0.1; base = Vector((x0, -0.075 + abs(a) * 0.03, 1.835 - abs(a) * 0.03))
+    mid = Vector((x0 * 1.12, 0.02, 1.86 - abs(a) * 0.035)); end = Vector((x0 * 0.5, 0.11, 1.78))
+    o1 = seg_cone(base, mid, 0.024, 0.02, 6); o2 = seg_cone(mid, end, 0.02, 0.006, 6)
+    (streak if k in (7, 8) else spikes).extend([o1, o2])
+for sx in (1, -1):    # one loose lock falls by each temple
+    base = Vector((0.085 * sx, -0.07, 1.8)); spikes.append(seg_cone(base, base + Vector((0.02 * sx, -0.015, -0.085)), 0.014, 0.002, 6))
+for o in streak: apply_tf(o); finish(o, 'glow', 'head')
 for o in spikes: apply_tf(o); finish(o, 'hair', 'head')
 bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.134, depth=0.022, location=(0, 0, 1.792)); hb = act(); hb.scale = (1, 0.92, 1); apply_tf(hb)
 finish(hb, 'accent', 'head', [SOLID(0.003)])
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.131, 1.79)); hp = act(); hp.scale = (0.075, 0.008, 0.032); apply_tf(hp)
 for v in hp.data.vertices: v.co.y += 0.9 * v.co.x ** 2
 finish(hp, 'armor', 'head', [BEVEL(0.004, 2)])
-bpy.ops.mesh.primitive_torus_add(major_radius=0.072, minor_radius=0.02, major_segments=32, minor_segments=10, location=(0, 0.005, 1.585)); cowl = act(); cowl.scale = (1.05, 1.0, 0.7); apply_tf(cowl); finish(cowl, 'cloth', 'neck')
+bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=0.124, location=(0, 0, 1.73)); hm_ = act()   # steel half-mask over nose and mouth
+for v in hm_.data.vertices: head_shape(v.co)
+cut(hm_, (0, 0, -0.006), (0, 0, 1)); cut(hm_, (0, -0.035, 0), (0, 1, 0)); finish(hm_, 'armor', 'head', [SOLID(0.004), BEVEL(0.002, 1)])
+def on_mask(x, z):   # a point on the mask's surface, a hair outside it
+    dz = (z - 1.73) / (1.2 if z < 1.73 else 1.0); r = max(0.0, 0.1285 ** 2 - x * x - dz * dz) ** 0.5
+    return (x, -r * 0.95, z)
+bolt = [on_mask(x, z) for x, z in ((0.03, 1.72), (0.055, 1.703), (0.042, 1.699), (0.07, 1.678), (0.058, 1.69), (0.08, 1.668))]
+for a_, b_ in zip(bolt, bolt[1:]): o_ = seg_cone(a_, b_, 0.0035, 0.0035, 5); apply_tf(o_); finish(o_, 'glow', 'head')   # the lightning engraving
+bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.079, depth=0.07, location=(0, 0.008, 1.592)); col_ = act(); col_.scale = (1.08, 1.0, 1.0); apply_tf(col_)   # high coat collar
+for v in col_.data.vertices:
+    if v.co.z > 1.592: v.co.x *= 1.1; v.co.y = (v.co.y - 0.008) * 1.1 + 0.008
+bm_ = bmesh.new(); bm_.from_mesh(col_.data); bmesh.ops.delete(bm_, geom=[f for f in bm_.faces if abs(f.normal.z) > 0.9 or (f.calc_center_median().y < -0.07 and abs(f.calc_center_median().x) < 0.02)], context='FACES'); bm_.to_mesh(col_.data); bm_.free()
+finish(col_, 'cloth', 'neck', [SOLID(0.008)])
 
 # ---------- cloth on spring chains: a long crimson scarf, sash tails, headband ribbons and a ponytail of hair cards ----------
 SPRUNG = []
@@ -257,6 +267,7 @@ def copy_weights(dst, src):
 torso = lambda c: 0.98 < c.z < 1.52 and not (abs(c.x) > 0.2 and c.z < 1.43)
 gi = shell('gi', torso, 0.012, lambda c: 0.01 * max(0.0, 1.12 - c.z) / 0.14)
 sleeves = shell('sleeves', lambda c: abs(c.x) > 0.17 and 1.18 < c.z < 1.5, 0.014, lambda c: 0.03 * max(0.0, 1.38 - c.z) / 0.2)
+coat = shell('coat', lambda c: 0.5 < c.z < 1.06 and (c.y > -0.02 or abs(c.x) > 0.15), 0.03, lambda c: 0.05 * max(0.0, 0.95 - c.z) / 0.45)
 hakama = shell('hakama', lambda c: 0.44 < c.z < 1.02 and abs(c.x) < 0.24, 0.016, lambda c: 0.032 * max(0.0, 0.85 - c.z) / 0.4)
 for sx in (1, -1):   # crossed lapels of the gi
     lp = strip('lapel', [(0.09 * sx, -0.07, 1.5), (0.02 * -sx, -0.15, 1.33), (-0.07 * sx, -0.135, 1.12)], 0.045, (1, 0, 0.3), 0.0, 0.0, rows=4)
@@ -297,6 +308,15 @@ sh = seg_cone((0.2, 0.17, 1.05), (-0.22, 0.15, 1.62), 0.026, 0.022, 16); apply_t
 sd = (Vector((-0.22, 0.15, 1.62)) - Vector((0.2, 0.17, 1.05))).normalized()
 for p in (Vector((0.2, 0.17, 1.05)), Vector((-0.22, 0.15, 1.62))):
     cap = seg_cone(p - sd * 0.025, p + sd * 0.025, 0.031, 0.031, 16); apply_tf(cap); finish(cap, 'armor', 'chest', [BEVEL(0.004)])
+hb = rig.data.bones['hand.R']; hm = rig.matrix_world @ hb.matrix_local
+place = Matrix.Translation(hm @ Vector((0, 0.06, 0))) @ (hm.to_3x3() @ Euler((math.radians(-95), 0, 0)).to_matrix()).to_4x4()
+# 'sword' follows the hand; 'sheath' sits on the back. The game moves the sword bone onto the sheath bone to put the
+# blade away and back to the hand to draw it, so both bones describe the same sword, in hand and in its sheath.
+bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); eb = rig.data.edit_bones
+sw = eb.new('sword'); sw.head = place @ Vector((0, 0, 0)); sw.tail = place @ Vector((0, 0, 0.2)); sw.parent = eb['hand.R']; sw.align_roll(place.to_3x3() @ Vector((0, -1, 0)))
+top, bot = Vector((-0.22, 0.15, 1.62)), Vector((0.2, 0.17, 1.05)); d_ = (bot - top).normalized()
+sk = eb.new('sheath'); sk.head = top - d_ * 0.135; sk.tail = sk.head + d_ * 0.2; sk.parent = eb['chest'] if 'chest' in eb else eb['spine']; sk.align_roll(Vector((0, 1, 0)))
+bpy.ops.object.mode_set(mode='OBJECT')
 grip = seg_cone((0, 0, -0.13), (0, 0, 0.115), 0.019, 0.017, 10); grip.scale = (1, 1.35, 1); apply_tf(grip)   # an oval grip
 wraps = []
 for k in range(9):    # diamond wrap of the grip
@@ -308,7 +328,7 @@ bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.004, 0.14)); habaki = act
 bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.02, depth=0.014, location=(0, 0, -0.135)); kashira = act(); kashira.scale = (1, 1.35, 1); apply_tf(kashira)   # pommel cap
 bme = bpy.data.meshes.new('blade'); bm = bmesh.new(); prof = []
 for i in range(25):
-    t = i / 24; prof.append(((t ** 2) * 0.05 - (0.017 * (1 - t ** 3) + 0.002) * 0.4, 0.15 + t * 0.8, (0.0175 * (1 - t ** 3) + 0.003) * 1.1, 0.0075 * (1 - 0.55 * t)))
+    t = i / 24; prof.append(((t ** 2) * 0.085 - (0.017 * (1 - t ** 3) + 0.002) * 0.4, 0.15 + t * 0.8, (0.0175 * (1 - t ** 3) + 0.003) * 1.2, 0.0095 * (1 - 0.5 * t)))
 # six-sided section: cutting edge, the two ridge lines (shinogi), the two spine faces and the spine
 vs = [(bm.verts.new((0, cy - w * 0.95, z)), bm.verts.new((th * 0.85, cy - w * 0.05, z)), bm.verts.new((th, cy + w * 0.75, z)), bm.verts.new((0, cy + w, z)),
        bm.verts.new((-th, cy + w * 0.75, z)), bm.verts.new((-th * 0.85, cy - w * 0.05, z))) for (cy, z, w, th) in prof]
@@ -318,11 +338,9 @@ tip = bm.verts.new((0, prof[-1][0] - 0.004, 0.965))
 for k in range(6): bm.faces.new((vs[-1][k], vs[-1][(k + 1) % 6], tip))
 bm.faces.new(list(reversed(vs[0])))
 bm.to_mesh(bme); bm.free(); blade = bpy.data.objects.new('Blade', bme); scn.collection.objects.link(blade)
-hb = rig.data.bones['hand.R']; hm = rig.matrix_world @ hb.matrix_local
-place = Matrix.Translation(hm @ Vector((0, 0.06, 0))) @ (hm.to_3x3() @ Euler((math.radians(-95), 0, 0)).to_matrix()).to_4x4()
 for o, mt in [(grip, 'leather'), (tsuba, 'armor'), (habaki, 'armor'), (kashira, 'armor'), (blade, 'blade')] + [(w_, 'cloth') for w_ in wraps]:
     o.matrix_world = place @ o.matrix_world; bpy.context.view_layer.objects.active = o; apply_tf(o)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); finish(o, mt, 'hand.R', region='armor')
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); finish(o, mt, 'sword', region='armor')
 
 # ---------- join: rigid parts follow one bone, cloth follows its spring chain, the undersuit keeps automatic weights ----------
 chain_of = {id(o): c for o, c in SPRUNG}
@@ -401,7 +419,7 @@ def build(m, mtype):
     elif mtype in ('cloth', 'accent'):
         weave = _math('MULTIPLY', N('ShaderNodeTexWave', Vector=obj, Scale=260.0, _wave_type='BANDS', _bands_direction='X').outputs['Fac'], N('ShaderNodeTexWave', Vector=obj, Scale=260.0, _wave_type='BANDS', _bands_direction='Y').outputs['Fac'])
         dust = _math('MULTIPLY', mrange(geo.outputs['Position'] if False else N('ShaderNodeSeparateXYZ', Vector=obj).outputs['Z'], 0.6, 0.05), mrange(n1, 0.3, 0.7))
-        c0, c1 = ((0.3, 0.025, 0.03, 1), (0.4, 0.04, 0.045, 1)) if mtype == 'accent' else ((0.06, 0.064, 0.078, 1), (0.085, 0.088, 0.1, 1))
+        c0, c1 = ((0.3, 0.025, 0.03, 1), (0.4, 0.04, 0.045, 1)) if mtype == 'accent' else ((0.11, 0.125, 0.145, 1), (0.15, 0.165, 0.19, 1))   # storm grey
         base = mix(mix(c0, c1, n1), (0.35, 0.29, 0.22, 1), _math('MULTIPLY', dust, 0.45))
         base = mix(base, (0.015, 0.015, 0.02, 1), _math('MULTIPLY', grime, 0.6))
         rough = mixf(0.88, 0.97, dust); metal = 0.0; glow = 0.0

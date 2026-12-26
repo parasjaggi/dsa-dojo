@@ -156,16 +156,17 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const model = SU.clone(gltf.scene); body.add(model);
   const U = { rim: { value: new THREE.Color(kind === 'dp' ? 0xffb070 : 0x9ff0ff) }, rimStr: { value: 0.9 }, flash: { value: 0 } };
-  const grad = toonRamp(), mats = [];
+  const grad = toonRamp(), mats = [], blades = [];
   model.traverse(o => {
     if (!o.isMesh) return;
     const src = o.material;
+    if (/blade/.test(src.name || '')) blades.push(o);   // the katana's steel, hidden while it is in the sheath
     // realistic style: keep the model's own PBR materials, no toon bands or ink lines (the armoured hero arrives in PR 2)
     if (opts.realistic) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
       const M = opts.maps;
       if (M) {  // armoured hero: per-surface physical materials over the three baked texture sets
-        const m = heroMaterial(src.name, M, opts.glow || 0x7b6cff, U); U.rimStr.value = 0.12; o.material = m; mats.push(m); return;
+        const m = heroMaterial(src.name, M, opts.glow || 0x4fb8ff, U); U.rimStr.value = 0.12; o.material = m; mats.push(m); return;
       }
       if (src.metalness < 0.5) src.roughness = Math.max(src.roughness, 0.6); mats.push(src); return;
     }
@@ -176,7 +177,22 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   });
   addOutlines(model, opts.realistic ? 0.0055 : 0.011);   // ink lines: thin on the detailed hero, bold on the toon one
   const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  { const g = new Set(blades.map(m => m.geometry)); model.traverse(o => { if (o.userData.isOutline && g.has(o.geometry)) blades.push(o); }); }   // and its ink line
   const springs = makeSprings(bones, root);
+  // the katana rests in its sheath on the back and is drawn for a fight: the sword bone moves between the hand and
+  // a socket bone on the sheath, so the same blade is either in the hand or sheathed, never both
+  const swordRest = bones.sword && bones.sheath ? { parent: bones.sword.parent, p: bones.sword.position.clone(), q: bones.sword.quaternion.clone() } : null;
+  let armed = true;
+  function setArmed(on) {
+    if (!swordRest || on === armed) return; armed = on; const b = bones.sword;
+    if (on) { swordRest.parent.add(b); b.position.copy(swordRest.p); b.quaternion.copy(swordRest.q); }
+    else { bones.sheath.add(b); b.position.set(0, 0, 0); b.quaternion.identity(); }
+    // the curved steel is a little longer than the straight scabbard, so it is hidden while sheathed: only the grip
+    // and guard show above the mouth of the sheath, as on a real sword
+    for (const m of blades) m.visible = on;
+    drawFlash = 1;
+  }
+  let drawFlash = 0;
   const lookQ = new THREE.Quaternion(), lookE = new THREE.Euler(), lookV = new THREE.Vector3(); let lookYaw = 0, lookPitch = 0;
   // soft contact shadow under the feet so the hero never looks like it floats
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
@@ -194,6 +210,9 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
 
   // ---------- animation ----------
   const mixer = new THREE.AnimationMixer(model), A = {}, W = {};
+  // the sword and sheath bones are rigid: their keys only repeat the rest pose, and would pull a sheathed sword back to
+  // its in-hand offset every frame, so they are dropped and setArmed alone places the sword
+  for (const c of gltf.animations) c.tracks = c.tracks.filter(t => !/^(sword|sheath)\./.test(t.name));
   for (const c of gltf.animations) { const a = mixer.clipAction(c); A[c.name] = a; W[c.name] = 0; }
   for (const n of LOOPS) { A[n].play(); A[n].setEffectiveWeight(0); }
   for (const n in SHOTS) if (A[n]) { A[n].setLoop(THREE.LoopOnce, 1); A[n].clampWhenFinished = true; }
@@ -251,6 +270,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
       if (!s.dead) { rag.ragdollStop(); rag = null; wasDead = false; springs.reset(); }
       else { springs.update(dt); rag.ragdollApply(); U.flash.value = 0; model.visible = true; if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = 0.2; } return; }
     }
+    if (s.armed !== undefined) setArmed(!!s.armed || !!(shot && /slash|heavy|blast|awaken/.test(shot.name)) || !!s.dead);
     root.position.copy(s.pos);
     const targetYaw = Math.atan2(s.faceX, s.faceZ); let dy = targetYaw - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * 11);
     root.rotation.y = yaw;
@@ -308,5 +328,5 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     model.visible = !s.blink;
     if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = s.dead ? 0.2 : 0.35; blob.visible = root.visible; }
   }
-  return { root, update, setVisible, play, ragdoll, has: n => !!A[n], aura: auraMat, bones, mixer, springs, _ghosts: ghosts, mats };
+  return { root, update, setVisible, play, setArmed, get armed() { return armed; }, ragdoll, has: n => !!A[n], aura: auraMat, bones, mixer, springs, _ghosts: ghosts, mats };
 }
