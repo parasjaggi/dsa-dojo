@@ -14,7 +14,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, treeKit, addWind, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim } from './gfx.js';
 import { makeHero } from './hero.js';
-import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial } from './anime.js';
+import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial, loadHeroMaps } from './anime.js';
 import { makeAnimeSky, makeMountains, addCel, makeTorii, makeLantern, makePagoda, DOFShader, SanitizeShader, GradeShader } from './scenery.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CSM } from 'three/addons/csm/CSM.js';
@@ -31,7 +31,10 @@ export const STYLE = (() => { try { const q = new URLSearchParams(location.searc
 const REAL = STYLE === 'realistic';
 // low-spec devices start on the lowest quality tier: no cascaded shadows, no AO, 1K textures
 const LOWSPEC = (() => { try { return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || /Mobi|Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
-export function preload() { return Promise.all([...['sd', 'dp'].map(k => loadNinja(k).then(g => { NINJA[k] = g; })), REAL ? REALS.loadRealistic(LOWSPEC) : null]); }
+export function preload() {
+  const heroes = REAL ? [loadNinja('armored').then(g => { NINJA.armored = g; }), loadHeroMaps().then(m => { NINJA.maps = m; })] : ['sd', 'dp'].map(k => loadNinja(k).then(g => { NINJA[k] = g; }));
+  return Promise.all([...heroes.map(p => p.catch(e => console.warn('hero model', e))), REAL ? REALS.loadRealistic(LOWSPEC) : null]);
+}
 const ELDERS = ['Elder Kaito', 'Spirit Ren', 'Elder Mira', 'Sage Hoshi', 'Spirit Asha', 'Elder Taro', 'Sage Lumi', 'Spirit Kenji', 'Elder Noor', 'Sage Ishaan', 'Spirit Aiko', 'Elder Rohan', 'Sage Yuki', 'Spirit Dev', 'Elder Sora', 'Sage Priya', 'Spirit Arjun', 'Elder Hana', 'Sage Vikram'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -342,7 +345,9 @@ export function create(root, api) {
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z) && walkable(saved.x, saved.z)) player.pos.set(saved.x, 0, saved.z);
   const playerGroup = new THREE.Group(); scene.add(playerGroup);
   // your ninja walks the System Design road; on the Design Patterns road you take your flame-sword form
-  const heroes = NINJA.sd && NINJA.dp ? { sd: makeAnimeHero('sd', scene, NINJA.sd, { realistic: REAL }), dp: makeAnimeHero('dp', scene, NINJA.dp, { realistic: REAL }) } : { sd: makeHero('sd', scene), dp: makeHero('dp', scene) };
+  // realistic look: the armoured ninja, with blue-violet energy lines on the System Design road and ember lines on the Patterns road
+  const heroes = REAL && NINJA.armored && NINJA.maps ? { sd: makeAnimeHero('sd', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0x7b6cff }), dp: makeAnimeHero('dp', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0xff7a30 }) }
+    : NINJA.sd && NINJA.dp ? { sd: makeAnimeHero('sd', scene, NINJA.sd, { realistic: REAL }), dp: makeAnimeHero('dp', scene, NINJA.dp, { realistic: REAL }) } : { sd: makeHero('sd', scene), dp: makeHero('dp', scene) };
   playerGroup.add(heroes.sd.root, heroes.dp.root); heroes.dp.setVisible(false);
   player.faceDir = new THREE.Vector2(0, 1); player.atkT = -1; const heroPlay = n => { const h = heroes[player.formKey || 'sd']; return h.play ? h.play(n) : 0; };
   function setForm() { const want = player.pos.x < -20 ? 'dp' : 'sd'; if (player.formKey === want) return; heroes.sd.setVisible(want === 'sd'); heroes.dp.setVisible(want === 'dp'); if (player.formKey) bursts.fire(player.pos.clone().setY(player.pos.y + 1.3), want === 'dp' ? 0xff7a30 : 0x7fe8ff, 1.4); player.formKey = want; }
