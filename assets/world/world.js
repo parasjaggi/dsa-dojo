@@ -17,12 +17,21 @@ import { makeHero } from './hero.js';
 import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial } from './anime.js';
 import { makeAnimeSky, makeMountains, addCel, makeTorii, makeLantern, makePagoda, DOFShader, SanitizeShader, GradeShader } from './scenery.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CSM } from 'three/addons/csm/CSM.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import * as REALS from './realistic.js';
+import { DUSTY_MOUNTAINS } from './scenery.js';
 import { buildHeightfield, heightTexture, colorTexture, makeGrass, GodRaysShader, installAerialFog, makeCaustics } from './terrain.js';
 
 const STEP = 1 / 60;
 // The Blender-made ninja models load before the world is built; without them the older procedural hero is used.
 const NINJA = {};
-export function preload() { return Promise.all(['sd', 'dp'].map(k => loadNinja(k).then(g => { NINJA[k] = g; }))); }
+// Look: ?style=realistic (default) or ?style=anime. The choice is remembered on this device.
+export const STYLE = (() => { try { const q = new URLSearchParams(location.search).get('style'); if (q === 'anime' || q === 'realistic') localStorage.setItem('dojo_world_style', q); return (q || localStorage.getItem('dojo_world_style')) === 'anime' ? 'anime' : 'realistic'; } catch (e) { return 'realistic'; } })();
+const REAL = STYLE === 'realistic';
+// low-spec devices start on the lowest quality tier: no cascaded shadows, no AO, 1K textures
+const LOWSPEC = (() => { try { return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || /Mobi|Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
+export function preload() { return Promise.all([...['sd', 'dp'].map(k => loadNinja(k).then(g => { NINJA[k] = g; })), REAL ? REALS.loadRealistic(LOWSPEC) : null]); }
 const ELDERS = ['Elder Kaito', 'Spirit Ren', 'Elder Mira', 'Sage Hoshi', 'Spirit Asha', 'Elder Taro', 'Sage Lumi', 'Spirit Kenji', 'Elder Noor', 'Sage Ishaan', 'Spirit Aiko', 'Elder Rohan', 'Sage Yuki', 'Spirit Dev', 'Elder Sora', 'Sage Priya', 'Spirit Arjun', 'Elder Hana', 'Sage Vikram'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -111,23 +120,48 @@ export function create(root, api) {
   // ---------------- renderer, scene, post ----------------
   const canvas = document.createElement('canvas'); canvas.className = 'w-canvas'; root.appendChild(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = REAL ? 0.78 : 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   let pixBase = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(pixBase);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1500);
   installAerialFog();
-  const sky = makeAnimeSky(); scene.add(sky);
-  const mountains = makeMountains(); scene.add(mountains);
-  const fogColor = new THREE.Color(0xcfe3f2); scene.fog = new THREE.FogExp2(fogColor, 0.0058);
+  const sky = makeAnimeSky(); scene.add(sky); sky.visible = !REAL;
+  const mountains = makeMountains(REAL ? DUSTY_MOUNTAINS : undefined); scene.add(mountains);
+  if (REAL && REALS.sky) { scene.background = REALS.sky; scene.backgroundIntensity = 1; }
+  const FOG0 = REAL ? 0xd9c4a0 : 0xcfe3f2, fogColor = new THREE.Color(FOG0); scene.fog = new THREE.FogExp2(fogColor, REAL ? 0.0034 : 0.0058);
+  const fogOf = b => REAL ? tmpFog.set(b.fog).lerp(tmpFog2.set(0xd9c4a0), 0.6).getHex() : b.fog; const tmpFog = new THREE.Color(), tmpFog2 = new THREE.Color();
   // Image-based lighting: the sky is rendered into a prefiltered environment map that lights every PBR surface.
-  const pmrem = new THREE.PMREMGenerator(renderer); { const s2 = new THREE.Scene(); s2.add(sky.clone()); scene.environment = pmrem.fromScene(s2, 0.02).texture; } scene.environmentIntensity = 0.55;
-  const SUN_DIR = new THREE.Vector3(0.45, 0.62, -0.65).normalize(); sky.material.uniforms.uSunDir.value.copy(SUN_DIR);
-  const sun = new THREE.DirectionalLight(0xfff0dc, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  if (REAL && REALS.sky) { scene.environment = pmrem.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.55; }
+  else { const s2 = new THREE.Scene(); const sc = sky.clone(); sc.visible = true; s2.add(sc); scene.environment = pmrem.fromScene(s2, 0.02).texture; scene.environmentIntensity = 0.55; }
+  const SUN_DIR = REAL ? REALS.sunDir.clone() : new THREE.Vector3(0.45, 0.62, -0.65).normalize(); sky.material.uniforms.uSunDir.value.copy(SUN_DIR);
+  const sun = new THREE.DirectionalLight(REAL ? 0xffe2b8 : 0xfff0dc, REAL ? 3.2 : 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   // bounce light: sky from above, warm ground bounce from below (a cheap stand-in for global illumination, together with the IBL)
-  const hemi = new THREE.HemisphereLight(0xbcd8ff, 0x7a6a4a, 0.85); scene.add(hemi);
+  const hemi = REAL ? new THREE.HemisphereLight(0x9fb8d8, 0xb08a60, 0.4) : new THREE.HemisphereLight(0xbcd8ff, 0x7a6a4a, 0.85); scene.add(hemi);
+  // cascaded shadow maps (realistic look): three shadow maps, sharp near the hero and wider further out
+  let csm = null, csmOn = false;
+  const csmMats = new Set();
+  if (REAL) {
+    csm = new CSM({ maxFar: 220, cascades: 3, mode: 'practical', parent: scene, shadowMapSize: 2048, lightDirection: SUN_DIR.clone().negate(), camera, lightIntensity: 3.2, lightNear: 1, lightFar: 420, lightMargin: 90, shadowBias: -0.0002 });
+    csm.fade = true; csm.lights.forEach(l => { l.color.set(0xffe2b8); l.shadow.normalBias = 0.02; }); csmOn = true; sun.visible = false;
+  }
+  const LIT = m => m && (m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial || m.isMeshToonMaterial);
+  function csmSetup(m) {
+    if (!csm || !LIT(m) || m.userData.csmDone) return; m.userData.csmDone = true; csmMats.add(m);
+    const prev = m.onBeforeCompile; csm.setupMaterial(m); const mine = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r); mine.call(m, sh, r); };
+    if (!csmOn) { delete m.defines.USE_CSM; delete m.defines.CSM_CASCADES; delete m.defines.CSM_FADE; }
+  }
+  function csmScan() { if (!csm) return; scene.traverse(o => { if (o.isMesh || o.isInstancedMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(csmSetup); }); }
+  function setCSM(on) {
+    if (!csm || on === csmOn) return; csmOn = on;
+    if (on) csm.lights.forEach(l => { scene.add(l, l.target); }); else csm.remove();
+    sun.visible = !on;
+    for (const m of csmMats) { if (on) { m.defines.USE_CSM = 1; m.defines.CSM_CASCADES = csm.cascades; m.defines.CSM_FADE = ''; } else { delete m.defines.USE_CSM; delete m.defines.CSM_CASCADES; delete m.defines.CSM_FADE; } m.needsUpdate = true; }
+  }
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
   // depth of field: the scene's depth buffer is kept so the background can be softened while the hero stays sharp
   for (const rt of [composer.renderTarget1, composer.renderTarget2]) { rt.depthTexture = new THREE.DepthTexture(); rt.depthTexture.type = THREE.UnsignedIntType; }
@@ -141,12 +175,16 @@ export function create(root, api) {
   composer.addPass(gtao);
   const godrays = new ShaderPass(GodRaysShader); composer.addPass(godrays);
   composer.addPass(new ShaderPass(SanitizeShader));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.45, 0.92); composer.addPass(bloom); composer.addPass(new OutputPass());
+  const bloom = REAL ? new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.4, 0.95) : new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.45, 0.92); composer.addPass(bloom); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); composer.addPass(grade);
+  // the realistic grade: gentler saturation, a little more contrast, warm highlights against cool shadows, light film grain
+  if (REAL) Object.assign(grade.uniforms, { uSat: { value: 0.92 }, uVig: { value: 0.2 }, uContrast: { value: 0.32 }, uWarmCool: { value: 1.6 }, uGrain: { value: 0.03 }, uTime: grade.uniforms.uTime, uAwaken: grade.uniforms.uAwaken });
+  const smaa = new SMAAPass(256, 256); composer.addPass(smaa);
 
   // ---------------- terrain patches ----------------
   const ground = groundTextures(), stone = stoneTextures();
-  const groundMat = addCel(new THREE.MeshStandardMaterial({ vertexColors: true, map: ground.map, roughnessMap: ground.roughnessMap, normalMap: ground.normalMap, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 1, metalness: 0 }));
+  const groundMat = REAL ? REALS.terrainPBR(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }))
+    : addCel(new THREE.MeshStandardMaterial({ vertexColors: true, map: ground.map, roughnessMap: ground.roughnessMap, normalMap: ground.normalMap, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 1, metalness: 0 }));
   const patches = [];
   const cA = new THREE.Color(), cB = new THREE.Color(), cP = new THREE.Color();
   function makePatch(cx, cz, size) {
@@ -182,10 +220,12 @@ export function create(root, api) {
       else rocks.push({ x, y, z, r: rand() * 6.28, s: 0.5 + rand() * 1.6, sy: 0.6 + rand() * 0.5 });
     }
     const grp = new THREE.Group(); grp.userData.cx = cx; props.add(grp); propGroups.push(grp);
-    const kit = treeKit(biome.tree, biome.leaf); kit.parts.forEach(([, m]) => { if (!m.userData.cel) { m.userData.cel = true; addCel(m); } });
-    const tg = scatterInstanced(kit, trees); grp.add(tg); outlineInstances(tg, 0.045, biome.tree !== 'crystal');
-    const rockMat = new THREE.MeshStandardMaterial({ color: biome.rock, map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1 }); addOccluderFade(rockMat); addCel(rockMat);
-    const rg = scatterInstanced({ parts: [[rockGeo, rockMat]] }, rocks); grp.add(rg); outlineInstances(rg, 0.04, false);
+    const kit = treeKit(biome.tree, biome.leaf); if (!REAL) kit.parts.forEach(([, m]) => { if (!m.userData.cel) { m.userData.cel = true; addCel(m); } });
+    const tg = scatterInstanced(kit, trees); grp.add(tg); if (!REAL) outlineInstances(tg, 0.045, biome.tree !== 'crystal');
+    const rockMat = REAL ? REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: new THREE.Color(biome.rock).lerp(new THREE.Color(0xffffff), 0.55), roughness: 1 }), 'rock', 0.4, 1.3)
+      : addCel(new THREE.MeshStandardMaterial({ color: biome.rock, map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1 }));
+    addOccluderFade(rockMat);
+    const rg = scatterInstanced({ parts: [[rockGeo, rockMat]] }, rocks); grp.add(rg); if (!REAL) outlineInstances(rg, 0.04, false);
     if (biome.lava) for (let k = 0; k < 5; k++) {
       const x = cx + (rand() - 0.5) * 90, z = cz + (rand() - 0.5) * 90, wi = walkInfo(x, z); if (wi.d < 4) continue;
       const pool = new THREE.Mesh(new THREE.CircleGeometry(2 + rand() * 3, 24), new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff4a10, emissiveIntensity: 3, roughness: 0.3 }));
@@ -248,7 +288,8 @@ export function create(root, api) {
   water.rotation.x = -Math.PI / 2; water.position.copy(mirror.position).y += 0.02; scene.add(water);
 
   // ---------------- shrines, elders, gates ----------------
-  const runeTex = runeTexture(), stoneMat = addCel(new THREE.MeshStandardMaterial({ map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1, color: 0xc8c0b8 }));
+  const runeTex = runeTexture(), stoneMat = REAL ? REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 'stone', 0.32, 1.2)
+    : addCel(new THREE.MeshStandardMaterial({ map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1, color: 0xc8c0b8 }));
   const elders = [], gates = [], chests = [];
   for (const r of L.regions) {
     const ex = r.elderPos.x, ez = r.elderPos.y, ey = height(ex, ez);
@@ -284,7 +325,13 @@ export function create(root, api) {
   for (const e of elders) for (const sd of [-1, 1]) place(makeLantern(), e.pos.x + sd * 5.6, e.pos.z + 3.5, 0);
   for (const sd of [-1, 1]) for (const x of [-14, 14]) place(makeLantern(), x, sd * 6.2, 0);
   { solids.length = 0; const best = { x: 17, z: -15 }; place(makePagoda(), best.x, best.z, 0.3); solids.push([best.x, best.z, 5.6]); }
-  { const lm = propOutline(0.05, false), list = []; landmarks.traverse(o => { if (o.isMesh) list.push(o); }); for (const o of list) { const ol = new THREE.Mesh(o.geometry, lm); ol.userData.noAO = true; ol.userData.isOutline = true; o.add(ol); } }
+  if (REAL) {
+    // the same landmarks in weathered materials: lacquered wood gone dull, oxidised metal roofs, old stone and plaster
+    const REMAP = { 0xd8342c: ['wood', 0x9a3a2c, 0.5], 0x1a1a1e: ['metal', 0x3a3632, 0.6], 0xa9a59c: ['stone', 0xd8d0c4, 0.9], 0xf0e6d2: ['stone', 0xf4ece0, 0.4], 0xb8382c: ['wood', 0x8e3628, 0.5], 0x2b3a4a: ['metal', 0x6f8a80, 0.5], 0xe0b050: ['metal', 0xe0b060, 1.2] };
+    const made = new Map();
+    landmarks.traverse(o => { if (!o.isMesh || o.material.emissiveIntensity > 0) return; const hex = o.material.color.getHex(), spec = REMAP[hex]; if (!spec) return;
+      if (!made.has(hex)) made.set(hex, REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: spec[1], roughness: 1, metalness: spec[0] === 'metal' ? 1 : 0 }), spec[0], spec[2], 1.1)); o.material = made.get(hex); });
+  } else { const lm = propOutline(0.05, false), list = []; landmarks.traverse(o => { if (o.isMesh) list.push(o); }); for (const o of list) { const ol = new THREE.Mesh(o.geometry, lm); ol.userData.noAO = true; ol.userData.isOutline = true; o.add(ol); } }
   { const seen = new Set(); landmarks.traverse(o => { if (o.isMesh && !o.userData.isOutline && !seen.has(o.material)) { seen.add(o.material); addOccluderFade(o.material); } }); }
 
   // ---------------- sprites: player, monsters, guardians ----------------
@@ -295,7 +342,7 @@ export function create(root, api) {
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z) && walkable(saved.x, saved.z)) player.pos.set(saved.x, 0, saved.z);
   const playerGroup = new THREE.Group(); scene.add(playerGroup);
   // your ninja walks the System Design road; on the Design Patterns road you take your flame-sword form
-  const heroes = NINJA.sd && NINJA.dp ? { sd: makeAnimeHero('sd', scene, NINJA.sd), dp: makeAnimeHero('dp', scene, NINJA.dp) } : { sd: makeHero('sd', scene), dp: makeHero('dp', scene) };
+  const heroes = NINJA.sd && NINJA.dp ? { sd: makeAnimeHero('sd', scene, NINJA.sd, { realistic: REAL }), dp: makeAnimeHero('dp', scene, NINJA.dp, { realistic: REAL }) } : { sd: makeHero('sd', scene), dp: makeHero('dp', scene) };
   playerGroup.add(heroes.sd.root, heroes.dp.root); heroes.dp.setVisible(false);
   player.faceDir = new THREE.Vector2(0, 1); player.atkT = -1; const heroPlay = n => { const h = heroes[player.formKey || 'sd']; return h.play ? h.play(n) : 0; };
   function setForm() { const want = player.pos.x < -20 ? 'dp' : 'sd'; if (player.formKey === want) return; heroes.sd.setVisible(want === 'sd'); heroes.dp.setVisible(want === 'dp'); if (player.formKey) bursts.fire(player.pos.clone().setY(player.pos.y + 1.3), want === 'dp' ? 0xff7a30 : 0x7fe8ff, 1.4); player.formKey = want; }
@@ -340,7 +387,7 @@ export function create(root, api) {
 
   // ---------------- grass ----------------
   const ht = heightTexture(hf);
-  const colTex = colorTexture(hf, (x, z, c) => { const b = biomeAt(x, z); c.set(b.g2).lerp(cB.set(b.leaf), 0.35); c.offsetHSL(0, 0.05, 0.03); });
+  const colTex = colorTexture(hf, (x, z, c) => { const b = biomeAt(x, z); c.set(b.g2).lerp(cB.set(b.leaf), 0.35); c.offsetHSL(0, 0.05, 0.03); if (REAL) c.lerp(cB.set(0x8f8a4a), 0.3); });
   const grass = makeGrass(ht, colTex, 26000, 64); scene.add(grass); mark('grass');
   grass.material.uniforms.uSunDir.value.copy(SUN_DIR); grass.material.uniforms.uSunCol.value.set(0xffc38a).multiplyScalar(1.1);
 
@@ -423,9 +470,11 @@ export function create(root, api) {
   <div class="w-modal" hidden></div>
   <div class="w-keys">WASD move · J or click light combo · K heavy · L or Shift dash · Space Ki blast · E talk, break shields, Awaken · Q potion · C character · Esc leave</div>
   <div class="w-touch"><div class="w-stick"><i></i></div><div class="w-btns"><button data-k="atk" aria-label="Light attack">⚔</button><button data-k="heavy" aria-label="Heavy attack">💥</button><button data-k="dash" aria-label="Dash">💨</button><button data-k="blast" aria-label="Ki blast">✺</button><button data-k="potion" aria-label="Potion">🧪</button><button data-k="use" aria-label="Talk or Awaken">✦</button></div></div>
-  <div class="w-top"><button class="btn ghost" data-k="char">🎒 Character</button><button class="btn ghost" data-k="exit">✕ Leave world</button></div>`;
+  <div class="w-top"><button class="btn ghost" data-style>🎨 ${REAL ? 'Realistic' : 'Anime'} look</button><button class="btn ghost" data-k="char">🎒 Character</button><button class="btn ghost" data-k="exit">✕ Leave world</button></div>`;
   root.appendChild(hud);
   const $ = s => hud.querySelector(s);
+  // switch looks: the world is rebuilt with the other style after a reload, and the page reopens the world
+  hud.querySelector('[data-style]').addEventListener('click', () => { try { sessionStorage.setItem('dojoWorldReopen', '1'); } catch (e) {} const u = new URL(location.href); u.searchParams.set('style', REAL ? 'anime' : 'realistic'); location.href = u.href; });
   const dialog = $('.w-dialog'), modal = $('.w-modal'), dmgLayer = $('.w-dmg');
 
   // ---------------- input ----------------
@@ -754,7 +803,7 @@ export function create(root, api) {
     const r = regionOf(player.pos.x, player.pos.z);
     setForm();
     if (r !== curRegion) { curRegion = r; if (r) { bannerRich(r.title, r.sub); const fx = FX_MODE[r.biome.fx]; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); ambient.material.uniforms.uGlow.value = fx[2]; } else { banner('Village of Beginnings'); const fx = FX_MODE.fireflies; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); } }
-    fogColor.lerp(tmp3.set(r ? r.biome.fog : 0xcfe3f2), Math.min(1, dt * 0.8)); scene.fog.color.copy(fogColor); sky.material.uniforms.uHorizon.value.copy(fogColor);
+    fogColor.lerp(tmp3.set(r ? fogOf(r.biome) : FOG0), Math.min(1, dt * 0.8)); scene.fog.color.copy(fogColor); if (!REAL) sky.material.uniforms.uHorizon.value.copy(fogColor);
 
     // monsters
     if (mode === 'explore') for (const m of mobs) mobUpdate(m, dt);
@@ -823,9 +872,10 @@ export function create(root, api) {
     camPos.copy(camLook).add(tmpOff.set(0, 0.45 + camZoom * 3.8, 5.0 + camZoom * 5.4));
     if (shake > 0) { camPos.x += (Math.random() - 0.5) * shake; camPos.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.8); }
     camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld();
+    if (csm && csmOn) csm.update(); if ((csmScanT -= dt) <= 0) { csmScanT = 1; csmScan(); } grade.uniforms.uTime.value = time % 10;
     OCCLUDE.uPlayerView.value.copy(player.pos).setY(player.pos.y + 1.3).applyMatrix4(camera.matrixWorldInverse);
     sky.position.copy(camera.position); mountains.position.set(camera.position.x, 0, camera.position.z); sky.material.uniforms.uTime.value = time;
-    dof.uniforms.uFocus.value = camera.position.distanceTo(camLook); { const pr = renderer.getPixelRatio(); dof.uniforms.uTexel.value.set(1 / Math.max(1, canvas.clientWidth * pr), 1 / Math.max(1, canvas.clientHeight * pr)); dof.uniforms.uMax.value = 5 * pr * canvas.clientHeight / 800; }
+    dof.uniforms.uFocus.value = camera.position.distanceTo(camLook); { const pr = renderer.getPixelRatio(); dof.uniforms.uTexel.value.set(1 / Math.max(1, canvas.clientWidth * pr), 1 / Math.max(1, canvas.clientHeight * pr)); dof.uniforms.uMax.value = (REAL ? 3 : 5) * pr * canvas.clientHeight / 800; }
     grade.uniforms.uAwaken.value += ((player.awakenT > 0 ? 1 : 0) - grade.uniforms.uAwaken.value) * Math.min(1, dt * 4);
     sun.position.copy(player.pos).addScaledVector(SUN_DIR, 60); sun.target.position.copy(player.pos);
     WIND.uTime.value = time; const gu = grass.material.uniforms; gu.uTime.value = time; gu.uCenter.value.set(camLook.x, camLook.z - 4); gu.uPush.value.copy(player.pos);
@@ -842,13 +892,13 @@ export function create(root, api) {
     propGroups.forEach(g => g.visible = Math.abs(g.userData.cx - player.pos.x) < 130);
     composer.render();
   }
-  const tmpLook = new THREE.Vector3(), tmpOff = new THREE.Vector3();
+  const tmpLook = new THREE.Vector3(), tmpOff = new THREE.Vector3(); let csmScanT = 0;
 
   // ---------------- loop with auto quality ----------------
-  let slow = 0, quality = 2, hudT = 0;
-  function applyQuality() { renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.visible = quality > 0; gtao.enabled = quality > 1; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
-  function resize() { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); }
-  const ro = new ResizeObserver(resize); ro.observe(root);
+  let slow = 0, quality = LOWSPEC ? 0 : 2, hudT = 0;
+  function applyQuality() { setCSM(quality > 0); REALS.setTextureRes(quality === 0); smaa.enabled = quality > 0; renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.visible = quality > 0; gtao.enabled = quality > 1; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (csm) csm.updateFrustums(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
+  function resize() { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); if (csm) csm.updateFrustums(); }
+  const ro = new ResizeObserver(resize); ro.observe(root); if (quality < 2) applyQuality();
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dtReal = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
@@ -878,8 +928,8 @@ export function create(root, api) {
     },
     times: TIMES,
     // compile every shader up front (in parallel where the GPU driver allows) so the first frames do not stutter
-    warm() { resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
-    debug() { return { mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
-    _t: { player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
+    warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
+    debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
+    _t: { setQuality(q) { quality = q; applyQuality(); }, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
   };
 }

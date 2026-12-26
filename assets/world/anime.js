@@ -55,7 +55,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LOOPS = ['idle', 'walk', 'run', 'dash'];
 const SHOTS = { slash1: { speed: 1.25 }, slash2: { speed: 1.25 }, slash3: { speed: 1.15 }, heavy: { speed: 1.1 }, blast: { speed: 1.2 }, hit: { speed: 1.2 }, awaken: { speed: 1 }, death: { speed: 0.9, hold: true } };
 
-export function makeAnimeHero(kind, scene, gltf) {
+export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const model = SU.clone(gltf.scene); body.add(model);
   const U = { rim: { value: new THREE.Color(kind === 'dp' ? 0xffb070 : 0x9ff0ff) }, rimStr: { value: 0.9 }, flash: { value: 0 } };
@@ -63,12 +63,14 @@ export function makeAnimeHero(kind, scene, gltf) {
   model.traverse(o => {
     if (!o.isMesh) return;
     const src = o.material;
+    // realistic style: keep the model's own PBR materials, no toon bands or ink lines (the armoured hero arrives in PR 2)
+    if (opts.realistic) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true; if (src.metalness < 0.5) src.roughness = Math.max(src.roughness, 0.6); mats.push(src); return; }
     const m = new THREE.MeshToonMaterial({ color: src.color, map: src.map, gradientMap: grad, emissive: src.emissive, emissiveIntensity: src.emissiveIntensity ?? 1 });
     if (src.name === 'blade' && kind === 'dp') m.emissiveIntensity = 2.2;
     if (/^(EyeW|Iris|Brow)/.test(o.name) || /^(EyeW|Iris|Brow)/.test(o.parent && o.parent.name || '')) o.userData.noOutline = true;
     toonExtras(m, U); o.material = m; mats.push(m); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
   });
-  addOutlines(model, 0.011);
+  if (!opts.realistic) addOutlines(model, 0.011);
   const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
   // soft contact shadow under the feet so the hero never looks like it floats
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
