@@ -24,14 +24,14 @@ export function fbm(x, z, oct = 4) { let s = 0, a = 0.5, f = 1; for (let i = 0; 
 
 // Biomes give each land its own look: ground colours, tree kind, ambient particles, fog and sky tint.
 export const BIOMES = [
-  { name: 'meadow',  g1: 0x4f7a3a, g2: 0x7a9a48, path: 0x9a7f5a, tree: 'round',   leaf: 0x3f7a35, fx: 'fireflies', fog: 0xe8b98a, rock: 0x8a8580 },
-  { name: 'bamboo',  g1: 0x3f6b3a, g2: 0x5f8a45, path: 0x8a7a5a, tree: 'bamboo',  leaf: 0x6a9a3a, fx: 'leaves',    fog: 0xc9d7a8, rock: 0x7a7a70 },
-  { name: 'canyon',  g1: 0xb0703f, g2: 0xd09a5a, path: 0xc9a77a, tree: 'cactus',  leaf: 0x5a8a45, fx: 'dust',      fog: 0xf0b880, rock: 0xa0603a },
-  { name: 'snow',    g1: 0xcfd8e6, g2: 0xf2f6fb, path: 0x9aa6b6, tree: 'pine',    leaf: 0x2f5a45, fx: 'snow',      fog: 0xc8d6ea, rock: 0x8a96a6 },
-  { name: 'volcano', g1: 0x3a2a2a, g2: 0x5a3a30, path: 0x6a4a3a, tree: 'dead',    leaf: 0x2a1a14, fx: 'embers',    fog: 0x7a3a2a, rock: 0x2a2224, lava: true },
-  { name: 'crystal', g1: 0x3a3a6a, g2: 0x5a4a8a, path: 0x7a6a9a, tree: 'crystal', leaf: 0x8ad0ff, fx: 'motes',     fog: 0x8a7ac0, rock: 0x4a4a7a },
-  { name: 'autumn',  g1: 0x8a6a3a, g2: 0xb0803a, path: 0x9a7a5a, tree: 'round',   leaf: 0xd0602a, fx: 'leaves',    fog: 0xf0a870, rock: 0x8a7a6a },
-  { name: 'swamp',   g1: 0x3a4a30, g2: 0x4a5a3a, path: 0x5a5a40, tree: 'dead',    leaf: 0x4a5a30, fx: 'spores',    fog: 0x7a8a6a, rock: 0x5a5a50 }
+  { name: 'meadow',  g1: 0x55913c, g2: 0x8dbb50, path: 0x9a7f5a, tree: 'round',   leaf: 0x3f7a35, fx: 'fireflies', fog: 0xcfe3f2, rock: 0x8a8580 },
+  { name: 'bamboo',  g1: 0x3f6b3a, g2: 0x5f8a45, path: 0x8a7a5a, tree: 'bamboo',  leaf: 0x6a9a3a, fx: 'leaves',    fog: 0xd6e8cf, rock: 0x7a7a70 },
+  { name: 'canyon',  g1: 0xb0703f, g2: 0xd09a5a, path: 0xc9a77a, tree: 'cactus',  leaf: 0x5a8a45, fx: 'dust',      fog: 0xf2dcc0, rock: 0xa0603a },
+  { name: 'snow',    g1: 0xcfd8e6, g2: 0xf2f6fb, path: 0x9aa6b6, tree: 'pine',    leaf: 0x2f5a45, fx: 'snow',      fog: 0xdbe6f5, rock: 0x8a96a6 },
+  { name: 'volcano', g1: 0x3a2a2a, g2: 0x5a3a30, path: 0x6a4a3a, tree: 'dead',    leaf: 0x2a1a14, fx: 'embers',    fog: 0x9a5a48, rock: 0x2a2224, lava: true },
+  { name: 'crystal', g1: 0x3a3a6a, g2: 0x5a4a8a, path: 0x7a6a9a, tree: 'crystal', leaf: 0x8ad0ff, fx: 'motes',     fog: 0xb8b0e8, rock: 0x4a4a7a },
+  { name: 'autumn',  g1: 0x8a6a3a, g2: 0xb0803a, path: 0x9a7a5a, tree: 'round',   leaf: 0xd0602a, fx: 'leaves',    fog: 0xf2d6b8, rock: 0x8a7a6a },
+  { name: 'swamp',   g1: 0x3a4a30, g2: 0x4a5a3a, path: 0x5a5a40, tree: 'dead',    leaf: 0x4a5a30, fx: 'spores',    fog: 0xa8b8a0, rock: 0x5a5a50 }
 ];
 
 // ---------- textures ----------

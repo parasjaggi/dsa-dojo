@@ -1,0 +1,172 @@
+// The anime ninja: a model sculpted, rigged and animated in Blender (tools/blender/ninja.py), drawn here in an anime style.
+//   - cel shading: a 4-step toon ramp instead of smooth light, so light and shadow read as flat painted bands
+//   - ink outlines: an "inverted hull", a slightly inflated copy of each mesh drawn back-faces-only in near black
+//   - rim light: a bright edge on the side facing away from the camera, so the hero separates from any background
+//   - animation blending: idle, walk and run are mixed by speed (feet stay in sync), and attacks play over them
+//   - foot IK on slopes, squash and stretch on dash and landing, and dash afterimages
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SU from 'three/addons/utils/SkeletonUtils.js';
+
+const cache = {};
+export function loadNinja(kind) {
+  return cache[kind] || (cache[kind] = new GLTFLoader().loadAsync(new URL(`./models/ninja-${kind}.glb`, import.meta.url).href));
+}
+let ramp = null;
+export function toonRamp() {
+  if (ramp) return ramp;
+  const d = new Uint8Array([46, 46, 46, 255, 120, 120, 120, 255, 205, 205, 205, 255, 255, 255, 255, 255]);
+  ramp = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.generateMipmaps = false; ramp.needsUpdate = true;
+  return ramp;
+}
+// rim light and hit flash for any toon material
+export function toonExtras(mat, U) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uRim: U.rim, uRimStr: U.rimStr, uFlash: U.flash });
+    sh.fragmentShader = 'uniform vec3 uRim; uniform float uRimStr, uFlash;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+      `float rimF = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
+       outgoingLight += uRim * smoothstep(0.35, 0.6, rimF) * uRimStr; outgoingLight = mix(outgoingLight, vec3(1.0), uFlash);
+       #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'toonx';
+}
+export function outlineMaterial(width = 0.012, color = 0x0a0a12) {
+  const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${width.toFixed(4)};`); };
+  m.customProgramCacheKey = () => 'outline' + width;
+  return m;
+}
+// adds an outline twin to every mesh under obj (works for skinned, instanced and plain meshes)
+export function addOutlines(obj, width, color) {
+  const mat = outlineMaterial(width, color), list = [];
+  obj.traverse(o => { if (o.isMesh && !o.userData.isOutline && !o.userData.noOutline) list.push(o); });
+  for (const o of list) {
+    let ol;
+    if (o.isSkinnedMesh) { ol = new THREE.SkinnedMesh(o.geometry, mat); ol.bind(o.skeleton, o.bindMatrix); ol.bindMode = o.bindMode; }
+    else if (o.isInstancedMesh) { ol = new THREE.InstancedMesh(o.geometry, mat, o.count); ol.instanceMatrix = o.instanceMatrix; }
+    else ol = new THREE.Mesh(o.geometry, mat);
+    ol.userData.isOutline = true; ol.userData.noAO = true; ol.castShadow = false; ol.receiveShadow = false; ol.frustumCulled = o.frustumCulled;
+    o.add(ol);
+  }
+  return mat;
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const LOOPS = ['idle', 'walk', 'run', 'dash'];
+const SHOTS = { slash1: { speed: 1.25 }, slash2: { speed: 1.25 }, slash3: { speed: 1.15 }, heavy: { speed: 1.1 }, blast: { speed: 1.2 }, hit: { speed: 1.2 }, awaken: { speed: 1 }, death: { speed: 0.9, hold: true } };
+
+export function makeAnimeHero(kind, scene, gltf) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const model = SU.clone(gltf.scene); body.add(model);
+  const U = { rim: { value: new THREE.Color(kind === 'dp' ? 0xffb070 : 0x9ff0ff) }, rimStr: { value: 0.9 }, flash: { value: 0 } };
+  const grad = toonRamp(), mats = [];
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const src = o.material;
+    const m = new THREE.MeshToonMaterial({ color: src.color, map: src.map, gradientMap: grad, emissive: src.emissive, emissiveIntensity: src.emissiveIntensity ?? 1 });
+    if (src.name === 'blade' && kind === 'dp') m.emissiveIntensity = 2.2;
+    if (/^(EyeW|Iris|Brow)/.test(o.name) || /^(EyeW|Iris|Brow)/.test(o.parent && o.parent.name || '')) o.userData.noOutline = true;
+    toonExtras(m, U); o.material = m; mats.push(m); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
+  });
+  addOutlines(model, 0.011);
+  const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  // soft contact shadow under the feet so the hero never looks like it floats
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.renderOrder = 2; blob.userData.noAO = true; scene.add(blob);
+  // energy aura shown while Awakened
+  const auraMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x66e0ff) }, uOn: { value: 0 } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uTime, uOn; uniform vec3 uCol; varying vec2 vUv; varying vec3 vN, vV;
+      void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6);
+        float flame = sin(vUv.x * 40.0 + uTime * 9.0) * 0.5 + sin(vUv.x * 17.0 - uTime * 6.0) * 0.5; float h = smoothstep(1.0, 0.1, vUv.y + flame * 0.12 - 0.08);
+        gl_FragColor = vec4(uCol * f * h * 1.6 * uOn, f * h * uOn); }` });
+  const aura = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, 2.4, 24, 1, true), auraMat); aura.position.y = 1.05; aura.userData.noAO = true; aura.visible = false; root.add(aura);
+  scene.add(root);
+
+  // ---------- animation ----------
+  const mixer = new THREE.AnimationMixer(model), A = {}, W = {};
+  for (const c of gltf.animations) { const a = mixer.clipAction(c); A[c.name] = a; W[c.name] = 0; }
+  for (const n of LOOPS) { A[n].play(); A[n].setEffectiveWeight(0); }
+  for (const n in SHOTS) { A[n].setLoop(THREE.LoopOnce, 1); A[n].clampWhenFinished = true; }
+  let shot = null, yaw = 0, t = 0, squash = 0, wasDash = false, wasDead = false, lean = 0;
+  const walkDur = A.walk.getClip().duration, runDur = A.run.getClip().duration;
+  function play(name) {
+    const a = A[name]; if (!a) return 0;
+    if (shot && shot.name !== name) { shot.a.fadeOut(0.06); }
+    a.reset(); a.timeScale = SHOTS[name].speed; a.setEffectiveWeight(1); a.fadeIn(0.05); a.play();
+    shot = { name, a, dur: a.getClip().duration / a.timeScale };
+    return shot.dur;
+  }
+  // ---------- afterimages ----------
+  const ghosts = [], ghostBones = [];
+  for (let i = 0; i < 4; i++) {
+    const g = SU.clone(gltf.scene), gm = new THREE.MeshBasicMaterial({ color: kind === 'dp' ? 0xff8a40 : 0x66e8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    g.traverse(o => { if (o.isMesh) { o.material = gm; o.frustumCulled = false; o.userData.noAO = true; } });
+    const bmap = {}; g.traverse(o => { if (o.isBone) bmap[o.name] = o; });
+    g.visible = false; scene.add(g); ghosts.push({ g, gm, life: 0 }); ghostBones.push(bmap);
+  }
+  let ghostI = 0, ghostT = 0;
+  function spawnGhost() {
+    const k = ghostI++ % ghosts.length, gh = ghosts[k], bm = ghostBones[k];
+    for (const n in bones) { const b = bm[n]; if (b) { b.position.copy(bones[n].position); b.quaternion.copy(bones[n].quaternion); b.scale.copy(bones[n].scale); } }
+    root.updateMatrixWorld(); gh.g.position.setFromMatrixPosition(model.matrixWorld); gh.g.quaternion.setFromRotationMatrix(model.matrixWorld); gh.g.scale.setScalar(1);
+    gh.life = 1; gh.g.visible = true;
+  }
+
+  // ---------- foot IK: on uneven ground the body sinks to the lower foot and the other knee bends ----------
+  const wp = new THREE.Vector3(), LEG = 0.83;
+  function footIK(ground) {
+    const thL = bones.thighL, thR = bones.thighR, shL = bones.shinL, shR = bones.shinR, fL = bones.footL, fR = bones.footR;
+    if (!thL || !fL) return 0;
+    root.updateMatrixWorld(true);
+    fL.getWorldPosition(wp); const dL = ground(wp.x, wp.z) - root.position.y;
+    fR.getWorldPosition(wp); const dR = ground(wp.x, wp.z) - root.position.y;
+    const low = clamp(Math.min(dL, dR), -0.35, 0.1), up = (d, th, sh) => { const raise = clamp(d - low, 0, 0.45); if (raise < 0.005) return; const a = Math.acos(clamp(1 - raise / LEG, 0, 1)); th.rotateX(a); sh.rotateX(-2 * a); };
+    up(dL, thL, shL); up(dR, thR, shR);
+    return low;
+  }
+
+  function setVisible(v) { root.visible = v; blob.visible = v; }
+  const S = { awaken: 0 };
+  function update(dt, s) {
+    // s: { pos, faceX, faceZ, speed, dash, hurt, dead, blink, ground(x,z), awaken (0..1) }
+    t += dt;
+    root.position.copy(s.pos);
+    const targetYaw = Math.atan2(s.faceX, s.faceZ); let dy = targetYaw - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * 16);
+    root.rotation.y = yaw;
+    const sp = s.speed, dash = s.dash > 0;
+    if (s.dead && !wasDead) play('death'); wasDead = s.dead;
+    // locomotion weights by speed; walk and run share one phase so the feet never skip
+    const wRun = clamp((sp - 3.2) / 2.6, 0, 1), wMove = clamp(sp / 1.2, 0, 1);
+    const loopT = { idle: 1 - wMove, walk: wMove * (1 - wRun), run: wMove * wRun, dash: dash ? 1 : 0 };
+    if (dash) { loopT.idle = loopT.walk = loopT.run = 0; }
+    const shotActive = shot && (shot.a.isRunning() || shot.name === 'death') && !(shot.name !== 'death' && shot.a.time * 1 >= shot.a.getClip().duration * 0.97);
+    if (shot && !shotActive) { shot.a.fadeOut(0.12); shot = null; }
+    // attacks own the upper body, but while moving the legs keep stepping underneath
+    const shotW = shotActive ? (shot.name === 'death' || shot.name === 'awaken' || shot.name === 'heavy' ? 1 : wMove > 0.3 ? 0.75 : 1) : 0;
+    for (const n of LOOPS) { W[n] += (loopT[n] * (1 - shotW) - W[n]) * Math.min(1, dt * 14); A[n].setEffectiveWeight(W[n]); }
+    A.walk.timeScale = clamp(sp / 2.1, 0.6, 2.2); A.run.timeScale = clamp(sp / 4.6, 0.7, 2.0);
+    A.run.time = (A.walk.time / walkDur) * runDur;
+    mixer.update(dt);
+    // forward lean into speed and a little bank into turns (secondary motion)
+    lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.08) - lean) * Math.min(1, dt * 6);
+    body.rotation.x = lean; body.rotation.z = clamp(-dy * 0.25, -0.12, 0.12) * clamp(sp / 5, 0, 1);
+    // squash on dash start and landing, stretch while dashing
+    if (dash && !wasDash) squash = 1; if (!dash && wasDash) squash = -0.8; wasDash = dash;
+    squash *= Math.exp(-dt * 9); const sq = squash > 0 ? squash * 0.16 : squash * 0.12;
+    body.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
+    body.position.y = (!dash && !shotActive && !s.dead && s.ground) ? footIK(s.ground) : 0;
+    // ghosts
+    if (dash && (ghostT -= dt) <= 0) { ghostT = 0.045; spawnGhost(); }
+    for (const gh of ghosts) if (gh.life > 0) { gh.life -= dt * 3.2; gh.gm.opacity = Math.max(0, gh.life) * 0.45; if (gh.life <= 0) gh.g.visible = false; }
+    // rim colour, hit flash and Awakening aura
+    U.flash.value = s.hurt > 0 ? clamp(s.hurt * 3, 0, 0.7) : 0;
+    const aw = s.awaken || 0; S.awaken += (aw - S.awaken) * Math.min(1, dt * 5);
+    auraMat.uniforms.uOn.value = S.awaken; auraMat.uniforms.uTime.value = t; aura.visible = S.awaken > 0.02;
+    U.rim.value.set(aw > 0 ? (kind === 'dp' ? 0xffd040 : 0xffffff) : (kind === 'dp' ? 0xffb070 : 0x9ff0ff)); U.rimStr.value = 0.9 + S.awaken * 1.1;
+    model.visible = !s.blink;
+    if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = s.dead ? 0.2 : 0.35; blob.visible = root.visible; }
+  }
+  return { root, update, setVisible, play, aura: auraMat, bones, mixer, _ghosts: ghosts, mats };
+}
