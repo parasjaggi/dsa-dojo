@@ -941,6 +941,12 @@ export function create(root, api) {
       const ox = player.pos.x, oz = player.pos.z;
       let nx = player.pos.x + (player.mvel.x + player.vel.x) * dt, nz = player.pos.z + (player.mvel.y + player.vel.y) * dt;
       const ok = (x, z) => { if (!walkable(x, z)) return false; const w = walkInfo(x, z); return !(w.branch && w.dPath < 40 && w.s > maxProgress(w.branch)); };
+      // crates and barrels are solid: walking into one slows you and shoves it along instead of passing through
+      if (phys && phys.props.length && player.dashT <= 0) {
+        const mvx = nx - ox, mvz = nz - oz, ml = Math.hypot(mvx, mvz);
+        if (ml > 1e-4) for (const pr of phys.props) { const P = pr.mesh.position, ddx = P.x - nx, ddz = P.z - nz, dd = Math.hypot(ddx, ddz);
+          if (dd < 0.85 && P.y < player.pos.y + player.air + 1.4 && (ddx * mvx + ddz * mvz) > 0) { phys.shove(pr, ddx / dd, ddz / dd, ml / dt); nx = ox + mvx * 0.35; nz = oz + mvz * 0.35; break; } }
+      }
       if (ok(nx, nz)) { player.pos.x = nx; player.pos.z = nz; } else if (ok(nx, player.pos.z)) player.pos.x = nx; else if (ok(player.pos.x, nz)) player.pos.z = nz;
       player.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
       player.speedNow = Math.hypot(player.pos.x - ox, player.pos.z - oz) / dt;

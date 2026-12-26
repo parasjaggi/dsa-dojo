@@ -250,7 +250,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     // attacks own the upper body, but while moving the legs keep stepping underneath
     const shotW = shotActive ? (shot.name === 'death' || shot.name === 'awaken' || shot.name === 'heavy' || SHOTS[shot.name].full ? 1 : wMove > 0.3 ? 0.75 : 1) : 0;
     for (const n of LOOPS) { W[n] += (loopT[n] * (1 - shotW) - W[n]) * Math.min(1, dt * 14); A[n].setEffectiveWeight(W[n]); }
-    A.walk.timeScale = clamp(sp / 2.1, 0.6, 2.2); A.run.timeScale = clamp(sp / 4.6, 0.7, 2.0);
+    // one shared phase: its rate blends from the walk's stride to the run's, so the feet match the ground at every speed
+    A.walk.timeScale = clamp(sp / 2.1 * (1 - wRun) + sp / 4.2 * (walkDur / runDur) * wRun, 0.6, 3.2); A.run.timeScale = A.walk.timeScale;
     A.run.time = (A.walk.time / walkDur) * runDur;
     mixer.update(dt);
     // head and neck turn toward a nearby foe (or ahead), within what a neck can do

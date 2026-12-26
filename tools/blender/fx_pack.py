@@ -3,7 +3,7 @@
 # whole sequence and stored as a grey glow whose alpha follows its brightness, ready for the game to tint and add.
 # Smoke keeps its lit shading and alpha. Usage: python3 fx_pack.py frames_dir out_dir
 import sys, os, numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 src, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
 for kind in ('fire', 'flame', 'smoke'):
     tiles = [np.asarray(Image.open(os.path.join(src, f'_{kind}_{f:02d}.png')).convert('RGBA')).astype(np.float32) / 255 for f in range(16)]
@@ -15,5 +15,6 @@ for kind in ('fire', 'flame', 'smoke'):
             atlas[(i // 4) * px:(i // 4 + 1) * px, (i % 4) * px:(i % 4 + 1) * px] = tl
     else:
         for i, t in enumerate(tiles): atlas[(i // 4) * px:(i // 4 + 1) * px, (i % 4) * px:(i % 4 + 1) * px] = t
-    Image.fromarray((atlas * 255).astype(np.uint8)).save(os.path.join(out, f'fx_{kind}.png'), optimize=True)
+    Image.fromarray((atlas * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9)).save(   # a slight blur hides the sim's grain
+        os.path.join(out, f'fx_{kind}.png'), optimize=True)
 print('packed', out)
