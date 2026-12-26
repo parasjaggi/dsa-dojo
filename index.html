@@ -954,7 +954,7 @@ main a{color:#9fe2d9;text-decoration-color:#9fe2d955;text-underline-offset:3px}m
   <div class="nav-label">Prepare</div>
   <button class="nav-btn" data-view="resume"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Interview Prep</span></button>
  </nav>
- <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 28 · Anime world</p></div>
+ <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 29 · Killer Paras</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -5919,7 +5919,7 @@ function njState(){
  if(!N.beaten||typeof N.beaten!=='object')N.beaten={};if(!N.siege||typeof N.siege!=='object')N.siege={};
  return N;
 }
-function njName(){return njState().name||'Shadow Coder';}
+function njName(){return njState().name||'Killer Paras';}
 function njLevel(xp){return Math.floor(Math.sqrt((Number(xp)||0)/40))+1;}
 function njLvXp(lv){return 40*(lv-1)*(lv-1);}
 function njTopic(t){return t.replace(/^Boss:\s*/,'').replace(/\s*\(.*?\)\s*/g,' ').split(/[,:]/)[0].trim();}
@@ -8412,7 +8412,7 @@ function worldEnter(){
 document.getElementById('worldEnter').addEventListener('click',worldEnter);
 // keep the world's big files (models, textures, sky, engine) in an offline cache so later visits open it at once.
 // The number must change with every release that changes those files (it names the cache); keep it equal to the version above.
-try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=28').catch(()=>{});}catch(e){}
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=29').catch(()=>{});}catch(e){}
 // after switching the world's look (anime or realistic) the page reloads; reopen the world straight away
 try{if(sessionStorage.getItem('dojoWorldReopen')){sessionStorage.removeItem('dojoWorldReopen');setTimeout(()=>{nav('world');worldEnter();},50);}}catch(e){}
 const _navWorld=nav;

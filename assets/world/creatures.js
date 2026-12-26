@@ -12,9 +12,13 @@ import { toonRamp, addOutlines, celPBR } from './anime.js';
 
 export const KINDS = ['demon', 'oni', 'knight', 'colossus', 'wolf', 'chimera', 'serpent', 'wraith', 'swarm', 'elder'];
 const cache = {};
+// each creature also has two maps baked from its sculpted high-detail version: colour and surface normals
+const TL = new THREE.TextureLoader();
+const map = (kind, k, srgb) => TL.loadAsync(new URL(`./models/creatures/${kind}_${k}.jpg`, import.meta.url).href).then(t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }).catch(() => null);
 export function loadCreature(kind) {
   if (!KINDS.includes(kind)) kind = 'demon';
-  return cache[kind] || (cache[kind] = gltfLoader().loadAsync(new URL(`./models/creatures/${kind}.glb`, import.meta.url).href).catch(() => null));
+  return cache[kind] || (cache[kind] = Promise.all([gltfLoader().loadAsync(new URL(`./models/creatures/${kind}.glb`, import.meta.url).href), map(kind, 'albedo', true), map(kind, 'normal', false)])
+    .then(([g, albedo, normal]) => { g.userData.maps = albedo && normal ? { albedo, normal } : null; return g; }).catch(() => null));
 }
 
 // per surface: roughness, metalness, relief texture set, relief size (repeats per metre), relief strength
@@ -28,11 +32,12 @@ const PARS = `
   vec3 crPerturb(vec3 sp, vec3 sn, vec2 dh, float fd){ vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp)); vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
     float det = dot(sx, r1) * fd; vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); return normalize(abs(det) * sn - g); }`;
 let ramp = null;
-function material(kind, inst, toon, detail, cel) {
+function material(kind, inst, toon, detail, cel, maps) {
   const S = SURF[kind] || SURF.skin;
-  const mat = toon ? new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp || (ramp = toonRamp()) })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: S.r, metalness: S.m, envMapIntensity: 0.8 });
-  const relief = !toon && detail && S.set && TEX[S.set];
+  const P = maps ? { map: maps.albedo, normalMap: maps.normal } : { vertexColors: true };
+  const mat = toon ? new THREE.MeshToonMaterial({ ...P, gradientMap: ramp || (ramp = toonRamp()) })
+    : new THREE.MeshStandardMaterial({ ...P, roughness: S.r, metalness: S.m, envMapIntensity: 0.8 });
+  const relief = !maps && !toon && detail && S.set && TEX[S.set];
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uHue: inst.hue, uFlash: inst.flash, uFlashCol: inst.flashCol, uGlow: { value: S.glow || 0 } });
     if (relief) Object.assign(sh.uniforms, { uRel: { value: TEX[S.set].albedo }, uRelK: { value: S.k }, uRelB: { value: S.b } });
@@ -45,7 +50,7 @@ function material(kind, inst, toon, detail, cel) {
           float h = dot(texture2D(uRel, p.zy).rgb * w.x + texture2D(uRel, p.xz).rgb * w.y + texture2D(uRel, p.xy).rgb * w.z, vec3(0.33));
           normal = crPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * uRelB, faceDirection); }` : '#include <normal_fragment_maps>');
   };
-  mat.customProgramCacheKey = () => 'creature' + kind + (toon ? 't' : '') + (relief ? 'r' : '');
+  mat.customProgramCacheKey = () => 'creature' + kind + (toon ? 't' : '') + (relief ? 'r' : '') + (maps ? 'm' : '');
   return cel && !toon ? celPBR(mat) : mat;
 }
 
@@ -57,7 +62,7 @@ export function makeCreature(gltf, opts = {}) {
   body.traverse(o => {
     if (!o.isMesh) return;
     const list = Array.isArray(o.material) ? o.material : [o.material];
-    const nm = list.map(m => { const k = (m.name || 'skin').split('.')[0]; return mats[k] || (mats[k] = material(k, inst, opts.toon, opts.detail, opts.cel)); });
+    const nm = list.map(m => { const k = (m.name || 'skin').split('.')[0]; return mats[k] || (mats[k] = material(k, inst, opts.toon, opts.detail, opts.cel, gltf.userData.maps)); });
     o.material = Array.isArray(o.material) ? nm : nm[0];
     o.castShadow = opts.shadows !== false; o.receiveShadow = true; o.frustumCulled = false;
   });

@@ -497,7 +497,7 @@ export function create(root, api) {
   const playerGroup = new THREE.Group(); scene.add(playerGroup);
   // your ninja walks the System Design road; on the Design Patterns road you take your flame-sword form
   // realistic look: the armoured ninja, with blue-violet energy lines on the System Design road and ember lines on the Patterns road
-  const heroes = REAL && NINJA.armored && NINJA.maps ? { sd: makeAnimeHero('sd', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0x7b6cff }), dp: makeAnimeHero('dp', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0xff7a30 }) }
+  const heroes = REAL && NINJA.armored && NINJA.maps ? { sd: makeAnimeHero('sd', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0x4fb8ff }), dp: makeAnimeHero('dp', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0xff7a30 }) }
     : NINJA.sd && NINJA.dp ? { sd: makeAnimeHero('sd', scene, NINJA.sd, { realistic: REAL }), dp: makeAnimeHero('dp', scene, NINJA.dp, { realistic: REAL }) } : { sd: makeHero('sd', scene), dp: makeHero('dp', scene) };
   playerGroup.add(heroes.sd.root, heroes.dp.root); heroes.dp.setVisible(false);
   player.faceDir = new THREE.Vector2(0, 1); player.atkT = -1; const heroPlay = n => { const h = heroes[player.formKey || 'sd']; return h.play ? h.play(n) : 0; };
@@ -1065,6 +1065,10 @@ export function create(root, api) {
       player.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
       player.speedNow = Math.hypot(player.pos.x - ox, player.pos.z - oz) / dt;
       player.bob += (dir.lengthSq() ? dt * 11 : dt * 2);
+      // the sword comes out for a fight (an attack, or a monster coming for you) and goes back a few seconds after it
+      player.fightT = Math.max(0, (player.fightT || 0) - dt);
+      if (pressed.has('atk') || pressed.has('heavy') || pressed.has('blast')) player.fightT = 4;
+      for (const m of mobs) if ((m.state === 'chase' || m.state === 'windup' || m.state === 'charge') && Math.abs(m.pos.x - player.pos.x) < 12 && Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z) < 12) { player.fightT = Math.max(player.fightT, 3); break; }
       if (pressed.has('atk')) playerAttack();
       if (pressed.has('heavy')) heavyAttack();
       if (pressed.has('blast')) kiBlast();
@@ -1207,7 +1211,7 @@ export function create(root, api) {
     // the 3D hero: procedural walk, run, dodge, slash, hurt and fall, with feet kept on the ground
     hpos.copy(player.pos); hpos.y += player.air;
     let look = null, lookD = 12; for (const m of mobs) { if (m.state === 'hidden' || m.state === 'dead') continue; const d = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z); if (d < lookD) { lookD = d; look = m.pos; } }
-    const hs = { accX: player.acc ? player.acc.x : 0, accZ: player.acc ? player.acc.y : 0, look, air: player.air, pos: hpos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: heroes.sd.play ? -1 : player.atkT, awaken: player.awakenT > 0 ? 1 : 0, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: height };
+    const hs = { armed: (player.fightT || 0) > 0, accX: player.acc ? player.acc.x : 0, accZ: player.acc ? player.acc.y : 0, look, air: player.air, pos: hpos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: heroes.sd.play ? -1 : player.atkT, awaken: player.awakenT > 0 ? 1 : 0, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: height };
     heroes[player.formKey || 'sd'].update(dt, hs);
     for (const m of mobs) {
       if (m.contact) { const on = !!m.sprite && m.state !== 'hidden' && m.state !== 'dead' && Math.abs(m.pos.x - player.pos.x) < 130; m.contact.visible = on; if (on) m.contact.position.set(m.pos.x, height(m.pos.x, m.pos.z) + 0.05, m.pos.z + 0.15); }

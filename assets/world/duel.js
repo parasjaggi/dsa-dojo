@@ -21,7 +21,7 @@ import { makeVFX } from './vfx.js';
 
 const LOWSPEC = (() => { try { return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || /Mobi|Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
 const THEMES = {
-  sd: { sun: 0xffd2a0, sunI: 3.0, hemi: [0x9fb8d8, 0xb08a60, 0.45], fog: 0xd9c4a0, fogD: 0.018, exposure: 0.8, glow: 0x7b6cff, lava: false },
+  sd: { sun: 0xffd2a0, sunI: 3.0, hemi: [0x9fb8d8, 0xb08a60, 0.45], fog: 0xd9c4a0, fogD: 0.018, exposure: 0.8, glow: 0x4fb8ff, lava: false },
   dp: { sun: 0xffa070, sunI: 2.4, hemi: [0x8a6a9a, 0x5a2a14, 0.4], fog: 0x6a3a30, fogD: 0.026, exposure: 0.82, glow: 0xff7a30, lava: true },
 };
 const HERO_X = -2.3, BOSS_X = 2.5;
