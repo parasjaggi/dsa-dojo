@@ -170,30 +170,53 @@ for sx, s in ((1, 'L'), (-1, 'R')):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0.458 * sx, -0.028, 0.965)); hp = act(); hp.scale = (0.012, 0.07, 0.06); hp.rotation_euler = (0, 0.03 * sx, 0); apply_tf(hp)
     finish(hp, 'armor', f'hand.{s}', [BEVEL(0.004, 2), FACET])
 
-# ---------- head: a human face (skin, eyes, brows) inside a cloth hood, a cloth mask over nose and mouth, and a
-#            headband with a small steel plate; the face shows, so the hero reads as a person, not a robot ----------
+# ---------- head: an open, handsome face (defined jaw and cheekbones, straight nose, lips, ears, clear eyes under
+#            strong brows) with swept-back spiky dark hair and a fringe over the headband; the mask is pulled down
+#            round the neck as a scarf ----------
 def head_shape(co):
-    if co.z < 0: co.z *= 1.22; co.x *= 1 - min(0.3, -co.z * 2.0); co.y *= 1 - min(0.18, -co.z * 1.1)
+    if co.z < 0: co.z *= 1.1; co.x *= 1 - min(0.3, -co.z * 2.2); co.y *= 1 - min(0.14, -co.z * 0.9)
     co.y *= 0.95
-bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=0.118, location=(0, 0, 1.73)); face = act()
+bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=0.118, location=(0, 0, 1.73)); face = act()
 for v in face.data.vertices:
-    head_shape(v.co)
-    if v.co.y < -0.07 and -0.04 < v.co.z < 0.02: v.co.y -= 0.012 * (1 - min(1, abs(v.co.x) / 0.03)) * (1 - min(1, abs(v.co.z + 0.01) / 0.03))   # nose bridge
-    if v.co.y < -0.06 and 0.005 < v.co.z < 0.03: v.co.y -= 0.006 * (1 - min(1, abs(abs(v.co.x) - 0.04) / 0.04))   # brow ridge
+    c = v.co; head_shape(c); front = c.y < -0.05
+    if front and -0.045 < c.z < 0.02: c.y -= 0.016 * max(0, 1 - abs(c.x) / 0.022) * max(0, 1 - abs(c.z + 0.012) / 0.034)        # nose
+    if front and 0.008 < c.z < 0.032: c.y -= 0.007 * max(0, 1 - abs(abs(c.x) - 0.04) / 0.035)                                     # brow ridge
+    if c.y < -0.02 and -0.02 < c.z < 0.01: c.x *= 1 + 0.05 * max(0, 1 - abs(abs(c.x) - 0.085) / 0.03)                             # cheekbones
+    if front and -0.085 < c.z < -0.055: c.y += 0.004 * max(0, 1 - abs(c.z + 0.07) / 0.012) * max(0, 1 - abs(c.x) / 0.03)          # mouth line
+    if front and -0.07 < c.z < -0.05: c.y -= 0.003 * max(0, 1 - abs(c.x) / 0.025)                                                  # lips
+    if c.z < -0.09: c.y -= 0.006 * max(0, 1 - abs(c.x) / 0.03)                                                                    # chin
 finish(face, 'skin', 'head')
 for sx in (1, -1):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.0165, location=(0.038 * sx, -0.094, 1.738)); e = act(); finish(e, 'eye', 'head')
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.0085, location=(0.038 * sx, -0.1065, 1.738)); ir = act(); ir.scale = (1, 0.45, 1); apply_tf(ir); finish(ir, 'iris', 'head')
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0.04 * sx, -0.112, 1.763)); br = act(); br.scale = (0.036, 0.008, 0.007); br.rotation_euler = (0, 0.18 * sx, 0); apply_tf(br)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.0175, location=(0.037 * sx, -0.097, 1.739)); e = act(); e.scale = (1.2, 1, 0.85); apply_tf(e); finish(e, 'eye', 'head')
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.0098, location=(0.037 * sx, -0.1125, 1.739)); ir = act(); ir.scale = (1, 0.45, 1.05); apply_tf(ir); finish(ir, 'iris', 'head')
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0.039 * sx, -0.111, 1.762)); br = act(); br.scale = (0.04, 0.009, 0.008); br.rotation_euler = (0, 0.22 * sx, 0); apply_tf(br)
     finish(br, 'hair', 'head', [BEVEL(0.003, 2)])
-bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=0.133, location=(0, 0, 1.73)); hood = act()
-for v in hood.data.vertices: head_shape(v.co)
-bm = bmesh.new(); bm.from_mesh(hood.data)   # open the hood around the eyes and brow
-bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < -0.04 and (f.calc_center_median().x / 0.088) ** 2 + ((f.calc_center_median().z - 0.025) / 0.043) ** 2 < 1], context='FACES')
-bm.to_mesh(hood.data); bm.free(); finish(hood, 'cloth', 'head', [SOLID(0.006)])
-bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=0.125, location=(0, 0, 1.73)); mask = act()
-for v in mask.data.vertices: head_shape(v.co)
-cut(mask, (0, 0, -0.016), (0, 0, 1)); cut(mask, (0, -0.02, 0), (0, 1, 0)); finish(mask, 'cloth', 'head', [SOLID(0.004)])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.026, location=(0.113 * sx, 0.0, 1.725)); ear = act(); ear.scale = (0.4, 0.8, 1.15); apply_tf(ear); finish(ear, 'skin', 'head')
+# a small straight nose and a firm mouth line, so the face reads at game distance
+nb = bmesh.new(); nv = [nb.verts.new(p) for p in ((0, -0.1085, 1.742), (0.011, -0.104, 1.708), (-0.011, -0.104, 1.708), (0, -0.124, 1.704))]
+for f in ((0, 1, 3), (0, 3, 2), (1, 2, 3)): nb.faces.new([nv[i] for i in f])
+nme = bpy.data.meshes.new('nose'); nb.to_mesh(nme); nb.free(); nose = bpy.data.objects.new('nose', nme); scn.collection.objects.link(nose); finish(nose, 'skin', 'head', smooth=False)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.104, 1.668)); mo = act(); mo.scale = (0.03, 0.006, 0.0035); apply_tf(mo)
+for v in mo.data.vertices: v.co.y += 30 * v.co.x ** 2
+finish(mo, 'iris', 'head', [BEVEL(0.0015, 2)])
+R_ = random.Random(11)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=0.127, location=(0, 0, 1.735)); cap = act()   # hair cap over the skull
+for v in cap.data.vertices: head_shape(v.co)
+bm = bmesh.new(); bm.from_mesh(cap.data)
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if (lambda c: (c.y < -0.035 and c.z < 0.045) or c.z < -0.065 + (0.0 if c.y > 0.04 else 0.05) or (abs(c.x) > 0.09 and c.z < 0.02 and c.y < 0.04))(f.calc_center_median())], context='FACES')
+bm.to_mesh(cap.data); bm.free(); finish(cap, 'hair', 'head', [SOLID(0.006)])
+spikes = []
+for k in range(20):   # swept-back spikes: up and back from the crown, out and down at the back and sides
+    a = R_.uniform(-2.6, 2.6); el = R_.uniform(0.15, 1.1); base = Vector((math.sin(a) * math.cos(el) * 0.115, math.cos(a) * math.cos(el) * 0.115 * 0.95 + 0.01, math.sin(el) * 0.11 + 0.012)) + Vector((0, 0, 1.735))
+    if base.y < -0.06: continue
+    d = (base - Vector((0, -0.02, 1.7))).normalized() + Vector((0, 1.3, 0.25)); d.normalize()
+    L = R_.uniform(0.06, 0.11); spikes.append(seg_cone(base, base + d * L, R_.uniform(0.03, 0.042), 0.003, 6))
+for k in range(7):    # a fringe that falls over the forehead and the headband
+    x = (k - 3) * 0.024; base = Vector((x, -0.085, 1.82)); tipv = base + Vector((x * 0.35 + R_.uniform(-0.01, 0.01), -0.035, -R_.uniform(0.05, 0.075)))
+    spikes.append(seg_cone(base, tipv, 0.018, 0.002, 6))
+for sx in (1, -1):    # longer locks in front of the ears
+    base = Vector((0.1 * sx, -0.045, 1.79)); spikes.append(seg_cone(base, base + Vector((0.012 * sx, -0.012, -0.11)), 0.016, 0.002, 6))
+for o in spikes: apply_tf(o); finish(o, 'hair', 'head')
 bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.134, depth=0.022, location=(0, 0, 1.792)); hb = act(); hb.scale = (1, 0.92, 1); apply_tf(hb)
 finish(hb, 'accent', 'head', [SOLID(0.003)])
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.131, 1.79)); hp = act(); hp.scale = (0.075, 0.008, 0.032); apply_tf(hp)
@@ -274,20 +297,30 @@ sh = seg_cone((0.2, 0.17, 1.05), (-0.22, 0.15, 1.62), 0.026, 0.022, 16); apply_t
 sd = (Vector((-0.22, 0.15, 1.62)) - Vector((0.2, 0.17, 1.05))).normalized()
 for p in (Vector((0.2, 0.17, 1.05)), Vector((-0.22, 0.15, 1.62))):
     cap = seg_cone(p - sd * 0.025, p + sd * 0.025, 0.031, 0.031, 16); apply_tf(cap); finish(cap, 'armor', 'chest', [BEVEL(0.004)])
-grip = seg_cone((0, 0, -0.12), (0, 0, 0.12), 0.017, 0.017, 12)
-bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.045, depth=0.012, location=(0, 0, 0.125)); tsuba = act()
+grip = seg_cone((0, 0, -0.13), (0, 0, 0.115), 0.019, 0.017, 10); grip.scale = (1, 1.35, 1); apply_tf(grip)   # an oval grip
+wraps = []
+for k in range(9):    # diamond wrap of the grip
+    z = -0.115 + k * 0.026
+    for sg in (1, -1):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, z)); w_ = act(); w_.scale = (0.043, 0.054, 0.006); w_.rotation_euler = (0, sg * 0.55, 0); wraps.append(w_)
+bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.05, depth=0.009, location=(0, 0, 0.122)); tsuba = act(); tsuba.scale = (1, 1.2, 1); apply_tf(tsuba)   # an eight-sided guard
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.004, 0.14)); habaki = act(); habaki.scale = (0.014, 0.044, 0.026); apply_tf(habaki)   # collar
+bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.02, depth=0.014, location=(0, 0, -0.135)); kashira = act(); kashira.scale = (1, 1.35, 1); apply_tf(kashira)   # pommel cap
 bme = bpy.data.meshes.new('blade'); bm = bmesh.new(); prof = []
-for i in range(17):
-    t = i / 16; prof.append(((t ** 2) * 0.05 - (0.017 * (1 - t ** 3) + 0.002) * 0.4, 0.13 + t * 0.8, 0.017 * (1 - t ** 3) + 0.002))
-vs = [(bm.verts.new((0, cy + w, z)), bm.verts.new((0.004, cy - w * 0.2, z)), bm.verts.new((0, cy - w * 0.9, z)), bm.verts.new((-0.004, cy - w * 0.2, z))) for (cy, z, w) in prof]
+for i in range(25):
+    t = i / 24; prof.append(((t ** 2) * 0.05 - (0.017 * (1 - t ** 3) + 0.002) * 0.4, 0.15 + t * 0.8, (0.0175 * (1 - t ** 3) + 0.003) * 1.1, 0.0075 * (1 - 0.55 * t)))
+# six-sided section: cutting edge, the two ridge lines (shinogi), the two spine faces and the spine
+vs = [(bm.verts.new((0, cy - w * 0.95, z)), bm.verts.new((th * 0.85, cy - w * 0.05, z)), bm.verts.new((th, cy + w * 0.75, z)), bm.verts.new((0, cy + w, z)),
+       bm.verts.new((-th, cy + w * 0.75, z)), bm.verts.new((-th * 0.85, cy - w * 0.05, z))) for (cy, z, w, th) in prof]
 for a, b in zip(vs, vs[1:]):
-    for k in range(4): bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
-tip = bm.verts.new((0, prof[-1][0] + 0.01, 0.95))
-for k in range(4): bm.faces.new((vs[-1][k], vs[-1][(k + 1) % 4], tip))
+    for k in range(6): bm.faces.new((a[k], a[(k + 1) % 6], b[(k + 1) % 6], b[k]))
+tip = bm.verts.new((0, prof[-1][0] - 0.004, 0.965))
+for k in range(6): bm.faces.new((vs[-1][k], vs[-1][(k + 1) % 6], tip))
+bm.faces.new(list(reversed(vs[0])))
 bm.to_mesh(bme); bm.free(); blade = bpy.data.objects.new('Blade', bme); scn.collection.objects.link(blade)
 hb = rig.data.bones['hand.R']; hm = rig.matrix_world @ hb.matrix_local
 place = Matrix.Translation(hm @ Vector((0, 0.06, 0))) @ (hm.to_3x3() @ Euler((math.radians(-95), 0, 0)).to_matrix()).to_4x4()
-for o, mt in ((grip, 'leather'), (tsuba, 'armor'), (blade, 'blade')):
+for o, mt in [(grip, 'leather'), (tsuba, 'armor'), (habaki, 'armor'), (kashira, 'armor'), (blade, 'blade')] + [(w_, 'cloth') for w_ in wraps]:
     o.matrix_world = place @ o.matrix_world; bpy.context.view_layer.objects.active = o; apply_tf(o)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); finish(o, mt, 'hand.R', region='armor')
 

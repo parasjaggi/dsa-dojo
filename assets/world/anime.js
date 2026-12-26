@@ -57,7 +57,7 @@ export function heroMaterial(name, M, glow, U) {
        #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'hero-' + type + (detail ? 'd' : '') + (M.low ? 'l' : '');
-  return m;
+  return celPBR(m);
 }
 // spring bones: each chain (scarf, sash, helmet ribbons, ponytail) swings with the body's motion and settles under gravity
 export function makeSprings(bones, root) {
@@ -97,6 +97,18 @@ export function makeSprings(bones, root) {
   return { update, reset, chains };
 }
 let ramp = null;
+// The detailed-anime look: keep the physical material (painted textures, normal maps, metal and sky reflections) but
+// light it in two soft bands like a cel animation, so faces, cloth and armour read as drawn while staying detailed.
+export function celPBR(mat) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.onBeforeCompile = (sh, r) => {
+    prev && prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+      'vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = (smoothstep(0.0, 0.07, dotNL) * 0.62 + smoothstep(0.4, 0.5, dotNL) * 0.38) * directLight.color;'));
+  };
+  mat.customProgramCacheKey = () => key() + '|cel';
+  return mat;
+}
 export function toonRamp() {
   if (ramp) return ramp;
   const d = new Uint8Array([46, 46, 46, 255, 120, 120, 120, 255, 205, 205, 205, 255, 255, 255, 255, 255]);
@@ -162,7 +174,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     if (/^(EyeW|Iris|Brow)/.test(o.name) || /^(EyeW|Iris|Brow)/.test(o.parent && o.parent.name || '')) o.userData.noOutline = true;
     toonExtras(m, U); o.material = m; mats.push(m); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
   });
-  if (!opts.realistic) addOutlines(model, 0.011);
+  addOutlines(model, opts.realistic ? 0.0055 : 0.011);   // ink lines: thin on the detailed hero, bold on the toon one
   const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
   const springs = makeSprings(bones, root);
   const lookQ = new THREE.Quaternion(), lookE = new THREE.Euler(), lookV = new THREE.Vector3(); let lookYaw = 0, lookPitch = 0;
@@ -185,7 +197,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   for (const c of gltf.animations) { const a = mixer.clipAction(c); A[c.name] = a; W[c.name] = 0; }
   for (const n of LOOPS) { A[n].play(); A[n].setEffectiveWeight(0); }
   for (const n in SHOTS) if (A[n]) { A[n].setLoop(THREE.LoopOnce, 1); A[n].clampWhenFinished = true; }
-  let shot = null, yaw = 0, t = 0, squash = 0, wasDash = false, wasDead = false, lean = 0;
+  let shot = null, yaw = 0, t = 0, squash = 0, wasDash = false, wasDead = false, lean = 0, bank = 0;
   const walkDur = A.walk.getClip().duration, runDur = A.run.getClip().duration;
   function play(name) {
     const a = A[name]; if (!a) return 0;
@@ -240,7 +252,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
       else { springs.update(dt); rag.ragdollApply(); U.flash.value = 0; model.visible = true; if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = 0.2; } return; }
     }
     root.position.copy(s.pos);
-    const targetYaw = Math.atan2(s.faceX, s.faceZ); let dy = targetYaw - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * 16);
+    const targetYaw = Math.atan2(s.faceX, s.faceZ); let dy = targetYaw - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * 11);
     root.rotation.y = yaw;
     const sp = s.speed, dash = s.dash > 0;
     if (s.dead && !wasDead) play('death'); wasDead = s.dead;
@@ -269,8 +281,15 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
       if (bones.neck) { lookQ.setFromEuler(lookE.set(lookPitch * 0.4, lookYaw * 0.4, 0)); bones.neck.quaternion.multiply(lookQ); }
     }
     // forward lean into speed and a little bank into turns (secondary motion)
-    lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.08) - lean) * Math.min(1, dt * 6);
-    body.rotation.x = lean; body.rotation.z = clamp(-dy * 0.25, -0.12, 0.12) * clamp(sp / 5, 0, 1);
+    // and the body answers forces: it leans forward as it speeds up, back as it brakes, and banks against turns
+    const aF = (s.accX || 0) * Math.sin(yaw) + (s.accZ || 0) * Math.cos(yaw), aL = (s.accX || 0) * Math.cos(yaw) - (s.accZ || 0) * Math.sin(yaw);
+    lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.07 + clamp(aF * 0.006, -0.1, 0.12)) - lean) * Math.min(1, dt * 8);
+    bank += (clamp(-dy * 0.25, -0.12, 0.12) * clamp(sp / 5, 0, 1) + clamp(aL * 0.006, -0.12, 0.12) - bank) * Math.min(1, dt * 8);
+    body.rotation.x = lean; body.rotation.z = bank;
+    // hips swing and the shoulders counter-turn with each step, so the walk reads as a body and not a machine
+    if (bones.hips && bones.spine && !shotActive && !s.dead && sp > 0.3) { const ph = A.walk.time / walkDur * Math.PI * 2, amp = clamp(sp / 7, 0.2, 1);
+      lookQ.setFromEuler(lookE.set(0, Math.sin(ph) * 0.09 * amp, Math.sin(ph) * 0.05 * amp)); bones.hips.quaternion.multiply(lookQ);
+      lookQ.setFromEuler(lookE.set(0, -Math.sin(ph) * 0.14 * amp, 0)); bones.spine.quaternion.multiply(lookQ); }
     // squash on dash start and landing, stretch while dashing
     if (dash && !wasDash) squash = 1; if (!dash && wasDash) squash = -0.8; wasDash = dash;
     squash *= Math.exp(-dt * 9); const sq = squash > 0 ? squash * 0.16 : squash * 0.12;

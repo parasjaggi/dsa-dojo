@@ -28,8 +28,10 @@ import { buildHeightfield, heightTexture, colorTexture, makeGrass, GodRaysShader
 const STEP = 1 / 60;
 // The Blender-made ninja models load before the world is built; without them the older procedural hero is used.
 const NINJA = {};
-// Look: ?style=realistic (default) or ?style=anime. The choice is remembered on this device.
-export const STYLE = (() => { try { const q = new URLSearchParams(location.search).get('style'); if (q === 'anime' || q === 'realistic') localStorage.setItem('dojo_world_style', q); return (q || localStorage.getItem('dojo_world_style')) === 'anime' ? 'anime' : 'realistic'; } catch (e) { return 'realistic'; } })();
+// One look: detailed anime. The world keeps its real materials, light and shadows, and the people and creatures in it
+// are cel-shaded over their painted textures, with ink outlines and rim light. (The older plain-toon look can still be
+// opened for testing with ?style=anime, but there is no switch for it any more.)
+export const STYLE = (() => { try { return new URLSearchParams(location.search).get('style') === 'anime' ? 'anime' : 'realistic'; } catch (e) { return 'realistic'; } })();
 const REAL = STYLE === 'realistic';
 // low-spec devices start on the lowest quality tier: no cascaded shadows, no AO, 1K textures
 const LOWSPEC = (() => { try { return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || /Mobi|Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
@@ -127,7 +129,11 @@ export function create(root, api) {
   const BLK = new Map(), bkey = (i, j) => i * 100003 + j;
   const addBlock = (x, z, r) => { for (let i = Math.floor((x - r) / 6); i <= Math.floor((x + r) / 6); i++) for (let j = Math.floor((z - r) / 6); j <= Math.floor((z + r) / 6); j++) { const k = bkey(i, j); let c = BLK.get(k); if (!c) BLK.set(k, c = []); c.push([x, z, r]); } };
   const blockedAt = (x, z, pad = 0) => { const c = BLK.get(bkey(Math.floor(x / 6), Math.floor(z / 6))); if (c) for (const o of c) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + pad) ** 2) return true; return false; };
-  const walkable = (x, z) => { const w = walkInfo(x, z); if (!((w.dPath < 7.5 || w.dReg < 0) && w.dLake > 0.6)) return false; for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < o[2] * o[2]) return false; return !blockedAt(x, z); };
+  // buildings and walls are solid boxes that follow their real shape and turn (a circle leaves corners to walk through)
+  const BOX = [];   // [x, z, cos, sin, half width, half depth]
+  const addBox = (x, z, yaw, hx, hz) => { const b = [x, z, Math.cos(yaw), Math.sin(yaw), hx, hz]; b.r = Math.hypot(hx, hz); BOX.push(b); };
+  const inBox = (x, z, pad = 0.32) => { for (const b of BOX) { const dx = x - b[0], dz = z - b[1]; if (dx * dx + dz * dz > (b.r + pad) ** 2) continue; const lx = dx * b[2] - dz * b[3], lz = dx * b[3] + dz * b[2]; if (Math.abs(lx) < b[4] + pad && Math.abs(lz) < b[5] + pad) return true; } return false; };
+  const walkable = (x, z) => { const w = walkInfo(x, z); if (!((w.dPath < 7.5 || w.dReg < 0) && w.dLake > 0.6)) return false; for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < o[2] * o[2]) return false; return !blockedAt(x, z) && !inBox(x, z); };
 
   // ---------------- renderer, scene, post ----------------
   const canvas = document.createElement('canvas'); canvas.className = 'w-canvas'; root.appendChild(canvas);
@@ -190,7 +196,7 @@ export function create(root, api) {
   const bloom = REAL ? new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.4, 0.95) : new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.45, 0.92); composer.addPass(bloom); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); composer.addPass(grade);
   // the realistic grade: gentler saturation, a little more contrast, warm highlights against cool shadows, light film grain
-  if (REAL) Object.assign(grade.uniforms, { uSat: { value: 0.92 }, uVig: { value: 0.2 }, uContrast: { value: 0.32 }, uWarmCool: { value: 1.6 }, uGrain: { value: 0.03 }, uTime: grade.uniforms.uTime, uAwaken: grade.uniforms.uAwaken });
+  if (REAL) Object.assign(grade.uniforms, { uSat: { value: 1.14 }, uVig: { value: 0.18 }, uContrast: { value: 0.2 }, uWarmCool: { value: 1.2 }, uGrain: { value: 0.008 }, uTime: grade.uniforms.uTime, uAwaken: grade.uniforms.uAwaken });
   const smaa = new SMAAPass(256, 256); composer.addPass(smaa);
 
   // ---------------- terrain patches ----------------
@@ -294,7 +300,7 @@ export function create(root, api) {
     const rockMat = REAL ? REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: new THREE.Color(biome.rock).lerp(new THREE.Color(0xffffff), 0.55), roughness: 1 }), 'rock', 0.4, 1.3)
       : addCel(new THREE.MeshStandardMaterial({ color: biome.rock, map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1 }));
     addOccluderFade(rockMat);
-    const rg = scatterInstanced({ parts: [[rockGeo, rockMat]] }, rocks); grp.add(rg); if (!REAL) outlineInstances(rg, 0.04, false);
+    const rg = scatterInstanced({ parts: [[rockGeo, rockMat]] }, rocks); grp.add(rg); outlineInstances(rg, 0.04, false);
     if (biome.lava) for (let k = 0; k < 5; k++) {
       const x = cx + (rand() - 0.5) * 90, z = cz + (rand() - 0.5) * 90, wi = walkInfo(x, z); if (wi.d < 4) continue;
       const pool = new THREE.Mesh(new THREE.CircleGeometry(2 + rand() * 3, 24), new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff4a10, emissiveIntensity: 3, roughness: 0.3 }));
@@ -390,15 +396,15 @@ export function create(root, api) {
     const plat = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.5, 40), stoneMat); plat.position.set(ex, ey + 0.1, ez); plat.receiveShadow = plat.castShadow = true; scene.add(plat);
     const rune = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x7fe8ff, emissiveMap: runeTex, emissiveIntensity: 2.2, transparent: true, opacity: 0.95 }));
     rune.rotation.x = -Math.PI / 2; rune.position.set(ex, ey + 0.37, ez); rune.userData.noAO = true; scene.add(rune);
-    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4, pil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.2, 0.6), stoneMat); pil.position.set(ex + Math.cos(a) * 3.8, ey + 1.7, ez + Math.sin(a) * 3.8); pil.castShadow = true; scene.add(pil); const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x7fe8ff, emissiveIntensity: 5 })); cap.position.set(pil.position.x, ey + 3.6, pil.position.z); scene.add(cap); }
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4, pil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.2, 0.6), stoneMat); pil.position.set(ex + Math.cos(a) * 3.8, ey + 1.7, ez + Math.sin(a) * 3.8); addBlock(pil.position.x, pil.position.z, 0.42); pil.castShadow = true; scene.add(pil); const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x7fe8ff, emissiveIntensity: 5 })); cap.position.set(pil.position.x, ey + 3.6, pil.position.z); scene.add(cap); }
     const sp = makeSpirit(0x7fe8ff); addFresnelRim(sp.robe.material, 0x9ff0ff, 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
     const el = { r, spirit: sp, pos: new THREE.Vector3(ex, ey, ez), rune }; elders.push(el);
     // the elder in person: an old master with a staff, who turns to face you and talks with his hands
-    if (CREATURES3D) loadCreature('elder').then(g => { if (!g) return; el.cre = makeCreature(g, { height: 1.95, toon: !REAL, detail: REAL && !LOWSPEC }); el.yaw = 0;
+    if (CREATURES3D) loadCreature('elder').then(g => { if (!g) return; el.cre = makeCreature(g, { height: 1.95, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC }); el.yaw = 0;
       sp.group.children.forEach(o => { if (o !== sp.halo && !o.isLight) o.visible = false; }); sp.halo.position.y = 2.35; sp.group.add(el.cre.root); });
     if (r.gate) {
       const gx = r.gate.pos.x, gz = r.gate.pos.y, gy = height(gx, gz), g = new THREE.Group(); g.position.set(gx, gy, gz); g.rotation.y = Math.atan2(r.gate.dir.x, r.gate.dir.y);
-      for (const side of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 9, 1.6), stoneMat); p.position.set(side * 8.5, 4.5, 0); p.castShadow = true; g.add(p); }
+      for (const side of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 9, 1.6), stoneMat); p.position.set(side * 8.5, 4.5, 0); p.castShadow = true; g.add(p); const yw = Math.atan2(r.gate.dir.x, r.gate.dir.y); addBox(gx + side * 8.5 * Math.cos(yw), gz - side * 8.5 * Math.sin(yw), yw, 0.8, 0.8); }
       const top = new THREE.Mesh(new THREE.BoxGeometry(19.5, 1.4, 2), stoneMat); top.position.y = 9.4; top.castShadow = true; g.add(top);
       const barrierMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uOpen: { value: 0 } },
         vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -417,10 +423,11 @@ export function create(root, api) {
     for (let k = 1; k < B.pts.length - 1; k++) {
       const a = B.pts[k], b = B.pts[k + 1], dirv = b.clone().sub(a).normalize(), at = b.clone().addScaledVector(dirv, -30);
       const t = place(makeTorii(), at.x, at.y, Math.atan2(dirv.x, dirv.y)); t.scale.setScalar(1.45);
+      { const yw = Math.atan2(dirv.x, dirv.y); for (const sd of [-1, 1]) addBlock(at.x + sd * 2.9 * 1.45 * Math.cos(yw), at.y - sd * 2.9 * 1.45 * Math.sin(yw), 0.6); }   // its two posts
     }
   }
-  for (const e of elders) for (const sd of [-1, 1]) place(makeLantern(), e.pos.x + sd * 5.6, e.pos.z + 3.5, 0);
-  for (const sd of [-1, 1]) for (const x of [-14, 14]) place(makeLantern(), x, sd * 6.2, 0);
+  for (const e of elders) for (const sd of [-1, 1]) { place(makeLantern(), e.pos.x + sd * 5.6, e.pos.z + 3.5, 0); addBlock(e.pos.x + sd * 5.6, e.pos.z + 3.5, 0.5); }
+  for (const sd of [-1, 1]) for (const x of [-14, 14]) { place(makeLantern(), x, sd * 6.2, 0); addBlock(x, sd * 6.2, 0.5); }
   { solids.length = 0; const best = { x: 17, z: -15 }; place(makePagoda(), best.x, best.z, 0.3); solids.push([best.x, best.z, 5.6]); }
   if (REAL) {
     // the same landmarks in weathered materials: lacquered wood gone dull, oxidised metal roofs, old stone and plaster
@@ -437,6 +444,7 @@ export function create(root, api) {
     Object.values(AM).forEach(addOccluderFade);
     const PIECES = { house: [['house', 'stone'], ['house_roof', 'tile'], ['house_wood', 'wood']], tower: [['tower', 'stone'], ['tower_roof', 'tile'], ['tower_posts', 'wood']], ruin_wall: [['ruin_wall', 'stone']], ruin_arch: [['ruin_arch', 'stone']], stairs: [['stairs', 'stone']] };
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
+    const archG = new THREE.Group(); landmarks.add(archG);
     for (const kind in PIECES) {
       const list = ARCH.filter(a => a.kind === kind); if (!list.length) continue;
       for (const [name, mk] of PIECES[kind]) {
@@ -446,11 +454,19 @@ export function create(root, api) {
           let gy = 1e9; for (const [ox, oz] of [[-2, -2], [2, -2], [-2, 2], [2, 2], [0, 0]]) gy = Math.min(gy, height(a.x + ox, a.z + oz));
           q.setFromAxisAngle(up, a.yaw); m4.compose(pv.set(a.x, gy - 0.15, a.z), q, one); im.setMatrixAt(i, m4);
         });
-        im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); landmarks.add(im);
+        im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); archG.add(im);
       }
-      for (const a of list) { const c = Math.cos(a.yaw), sn = Math.sin(a.yaw); for (const [ox, oz, r] of FOOT[kind]) solids.push([a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, r]); }
+      // solid boxes from the real model: walls, towers and houses use their outline; an arch keeps its gateway open
+      const g0 = REALS.KIT[PIECES[kind][0][0]];
+      for (const a of list) {
+        const c = Math.cos(a.yaw), sn = Math.sin(a.yaw);
+        if (!g0 || kind === 'ruin_arch' || kind === 'stairs') { for (const [ox, oz, r] of FOOT[kind]) solids.push([a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, r]); continue; }
+        if (!g0.boundingBox) g0.computeBoundingBox(); const bb = g0.boundingBox, ox = (bb.min.x + bb.max.x) / 2, oz = (bb.min.z + bb.max.z) / 2;
+        addBox(a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, a.yaw, (bb.max.x - bb.min.x) / 2, (bb.max.z - bb.min.z) / 2);
+      }
     }
     // around each house: stone lanterns by the door, clay pots against the walls and a bit of fence
+    outlineInstances(archG, 0.05, false);   // ink lines round walls, towers and houses for the anime look
     if (REALS.KIT.prop_lantern) {
       const lan = [], pots = [], fen = [];
       for (const a of ARCH) {
@@ -513,7 +529,7 @@ export function create(root, api) {
     m.radius = (guardian ? 1.4 : 0.7) * SIZE;
     (CREATURES3D ? loadCreature(kind) : Promise.resolve(null)).then(g => {
       if (g) {   // a real 3D monster: rigged, animated, lit by the scene and casting a true shadow
-        m.cre = makeCreature(g, { hue, height: (guardian ? 3.7 : 1.9) * SIZE, toon: !REAL, detail: REAL && !LOWSPEC, shadows: guardian || !LOWSPEC });
+        m.cre = makeCreature(g, { hue, height: (guardian ? 3.7 : 1.9) * SIZE, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC, shadows: guardian || !LOWSPEC });
         m.sprite = { mesh: m.cre.root }; m.yaw = 0; scene.add(m.cre.root); m.cre.root.visible = m.state !== 'hidden' && m.state !== 'dead';
         addContact(); addBubble(); return;
       }
@@ -622,17 +638,16 @@ export function create(root, api) {
   // ---------------- HUD (DOM) ----------------
   const hud = document.createElement('div'); hud.className = 'w-hud';
   hud.innerHTML = `<div class="w-stats"><div class="w-name"></div><div class="w-bar hp"><i></i><span></span></div><div class="w-bar fo"><i></i><span></span></div><div class="w-bar xp"><i></i><span></span></div><div class="w-inv"></div><div class="w-quest"></div></div>
-  <canvas class="w-map" width="180" height="180" aria-label="Map"></canvas>
+  <canvas class="w-map" width="180" height="180" aria-label="Map (press M for the full map)"></canvas><div class="w-goal"><small>NEXT</small><b></b><span></span></div><div class="w-mark"><i></i><span></span></div><div class="w-big" hidden><canvas width="900" height="640"></canvas><p>Press M or click to close</p></div>
   <div class="w-banner"></div><div class="w-combo"><b></b><small>HITS</small></div><div class="w-prompt"></div><div class="w-dmg"></div>
   <div class="w-dialog" hidden><div class="w-dname"></div><div class="w-dtext"></div><div class="w-dbtns"></div></div>
   <div class="w-modal" hidden></div>
-  <div class="w-keys">WASD move · J or click light combo · K heavy · L or Shift dash · R roll · X jump · Space Ki blast · E talk, break shields, Awaken · Q potion · C character · Esc leave</div>
+  <div class="w-keys">WASD move · M map · J or click light combo · K heavy · L or Shift dash · R roll · X jump · Space Ki blast · E talk, break shields, Awaken · Q potion · C character · Esc leave</div>
   <div class="w-touch"><div class="w-stick"><i></i></div><div class="w-btns"><button data-k="atk" aria-label="Light attack">⚔</button><button data-k="heavy" aria-label="Heavy attack">💥</button><button data-k="dash" aria-label="Dash">💨</button><button data-k="roll" aria-label="Dodge roll">🌀</button><button data-k="jump" aria-label="Jump">⤴</button><button data-k="blast" aria-label="Ki blast">✺</button><button data-k="potion" aria-label="Potion">🧪</button><button data-k="use" aria-label="Talk or Awaken">✦</button></div></div>
-  <div class="w-top"><button class="btn ghost" data-style>🎨 ${REAL ? 'Realistic' : 'Anime'} look</button><button class="btn ghost" data-k="char">🎒 Character</button><button class="btn ghost" data-k="exit">✕ Leave world</button></div>`;
+  <div class="w-top"><button class="btn ghost" data-k="char">🎒 Character</button><button class="btn ghost" data-k="exit">✕ Leave world</button></div>`;
   root.appendChild(hud);
   const $ = s => hud.querySelector(s);
   // switch looks: the world is rebuilt with the other style after a reload, and the page reopens the world
-  hud.querySelector('[data-style]').addEventListener('click', () => { try { sessionStorage.setItem('dojoWorldReopen', '1'); } catch (e) {} const u = new URL(location.href); u.searchParams.set('style', REAL ? 'anime' : 'realistic'); location.href = u.href; });
   const dialog = $('.w-dialog'), modal = $('.w-modal'), dmgLayer = $('.w-dmg');
 
   // ---------------- input ----------------
@@ -731,7 +746,7 @@ export function create(root, api) {
     if (m.shield) { floatText(v3.copy(m.pos).setY(m.pos.y + 3), 'SHIELDED', 'blk'); bursts.fire(m.pos.clone().setY(m.pos.y + 2), 0x66ccff, 0.6); return; }
     dmg = Math.max(1, Math.round(dmg - m.def)); m.hp -= dmg; m.flash = 1;
     hitStop = Math.max(hitStop, kind === 'heavy' ? 0.075 : kind === 'finisher' ? 0.06 : 0.035); shake = Math.max(shake, kind === 'heavy' ? 0.5 : crit ? 0.32 : kind === 'finisher' ? 0.28 : 0.14);
-    m.kb.set(kbDir.x, kbDir.y).multiplyScalar((m.guardian ? 4 : 9) * (kind === 'heavy' || kind === 'finisher' ? 1.9 : kind === 'blast' ? 1.5 : 1));
+    m.kb.set(kbDir.x, kbDir.y).multiplyScalar((m.guardian ? 3.2 : 9) / Math.max(1, (m.radius || 0.7) / 0.7) * (kind === 'heavy' || kind === 'finisher' ? 1.9 : kind === 'blast' ? 1.5 : 1));
     player.hits = player.hitsT > 0 ? player.hits + 1 : 1; player.hitsT = 2.2;
     floatText(v3.copy(m.pos).setY(m.pos.y + (m.guardian ? 4.5 : 2.6)), (crit ? 'CRIT ' : '') + dmg, crit ? 'crit' : '');
     bursts.fire(m.pos.clone().setY(m.pos.y + (m.guardian ? 2.5 : 1.3)), crit ? 0xfff0a0 : 0xffa040, crit ? 1.3 : 0.9);
@@ -870,18 +885,106 @@ export function create(root, api) {
     if (!r.beaten) return `${r.title}: defeat ${r.boss.name} at the gate`;
     return `${r.title} cleared. Move on through the open gate`;
   }
+  // ---------------- where to go next: the goal, a glowing trail on the ground, a marker, the minimap and the full map ----------------
+  const firstOpen = tk => L.regions.filter(r => r.tk === tk).sort((a, b) => a.idx - b.idx).find(r => !r.beaten);
+  const locked = r => L.regions.some(o => o.tk === r.tk && o.idx < r.idx && !o.beaten);
+  function goal() {
+    let r = curRegion && !curRegion.beaten ? curRegion : null, next = false;
+    if (!r) { const tk = curRegion ? curRegion.tk : (Math.abs(player.pos.x) < 1 ? 'sd' : player.pos.x < 0 ? 'dp' : 'sd'); r = firstOpen(tk) || firstOpen(tk === 'sd' ? 'dp' : 'sd'); next = !!r && r !== curRegion; }
+    if (!r) return null;
+    const left = lessonsLeft(r).length, total = r.lessons.length;
+    if (left) return { r, x: r.elderPos.x, z: r.elderPos.y, kind: 'elder', title: (next ? 'Next land: ' : '') + r.title, text: `Talk to ${r.elderName} at the shrine · ${total - left} of ${total} lessons done` };
+    return { r, x: r.guardPos.x, z: r.guardPos.y, kind: 'boss', title: r.title, text: `Defeat ${r.boss.name} at the gate to open the way on` };
+  }
+  let G = null, route = [], routeT = 0;
+  const trailMat = new THREE.MeshBasicMaterial({ color: 0x8ff6ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const trail = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), trailMat); m.userData.noAO = true; m.visible = false; scene.add(m); return m; });
+  function updateGuide(dt) {
+    if ((routeT -= dt) <= 0) {
+      routeT = 0.6; G = goal(); route = [];
+      if (G) { const p = nav && nav.path({ x: player.pos.x, y: player.pos.y, z: player.pos.z }, { x: G.x, y: height(G.x, G.z), z: G.z }); route = p && p.length > 1 ? p.map(q => [q.x, q.z]) : [[player.pos.x, player.pos.z], [G.x, G.z]]; }
+    }
+    // glowing orbs every two metres along the route, from just ahead of you, rising and fading as they go
+    let k = 0; const gd = G ? Math.hypot(G.x - player.pos.x, G.z - player.pos.z) : 0;
+    if (G && gd > 7 && mode === 'explore' && route.length > 1) {
+      let acc = -(time * 2.2 % 2.2) + 2.4, idx = 1, px = player.pos.x, pz = player.pos.z;
+      while (k < trail.length && idx < route.length) {
+        const [qx, qz] = route[idx], sl = Math.hypot(qx - px, qz - pz);
+        if (acc <= sl) { const t = acc / sl, x = px + (qx - px) * t, z = pz + (qz - pz) * t, o = trail[k++]; o.visible = true; o.position.set(x, height(x, z) + 0.35 + Math.sin(time * 3 + k) * 0.06, z); o.scale.setScalar(1 - k / trail.length * 0.6); acc += 2.2; }
+        else { acc -= sl; px = qx; pz = qz; idx++; }
+      }
+    }
+    for (; k < trail.length; k++) trail[k].visible = false;
+    trailMat.opacity = 0.55 + Math.sin(time * 4) * 0.2;
+    // the marker over the goal, or at the edge of the screen pointing to it
+    const mk = $('.w-mark');
+    if (!G || mode !== 'explore') { mk.style.display = 'none'; return; }
+    v3.set(G.x, height(G.x, G.z) + 3.2, G.z).project(camera); const w = canvas.clientWidth, h = canvas.clientHeight; let sx = (v3.x * 0.5 + 0.5) * w, sy = (-v3.y * 0.5 + 0.5) * h; const behind = v3.z > 1;
+    const off = behind || sx < 30 || sx > w - 30 || sy < 70 || sy > h - 40; if (behind) { sx = w - sx; sy = h - 40; }
+    sx = Math.max(30, Math.min(w - 30, sx)); sy = Math.max(70, Math.min(h - 40, sy));
+    mk.style.display = 'block'; mk.style.transform = `translate(${sx}px,${sy}px)`; mk.classList.toggle('edge', off); mk.classList.toggle('boss', G.kind === 'boss');
+    mk.querySelector('i').style.transform = off ? `rotate(${Math.atan2(sy - h / 2, sx - w / 2)}rad)` : ''; mk.querySelector('span').textContent = `${Math.round(gd)} m`;
+  }
   const mapCtx = $('.w-map').getContext('2d');
+  const regionStatus = r => r.beaten ? 'cleared' : locked(r) ? 'locked' : lessonsLeft(r).length ? `${r.lessons.length - lessonsLeft(r).length}/${r.lessons.length} lessons` : 'boss awake';
+  function drawWorld(g, W, H, P, sc, full) {
+    g.strokeStyle = '#c9a77a'; g.lineWidth = full ? 6 : 3; g.lineCap = 'round';
+    for (const tk of ['sd', 'dp']) { g.beginPath(); L.branches[tk].pts.forEach((p, i) => { const [x, y] = P(p.x, p.y); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+    for (const r of L.regions) {
+      const [x, y] = P(r.center.x, r.center.y), lk = locked(r), isGoal = G && G.r === r;
+      g.fillStyle = r.beaten ? '#6de0ae44' : lk ? '#ffffff14' : lessonsLeft(r).length ? '#7fe8ff33' : '#ff829655'; g.beginPath(); g.arc(x, y, 25 * sc, 0, Math.PI * 2); g.fill();
+      if (isGoal) { g.strokeStyle = '#ffe27a'; g.lineWidth = full ? 3 : 2; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]); }
+      const [ex, ey] = P(r.elderPos.x, r.elderPos.y); g.fillStyle = '#7fe8ff'; g.fillRect(ex - 2.5, ey - 2.5, 5, 5);
+      if (r.gate && !r.beaten) { const [gx, gy] = P(r.gate.pos.x, r.gate.pos.y); g.fillStyle = '#ff5566'; g.fillRect(gx - 3, gy - 3, 6, 6); }
+      if (full) { g.textAlign = 'center'; g.font = '600 14px system-ui'; g.fillStyle = lk ? '#9aa4b8' : '#fff'; g.fillText((r.beaten ? '✓ ' : lk ? '🔒 ' : '') + r.title, x, y - 25 * sc - 14);
+        g.font = '12px system-ui'; g.fillStyle = r.beaten ? '#6de0ae' : lk ? '#8090a8' : lessonsLeft(r).length ? '#8ff6ff' : '#ff8296'; g.fillText(regionStatus(r), x, y - 25 * sc + 2 - 14 + 16); }
+    }
+    if (route.length > 1) { g.strokeStyle = '#ffe27a'; g.lineWidth = full ? 3 : 2; g.setLineDash([4, 6]); g.beginPath(); route.forEach(([qx, qz], i) => { const [x, y] = P(qx, qz); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); }
+    if (G) { const [x, y] = P(G.x, G.z); g.fillStyle = '#ffe27a'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? (full ? 5 : 3) : (full ? 12 : 7); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }
+  }
   function drawMap() {
     const g = mapCtx, W = 180, sc = 0.55, cx = player.pos.x, cz = player.pos.z, P = (x, z) => [W / 2 + (x - cx) * sc, W / 2 + (z - cz) * sc];
     g.clearRect(0, 0, W, W); g.fillStyle = 'rgba(8,14,24,0.72)'; g.beginPath(); g.arc(W / 2, W / 2, W / 2 - 2, 0, Math.PI * 2); g.fill(); g.save(); g.clip();
-    g.strokeStyle = '#c9a77a'; g.lineWidth = 3; for (const tk of ['sd', 'dp']) { g.beginPath(); L.branches[tk].pts.forEach((p, i) => { const [x, y] = P(p.x, p.y); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
-    for (const r of L.regions) { const [x, y] = P(r.center.x, r.center.y); g.fillStyle = r.beaten ? '#6de0ae55' : lessonsLeft(r).length ? '#7fe8ff33' : '#ff829655'; g.beginPath(); g.arc(x, y, 25 * sc, 0, Math.PI * 2); g.fill();
-      const [ex, ey] = P(r.elderPos.x, r.elderPos.y); g.fillStyle = '#7fe8ff'; g.fillRect(ex - 2, ey - 2, 4, 4);
-      if (r.gate && !r.beaten) { const [gx, gy] = P(r.gate.pos.x, r.gate.pos.y); g.fillStyle = '#ff5566'; g.fillRect(gx - 3, gy - 3, 6, 6); } }
+    drawWorld(g, W, W, P, sc, false);
     for (const m of mobs) if (m.state !== 'dead' && m.state !== 'hidden') { const [x, y] = P(m.pos.x, m.pos.z); g.fillStyle = m.guardian ? '#ff3344' : '#ff9a5a'; g.beginPath(); g.arc(x, y, m.guardian ? 4 : 2, 0, Math.PI * 2); g.fill(); }
     for (const c of chests) if (!c.open) { const [x, y] = P(c.g.position.x, c.g.position.z); g.fillStyle = '#ffd070'; g.fillRect(x - 3, y - 3, 6, 6); }
-    g.restore(); g.fillStyle = '#fff'; g.beginPath(); g.arc(W / 2, W / 2, 4, 0, Math.PI * 2); g.fill();
+    g.restore(); youArrow(g, W / 2, W / 2, 7);
+    // when the goal is off the minimap, a pointer on its rim shows the way
+    if (G) { const dx = G.x - cx, dz = G.z - cz, d = Math.hypot(dx, dz); if (d * sc > W / 2 - 8) { const a = Math.atan2(dz, dx); g.fillStyle = '#ffe27a'; g.save(); g.translate(W / 2 + Math.cos(a) * (W / 2 - 10), W / 2 + Math.sin(a) * (W / 2 - 10)); g.rotate(a); g.beginPath(); g.moveTo(8, 0); g.lineTo(-6, -6); g.lineTo(-6, 6); g.fill(); g.restore(); } }
+    if ($('.w-big').hidden === false) drawBig();
   }
+  function youArrow(g, x, y, r) { const a = Math.atan2(player.faceDir.y, player.faceDir.x); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#fff'; g.strokeStyle = '#0b1020'; g.lineWidth = 2; g.beginPath(); g.moveTo(r * 1.4, 0); g.lineTo(-r, -r); g.lineTo(-r * 0.4, 0); g.lineTo(-r, r); g.closePath(); g.stroke(); g.fill(); g.restore(); }
+  // the full map is a journey chart: both roads as a line of lands in order, each with its state, where you are and
+  // where to go next, so it reads at a glance instead of squeezing a long, thin world into one picture
+  function drawBig() {
+    const cv = $('.w-big canvas'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(8,14,24,0.95)'; g.fillRect(0, 0, W, H);
+    g.textAlign = 'left'; g.font = '700 20px system-ui'; g.fillStyle = '#fff'; g.fillText('Your journey', 28, 40);
+    g.font = '13px system-ui'; g.fillStyle = '#9fb0cc'; g.fillText('Clear a land by finishing its lessons with the elder, then beat its guardian to open the gate to the next one.', 28, 62);
+    const here = curRegion;
+    [['sd', 'System Design road (east of the village)', 190], ['dp', 'Design Patterns road (west of the village)', 430]].forEach(([tk, name, y]) => {
+      const list = L.regions.filter(r => r.tk === tk).sort((a, b) => a.idx - b.idx), n = list.length, x0 = 70, x1 = W - 50, step = n > 1 ? (x1 - x0) / (n - 1) : 0;
+      g.font = '600 14px system-ui'; g.fillStyle = '#c9d6ee'; g.textAlign = 'left'; g.fillText(name, 28, y - 78);
+      g.strokeStyle = '#c9a77a66'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+      const done = list.filter(r => r.beaten).length; if (done) { g.strokeStyle = '#6de0ae'; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + step * Math.min(n - 1, done), y); g.stroke(); }
+      list.forEach((r, k) => {
+        const x = x0 + step * k, lk = locked(r), isGoal = G && G.r === r, up = k % 2 === 0;
+        g.beginPath(); g.arc(x, y, isGoal ? 15 : 12, 0, Math.PI * 2); g.fillStyle = r.beaten ? '#6de0ae' : lk ? '#2a3346' : lessonsLeft(r).length ? '#65e7e8' : '#ff8296'; g.fill();
+        g.lineWidth = 2; g.strokeStyle = '#0b1020'; g.stroke();
+        if (isGoal) { g.strokeStyle = '#ffe27a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 21 + Math.sin(time * 4) * 2, 0, Math.PI * 2); g.stroke(); }
+        g.textAlign = 'center'; g.font = '700 12px system-ui'; g.fillStyle = '#0b1020'; g.fillText(r.beaten ? '✓' : lk ? '🔒' : String(k + 1), x, y + 4);
+        const ty = up ? y - 32 : y + 40; g.font = (isGoal ? '700 ' : '600 ') + '13px system-ui'; g.fillStyle = lk ? '#8090a8' : isGoal ? '#ffe27a' : '#fff';
+        const words = r.title.split(' '), lines = []; let cur = ''; for (const w_ of words) { if ((cur + ' ' + w_).trim().length > 16) { lines.push(cur); cur = w_; } else cur = (cur + ' ' + w_).trim(); } lines.push(cur);
+        lines.forEach((ln, li) => g.fillText(ln, x, up ? ty - (lines.length - 1 - li) * 15 : ty + li * 15));
+        g.font = '11px system-ui'; g.fillStyle = r.beaten ? '#6de0ae' : lk ? '#6a7890' : lessonsLeft(r).length ? '#8ff6ff' : '#ff8296'; g.fillText(regionStatus(r), x, up ? ty - lines.length * 15 : ty + lines.length * 15);
+        if (here === r) { g.fillStyle = '#fff'; g.font = '700 11px system-ui'; g.fillText('▼ YOU', x, y - 18 - (up ? 0 : 0)); }
+      });
+    });
+    if (!here) { g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '700 12px system-ui'; g.fillText('You are in the village, where both roads begin', W / 2, 312); }
+    if (G) { g.textAlign = 'center'; g.font = '700 16px system-ui'; g.fillStyle = '#ffe27a'; g.fillText(`Next: ${G.title}`, W / 2, H - 46); g.font = '13px system-ui'; g.fillStyle = '#e9efff'; g.fillText(G.text + ' · follow the glowing trail', W / 2, H - 24); }
+  }
+  const big = $('.w-big'); big.addEventListener('click', () => { big.hidden = true; }); $('.w-map').addEventListener('click', () => { big.hidden = false; drawBig(); });
+  window.addEventListener('keydown', e => { if (running && e.code === 'KeyM' && !(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) { big.hidden = !big.hidden; if (!big.hidden) drawBig(); } });
   function hudUpdate() {
     const n = api.ninja(), s = S();
     $('.w-name').innerHTML = `${esc(api.name())} <span>Lv ${s.lv}</span>`;
@@ -891,6 +994,7 @@ export function create(root, api) {
     const lvXp = api.lvXp(s.lv), nxt = api.lvXp(s.lv + 1); bar('.xp', n.xp - lvXp, nxt - lvXp, `XP ${n.xp - lvXp} / ${nxt - lvXp}`);
     $('.w-inv').textContent = `🪙 ${n.gold}   🧪 ${n.potions}   ⚔ ${s.atk}   🛡 ${s.def}`;
     $('.w-quest').textContent = questText();
+    const gg = G || goal(); $('.w-goal').style.display = gg && mode === 'explore' ? '' : 'none'; if (gg) { $('.w-goal b').textContent = gg.title; $('.w-goal span').textContent = gg.text; }
   }
 
   // ---------------- update (fixed step) ----------------
@@ -938,7 +1042,16 @@ export function create(root, api) {
       if (!dir.lengthSq() && player.runT > 0.5 && player.skidCd <= 0 && player.air <= 0 && player.actT <= 0 && player.rollT <= 0) { heroPlay('skid'); player.skidCd = 1; player.runT = 0; player.vel.addScaledVector(player.faceDir, 3); }
       if (player.dashT > 0) player.mvel.copy(player.dashDir).multiplyScalar(22);
       else if (player.rollT > 0) player.mvel.copy(player.dashDir).multiplyScalar(9);
-      else player.mvel.lerp(tmp2.copy(dir).multiplyScalar(7 * atkSlow), 1 - Math.exp(-dt * (dir.lengthSq() ? 10 : 14)));
+      else {
+        // real footing: the body has weight, so it gathers speed, brakes and turns with a limited push from the
+        // ground (harder when reversing), climbs slower uphill, runs a little faster downhill, and slides less on grass
+        let slopeK = 1; if (dir.lengthSq() > 0.01 && player.air <= 0) { const g = (height(player.pos.x + dir.x * 0.6, player.pos.z + dir.y * 0.6) - height(player.pos.x, player.pos.z)) / 0.6; slopeK = THREE.MathUtils.clamp(1 - g * 0.9, 0.55, 1.15); }
+        tmp2.copy(dir).multiplyScalar(7 * atkSlow * slopeK);
+        const brake = tmp2.x * player.mvel.x + tmp2.y * player.mvel.y < 0, A = (player.air > 0 ? 9 : dir.lengthSq() ? (brake ? 36 : 24) : 30) * dt;
+        const dvx = tmp2.x - player.mvel.x, dvz = tmp2.y - player.mvel.y, dl = Math.hypot(dvx, dvz), k = dl > A ? A / dl : 1;
+        player.mvel.x += dvx * k; player.mvel.y += dvz * k;
+      }
+      player.acc = player.acc || new THREE.Vector2(); player.acc.lerp(tmp2.set((player.mvel.x - (player.pmx || 0)) / dt, (player.mvel.y - (player.pmz || 0)) / dt), Math.min(1, dt * 10)); player.pmx = player.mvel.x; player.pmz = player.mvel.y;
       const ox = player.pos.x, oz = player.pos.z;
       let nx = player.pos.x + (player.mvel.x + player.vel.x) * dt, nz = player.pos.z + (player.mvel.y + player.vel.y) * dt;
       const ok = (x, z) => { if (!walkable(x, z)) return false; const w = walkInfo(x, z); return !(w.branch && w.dPath < 40 && w.s > maxProgress(w.branch)); };
@@ -1019,7 +1132,7 @@ export function create(root, api) {
     if (!running && !root.isConnected) return;
     const xsN = L.regions.map(r => r.center.x), area = { x0: Math.min(-60, ...xsN) - 40, x1: Math.max(60, ...xsN) + 40, z0: -90, z1: 90 };
     const zone = (x, z) => { const w = walkInfo(x, z); return (w.dPath < 7.5 || w.dReg < 0) && w.dLake > 0.6; };
-    const solidAt = (x, z) => { for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + 0.2) ** 2) return true; return false; };
+    const solidAt = (x, z) => { for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + 0.2) ** 2) return true; return inBox(x, z, 0.5) || blockedAt(x, z, 0.2); };
     import('./nav.js').then(N => N.buildNav(area, zone, solidAt, height)).then(n => { nav = n; if (n) console.info('[dojo] navigation mesh ready:', n.tris, 'triangles'); }).catch(e => console.warn('[dojo] navigation unavailable', e));
   }, 1200);
   // head for (tx, tz) along a Detour path when the navigation mesh is ready, else straight; result in steerOut
@@ -1071,6 +1184,9 @@ export function create(root, api) {
       case 'recover': if (m.t <= 0) m.state = 'chase'; break;
     }
     if (m.shield && m.state === 'chase' && d < 6) { mx *= 0.3; mz *= 0.3; }
+    // monsters have weight too: they speed up, slow down and turn with a limited push, heavier guardians most of all
+    if (!m.vel) m.vel = new THREE.Vector2();
+    { const A = (m.state === 'charge' ? 60 : m.guardian ? 11 : 18) * dt, dvx = mx - m.vel.x, dvz = mz - m.vel.y, dl = Math.hypot(dvx, dvz), k = dl > A ? A / dl : 1; m.vel.x += dvx * k; m.vel.y += dvz * k; mx = m.vel.x; mz = m.vel.y; }
     let nx = m.pos.x + (mx + m.kb.x) * dt, nz = m.pos.z + (mz + m.kb.y) * dt;
     if (walkable(nx, nz)) { m.pos.x = nx; m.pos.z = nz; } else if (walkable(nx, m.pos.z)) m.pos.x = nx; else if (walkable(m.pos.x, nz)) m.pos.z = nz;   // slide along walls
     m.kb.multiplyScalar(Math.max(0, 1 - dt * 7));
@@ -1091,7 +1207,7 @@ export function create(root, api) {
     // the 3D hero: procedural walk, run, dodge, slash, hurt and fall, with feet kept on the ground
     hpos.copy(player.pos); hpos.y += player.air;
     let look = null, lookD = 12; for (const m of mobs) { if (m.state === 'hidden' || m.state === 'dead') continue; const d = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z); if (d < lookD) { lookD = d; look = m.pos; } }
-    const hs = { look, air: player.air, pos: hpos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: heroes.sd.play ? -1 : player.atkT, awaken: player.awakenT > 0 ? 1 : 0, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: height };
+    const hs = { accX: player.acc ? player.acc.x : 0, accZ: player.acc ? player.acc.y : 0, look, air: player.air, pos: hpos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: heroes.sd.play ? -1 : player.atkT, awaken: player.awakenT > 0 ? 1 : 0, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: height };
     heroes[player.formKey || 'sd'].update(dt, hs);
     for (const m of mobs) {
       if (m.contact) { const on = !!m.sprite && m.state !== 'hidden' && m.state !== 'dead' && Math.abs(m.pos.x - player.pos.x) < 130; m.contact.visible = on; if (on) m.contact.position.set(m.pos.x, height(m.pos.x, m.pos.z) + 0.05, m.pos.z + 0.15); }
@@ -1103,7 +1219,12 @@ export function create(root, api) {
         // face where it walks, or the hero once it is fighting
         const fighting = m.state !== 'idle', fx = fighting ? player.pos.x - m.pos.x : m.mvx || 0, fz = fighting ? player.pos.z - m.pos.z : m.mvz || 0;
         if (m.state !== 'charge' && Math.hypot(fx, fz) > 0.05) { let want = Math.atan2(fx, fz), dy = want - m.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.yaw += dy * Math.min(1, dt * (fighting ? 8 : 4)); }
-        C.root.rotation.y = m.yaw;
+        C.root.rotation.order = 'YXZ'; C.root.rotation.y = m.yaw;
+        // lean into acceleration and bank through turns, like a heavy body would
+        if (m.vel && dt > 0) { const ax = (m.vel.x - (m.pvx || 0)) / dt, az = (m.vel.y - (m.pvz || 0)) / dt; m.pvx = m.vel.x; m.pvz = m.vel.y;
+          const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), aF = ax * sy + az * cy, aL = ax * cy - az * sy, kk = m.guardian ? 0.004 : 0.007;
+          m.leanF = (m.leanF || 0) + (THREE.MathUtils.clamp(aF * kk, -0.15, 0.15) - (m.leanF || 0)) * Math.min(1, dt * 6); m.leanL = (m.leanL || 0) + (THREE.MathUtils.clamp(-aL * kk, -0.15, 0.15) - (m.leanL || 0)) * Math.min(1, dt * 6);
+          C.root.rotation.x = m.leanF; C.root.rotation.z = m.leanL; }
         if (m.state === 'windup' && m.prevState !== 'windup') C.attack(0.47 / (m.guardian ? 1.0 : 0.75));
         if (m.state === 'charge' && m.prevState !== 'charge') C.act('walk', 3);
         if (m.flash > 0.85 && !m.flashSeen) { C.hit(); m.flashSeen = true; } if (m.flash < 0.5) m.flashSeen = false;
@@ -1128,6 +1249,7 @@ export function create(root, api) {
     camPos.copy(camLook).add(tmpOff.set(0, 0.45 + camZoom * 3.8, 5.0 + camZoom * 5.4));
     if (shake > 0) { camPos.x += (Math.random() - 0.5) * shake; camPos.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.8); }
     camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld();
+    updateGuide(dt);
     if (csm && csmOn) csm.update(); if ((csmScanT -= dt) <= 0) { csmScanT = 1; csmScan(); } grade.uniforms.uTime.value = time % 10;
     OCCLUDE.uPlayerView.value.copy(player.pos).setY(player.pos.y + 1.3).applyMatrix4(camera.matrixWorldInverse);
     sky.position.copy(camera.position); mountains.position.set(camera.position.x, 0, camera.position.z); sky.material.uniforms.uTime.value = time;
@@ -1189,6 +1311,6 @@ export function create(root, api) {
     // compile every shader up front (in parallel where the GPU driver allows) so the first frames do not stutter
     warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
-    _t: { setQuality(q) { quality = q; applyQuality(); }, get phys() { return phys; }, get nav() { return nav; }, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
+    _t: { walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get phys() { return phys; }, get nav() { return nav; }, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
   };
 }
