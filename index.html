@@ -7949,9 +7949,11 @@ function nj3dSync(){
  const tk=a.classList.contains('nj-bg-dp')?'dp':'sd';
  if(nj3d){nj3d.attach(a,tk);return;}
  if(nj3dLoading)return;
- nj3dLoading=import(nj3dWorldLook()?'./assets/world/duel.js':'./assets/nj3d.js').then(m=>{nj3d=m.create({onFail:()=>{nj3dFailed=true;nj3dBtnSync();nj3dSync();},onSlow:()=>{try{localStorage.setItem(NJ3D_KEY,'0');}catch(e){}nj3dBtnSync();nj3dSync();toast('The 3D arena ran slowly on this device, so it switched back to 2D. Turn it on again with the 3D arena button.');}});nj3dLoading=null;nj3dSync();}).catch(e=>{console.warn('3D arena could not load, using 2D',e);nj3dFailed=true;nj3dLoading=null;nj3dBtnSync();});
+ nj3dLoading=import(nj3dOldArena()?'./assets/nj3d.js':'./assets/world/duel.js').then(m=>{nj3d=m.create({style:nj3dWorldLook()?'realistic':'anime',onFail:()=>{nj3dFailed=true;nj3dBtnSync();nj3dSync();},onSlow:()=>{try{localStorage.setItem(NJ3D_KEY,'0');}catch(e){}nj3dBtnSync();nj3dSync();toast('The 3D arena ran slowly on this device, so it switched back to 2D. Turn it on again with the 3D arena button.');}});nj3dLoading=null;nj3dSync();}).catch(e=>{console.warn('3D arena could not load, using 2D',e);nj3dFailed=true;nj3dLoading=null;nj3dBtnSync();});
 }
-// Duels use the world's own engine (armoured hero, lit guardian, ruined courtyard) unless the world is set to the anime look
+// Duels use the world's own engine: the hero and the 3D guardian in a ruined courtyard, realistic or anime to match the world's look.
+// ?duel=old brings back the older picture arena.
+function nj3dOldArena(){try{return new URLSearchParams(location.search).get('duel')==='old';}catch(e){return false;}}
 function nj3dWorldLook(){let st=null;try{st=new URLSearchParams(location.search).get('style')||localStorage.getItem('dojo_world_style');}catch(e){}return st!=='anime';}
 function nj3dToggle(){try{localStorage.setItem(NJ3D_KEY,nj3dWanted()?'0':'1');}catch(e){}nj3dBtnSync();nj3dSync();}
 (function(){const box=document.getElementById('njBox');if(box&&typeof MutationObserver!=='undefined')new MutationObserver(()=>nj3dSync()).observe(box,{childList:true,subtree:true});nj3dBtnSync();})();

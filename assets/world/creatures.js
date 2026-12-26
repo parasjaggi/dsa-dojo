@@ -1,0 +1,95 @@
+// Dojo World's monsters and elders as real 3D creatures (tools/blender/monsters.py): rigged bodies with idle, walk,
+// attack, hit and death animations. Colour is painted into the vertices with ambient occlusion baked in; the
+// realistic look adds fine surface relief from the shared PBR sets (scales on skin, cracks on stone, pitting on
+// armour), measured on the creature's own body so it moves with it. The anime look draws them as toon creatures
+// with ink outlines. Each instance has its own hue turn (so one body plan serves several bosses), hit flash and glow.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SU from 'three/addons/utils/SkeletonUtils.js';
+import { TEX } from './realistic.js';
+import { hueMatrix } from './gfx.js';
+import { toonRamp, addOutlines } from './anime.js';
+
+export const KINDS = ['demon', 'oni', 'knight', 'colossus', 'wolf', 'chimera', 'serpent', 'wraith', 'swarm', 'elder'];
+const cache = {};
+export function loadCreature(kind) {
+  if (!KINDS.includes(kind)) kind = 'demon';
+  return cache[kind] || (cache[kind] = new GLTFLoader().loadAsync(new URL(`./models/creatures/${kind}.glb`, import.meta.url).href).catch(() => null));
+}
+
+// per surface: roughness, metalness, relief texture set, relief size (repeats per metre), relief strength
+const SURF = {
+  skin: { r: 0.62, m: 0, set: 'rock', k: 7, b: 0.9 }, horn: { r: 0.38, m: 0, set: 'stone', k: 5, b: 0.6 },
+  armor: { r: 0.32, m: 0.85, set: 'metal', k: 3, b: 0.7 }, rock: { r: 0.88, m: 0, set: 'rock', k: 2.2, b: 1.6 },
+  cloth: { r: 0.82, m: 0, set: 'sand', k: 9, b: 0.5 }, glow: { r: 0.3, m: 0, glow: 4 }
+};
+const PARS = `
+  varying vec3 vBind; varying vec3 vBindN;
+  vec3 crPerturb(vec3 sp, vec3 sn, vec2 dh, float fd){ vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp)); vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
+    float det = dot(sx, r1) * fd; vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); return normalize(abs(det) * sn - g); }`;
+let ramp = null;
+function material(kind, inst, toon, detail) {
+  const S = SURF[kind] || SURF.skin;
+  const mat = toon ? new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp || (ramp = toonRamp()) })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: S.r, metalness: S.m, envMapIntensity: 0.8 });
+  const relief = !toon && detail && S.set && TEX[S.set];
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uHue: inst.hue, uFlash: inst.flash, uFlashCol: inst.flashCol, uGlow: { value: S.glow || 0 } });
+    if (relief) Object.assign(sh.uniforms, { uRel: { value: TEX[S.set].albedo }, uRelK: { value: S.k }, uRelB: { value: S.b } });
+    if (relief) sh.vertexShader = 'varying vec3 vBind; varying vec3 vBindN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBind = position; vBindN = normal;');
+    sh.fragmentShader = 'uniform mat3 uHue; uniform float uFlash, uGlow; uniform vec3 uFlashCol;\n' + (relief ? 'uniform sampler2D uRel; uniform float uRelK, uRelB;' + PARS : '') + '\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = clamp(uHue * diffuseColor.rgb, 0.0, 1.0);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uGlow + uFlashCol * uFlash;')
+      .replace('#include <normal_fragment_maps>', relief ? `#include <normal_fragment_maps>
+        { vec3 w = pow(abs(normalize(vBindN)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 p = vBind * uRelK;
+          float h = dot(texture2D(uRel, p.zy).rgb * w.x + texture2D(uRel, p.xz).rgb * w.y + texture2D(uRel, p.xy).rgb * w.z, vec3(0.33));
+          normal = crPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * uRelB, faceDirection); }` : '#include <normal_fragment_maps>');
+  };
+  mat.customProgramCacheKey = () => 'creature' + kind + (toon ? 't' : '') + (relief ? 'r' : '');
+  return mat;
+}
+
+// make one creature. opts: hue (degrees), height (metres), toon, detail (surface relief), shadows
+export function makeCreature(gltf, opts = {}) {
+  const root = new THREE.Group(), body = SU.clone(gltf.scene); root.add(body);
+  const inst = { hue: { value: hueMatrix(opts.hue || 0) }, flash: { value: 0 }, flashCol: { value: new THREE.Color(1, 1, 1) } };
+  const mats = {};
+  body.traverse(o => {
+    if (!o.isMesh) return;
+    const list = Array.isArray(o.material) ? o.material : [o.material];
+    const nm = list.map(m => { const k = (m.name || 'skin').split('.')[0]; return mats[k] || (mats[k] = material(k, inst, opts.toon, opts.detail)); });
+    o.material = Array.isArray(o.material) ? nm : nm[0];
+    o.castShadow = opts.shadows !== false; o.receiveShadow = true; o.frustumCulled = false;
+  });
+  if (opts.toon) addOutlines(body, 0.02, 0x0a0a12);
+  // stand it on its feet at the wanted size
+  const box = new THREE.Box3().setFromObject(body), h = Math.max(0.1, box.max.y - box.min.y);
+  if (opts.height) body.scale.multiplyScalar(opts.height / h);
+  const mixer = new THREE.AnimationMixer(body), acts = {};
+  for (const c of gltf.animations) { const a = mixer.clipAction(c); acts[c.name.split('.')[0]] = a; }
+  for (const n of ['attack', 'hit', 'death', 'talk']) if (acts[n]) { acts[n].setLoop(THREE.LoopOnce); acts[n].clampWhenFinished = true; }
+  let cur = null, base = 'idle', busy = 0, dead = false;
+  const go = (n, fade = 0.2) => { const a = acts[n]; if (!a || a === cur) return a; a.reset().setEffectiveWeight(1).play(); if (cur) cur.crossFadeTo(a, fade, false); cur = a; return a; };
+  go('idle', 0);
+  const C = {
+    root, mixer, inst, height: opts.height || h,
+    // a one-off move; the creature goes back to idle or walking when it ends
+    act(n, speed = 1) { if (dead || !acts[n]) return; const a = go(n, 0.1); a.timeScale = speed; busy = a.getClip().duration / speed; cur = a; },
+    attack(speed = 1) { C.act('attack', speed); }, hit() { if (!busy || cur !== acts.attack) C.act('hit', 1.4); },
+    die() { if (dead) return; dead = true; busy = 99; const a = go('death', 0.12); if (a) a.timeScale = 1.1; },
+    revive() { dead = false; busy = 0; cur = null; mixer.stopAllAction(); go('idle', 0); },
+    // speed: metres a second along the ground; the walk plays faster or slower to match
+    update(dt, speed = 0) {
+      if (busy > 0) busy -= dt;
+      if (busy <= 0 && !dead) {
+        base = speed > 0.4 && acts.walk ? 'walk' : 'idle'; const a = go(base, 0.25);
+        if (a && base === 'walk') a.timeScale = THREE.MathUtils.clamp(speed / (C.height * 1.1), 0.5, 2.2); else if (a) a.timeScale = 1;
+      }
+      mixer.update(dt);
+    },
+    setFlash(v, r = 1, g = 1, b = 1) { inst.flash.value = v; inst.flashCol.value.setRGB(r, g, b); },
+    setHue(deg) { inst.hue.value = hueMatrix(deg); },
+    get dead() { return dead; }
+  };
+  return C;
+}

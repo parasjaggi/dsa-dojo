@@ -12,6 +12,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { loadCreature, makeCreature } from './creatures.js';
 import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, treeKit, addWind, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim } from './gfx.js';
 import { makeHero } from './hero.js';
 import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial, loadHeroMaps } from './anime.js';
@@ -32,6 +33,8 @@ export const STYLE = (() => { try { const q = new URLSearchParams(location.searc
 const REAL = STYLE === 'realistic';
 // low-spec devices start on the lowest quality tier: no cascaded shadows, no AO, 1K textures
 const LOWSPEC = (() => { try { return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || /Mobi|Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
+// monsters, guardians and elders are rigged 3D creatures; ?creatures=0 brings back the painted cut-outs
+const CREATURES3D = (() => { try { return new URLSearchParams(location.search).get('creatures') !== '0'; } catch (e) { return true; } })();
 export function preload() {
   const heroes = REAL ? [loadNinja('armored').then(g => { NINJA.armored = g; }), loadHeroMaps(LOWSPEC).then(m => { NINJA.maps = m; })] : ['sd', 'dp'].map(k => loadNinja(k).then(g => { NINJA[k] = g; }));
   return Promise.all([...heroes.map(p => p.catch(e => console.warn('hero model', e))), REAL ? REALS.loadRealistic(LOWSPEC) : null]);
@@ -119,7 +122,11 @@ export function create(root, api) {
   }, 1.5, Math.round(55000 * Math.max(1, xs.length / 19)));
   const height = (x, z) => hf.sample(x, z); mark('heightfield');
   const solids = [];
-  const walkable = (x, z) => { const w = walkInfo(x, z); if (!((w.dPath < 7.5 || w.dReg < 0) && w.dLake > 0.6)) return false; for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < o[2] * o[2]) return false; return true; };
+  // trees, rocks and props block movement too; they live in a coarse grid so each check only looks at a few
+  const BLK = new Map(), bkey = (i, j) => i * 100003 + j;
+  const addBlock = (x, z, r) => { for (let i = Math.floor((x - r) / 6); i <= Math.floor((x + r) / 6); i++) for (let j = Math.floor((z - r) / 6); j <= Math.floor((z + r) / 6); j++) { const k = bkey(i, j); let c = BLK.get(k); if (!c) BLK.set(k, c = []); c.push([x, z, r]); } };
+  const blockedAt = (x, z, pad = 0) => { const c = BLK.get(bkey(Math.floor(x / 6), Math.floor(z / 6))); if (c) for (const o of c) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + pad) ** 2) return true; return false; };
+  const walkable = (x, z) => { const w = walkInfo(x, z); if (!((w.dPath < 7.5 || w.dReg < 0) && w.dLake > 0.6)) return false; for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < o[2] * o[2]) return false; return !blockedAt(x, z); };
 
   // ---------------- renderer, scene, post ----------------
   const canvas = document.createElement('canvas'); canvas.className = 'w-canvas'; root.appendChild(canvas);
@@ -271,8 +278,8 @@ export function create(root, api) {
       if (wi.d < 1.5 || wi.dLake < 3) continue;
       if (ARCH.length && !archFree(x, z, 1)) continue;
       const y = height(x, z, wi) - 0.1;
-      if (rand() < 0.82) trees.push({ x, y, z, r: rand() * 6.28, s: 0.8 + rand() * 0.9 + Math.min(1, wi.d / 30) * 0.4 });
-      else rocks.push({ x, y, z, r: rand() * 6.28, s: 0.5 + rand() * 1.6, sy: 0.6 + rand() * 0.5 });
+      if (rand() < 0.82) { const t = { x, y, z, r: rand() * 6.28, s: 0.8 + rand() * 0.9 + Math.min(1, wi.d / 30) * 0.4 }; trees.push(t); addBlock(x, z, 0.3 + t.s * 0.22); }
+      else { const t = { x, y, z, r: rand() * 6.28, s: 0.5 + rand() * 1.6, sy: 0.6 + rand() * 0.5 }; rocks.push(t); if (t.s > 0.7) addBlock(x, z, t.s * 0.85); }
     }
     const grp = new THREE.Group(); grp.userData.cx = cx; props.add(grp); propGroups.push(grp);
     const realKind = REAL && REALS.KIT.tree_broad_bark ? { round: 'broad', pine: 'pine', dead: 'dead' }[biome.tree] : null;
@@ -355,7 +362,10 @@ export function create(root, api) {
     rune.rotation.x = -Math.PI / 2; rune.position.set(ex, ey + 0.37, ez); rune.userData.noAO = true; scene.add(rune);
     for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4, pil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.2, 0.6), stoneMat); pil.position.set(ex + Math.cos(a) * 3.8, ey + 1.7, ez + Math.sin(a) * 3.8); pil.castShadow = true; scene.add(pil); const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x7fe8ff, emissiveIntensity: 5 })); cap.position.set(pil.position.x, ey + 3.6, pil.position.z); scene.add(cap); }
     const sp = makeSpirit(0x7fe8ff); addFresnelRim(sp.robe.material, 0x9ff0ff, 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
-    elders.push({ r, spirit: sp, pos: new THREE.Vector3(ex, ey, ez), rune });
+    const el = { r, spirit: sp, pos: new THREE.Vector3(ex, ey, ez), rune }; elders.push(el);
+    // the elder in person: an old master with a staff, who turns to face you and talks with his hands
+    if (CREATURES3D) loadCreature('elder').then(g => { if (!g) return; el.cre = makeCreature(g, { height: 1.95, toon: !REAL, detail: REAL && !LOWSPEC }); el.yaw = 0;
+      sp.group.children.forEach(o => { if (o !== sp.halo && !o.isLight) o.visible = false; }); sp.halo.position.y = 2.35; sp.group.add(el.cre.root); });
     if (r.gate) {
       const gx = r.gate.pos.x, gz = r.gate.pos.y, gy = height(gx, gz), g = new THREE.Group(); g.position.set(gx, gy, gz); g.rotation.y = Math.atan2(r.gate.dir.x, r.gate.dir.y);
       for (const side of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 9, 1.6), stoneMat); p.position.set(side * 8.5, 4.5, 0); p.castShadow = true; g.add(p); }
@@ -450,9 +460,20 @@ export function create(root, api) {
     m.hp = m.maxHp;
     // realistic look: the monster picture is lit with a normal map made from it, sits on a soft contact shadow and takes real shadows
     const normalUrl = REAL && art ? new URL('./monsters/' + art.split('/').pop().replace(/\.webp$/, '_n.webp'), import.meta.url).href : null;
-    Promise.all([tex(art), normalUrl ? texData(normalUrl) : null]).then(([t, nt]) => { if (!t) return; m.sprite = makeSprite(t, guardian ? 4.6 : 2.2, hue, { normal: nt });
+    const kind = String(art || '').replace(/^.*boss-/, '').replace(/\.webp$/, '');
+    const SIZE = { colossus: 1.25, wolf: 0.8, chimera: 0.95, serpent: 1.0, swarm: 0.95, wraith: 1.05 }[kind] || 1;
+    const addContact = () => { if (REAL || CREATURES3D) { m.contact = new THREE.Mesh(contactGeo, contactMat); m.contact.rotation.x = -Math.PI / 2; m.contact.scale.setScalar((guardian ? 2.4 : 1.2) * SIZE); m.contact.renderOrder = 2; m.contact.userData.noAO = true; scene.add(m.contact); } };
+    const addBubble = () => { if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2 * SIZE, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } };
+    m.radius = (guardian ? 1.4 : 0.7) * SIZE;
+    (CREATURES3D ? loadCreature(kind) : Promise.resolve(null)).then(g => {
+      if (g) {   // a real 3D monster: rigged, animated, lit by the scene and casting a true shadow
+        m.cre = makeCreature(g, { hue, height: (guardian ? 3.7 : 1.9) * SIZE, toon: !REAL, detail: REAL && !LOWSPEC, shadows: guardian || !LOWSPEC });
+        m.sprite = { mesh: m.cre.root }; m.yaw = 0; scene.add(m.cre.root); m.cre.root.visible = m.state !== 'hidden' && m.state !== 'dead';
+        addContact(); addBubble(); return;
+      }
+      return Promise.all([tex(art), normalUrl ? texData(normalUrl) : null]).then(([t, nt]) => { if (!t) return; m.sprite = makeSprite(t, guardian ? 4.6 : 2.2, hue, { normal: nt });
       if (REAL) { m.contact = new THREE.Mesh(contactGeo, contactMat); m.contact.rotation.x = -Math.PI / 2; m.contact.scale.setScalar(guardian ? 2.4 : 1.2); m.contact.renderOrder = 2; m.contact.userData.noAO = true; scene.add(m.contact); } addTranslucency(m.sprite.mesh.material, 0.35); m.sprite.mesh.userData.noAO = true; scene.add(m.sprite.mesh); m.sprite.mesh.visible = m.state !== 'hidden' && m.state !== 'dead';
-      if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } });
+      if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } }); });
     mobs.push(m); return m;
   }
   L.regions.forEach(r => { for (let k = 0; k < 3; k++) addMob(r, k, false); r.guardian = addMob(r, 0, true); });
@@ -673,7 +694,7 @@ export function create(root, api) {
     if (m.hp <= 0) killMob(m);
   }
   function killMob(m) {
-    m.state = 'dead'; m.respawn = m.guardian ? 0 : 75; m.telegraph.visible = false; if (m.sprite) m.sprite.mesh.visible = false; if (m.contact) m.contact.visible = false; if (m.bubble) m.bubble.visible = false;
+    m.state = 'dead'; m.respawn = m.guardian ? 0 : 75; m.telegraph.visible = false; if (m.cre) { m.cre.die(); m.fadeT = 2.2; } else if (m.sprite) m.sprite.mesh.visible = false; if (m.contact) m.contact.visible = false; if (m.bubble) m.bubble.visible = false;
     bursts.fire(m.pos.clone().setY(m.pos.y + 1.5), 0xff6a3a, m.guardian ? 2.2 : 1.2); bursts.fire(m.pos.clone().setY(m.pos.y + 1), 0xffe080, 1);
     if (!player.awakenT) player.ki = Math.min(100, player.ki + 15);
     if (m.guardian) { const res = api.guardianBeaten(m.r); m.r.beaten = true; refreshStats(); celebrate(`${m.r.boss.name} defeated!`, `+${res.xp} XP · +${res.gold} gold · the gate is open`); api.sound('win'); }
@@ -845,7 +866,9 @@ export function create(root, api) {
     time += dt;
     for (const g of gates) { g.open += ((gateOpen(g.r) ? 1 : 0) - g.open) * Math.min(1, dt * 2); g.mat.uniforms.uOpen.value = g.open; g.mat.uniforms.uTime.value = time; }
     lavaPools.forEach((p, i) => p.material.emissiveIntensity = 2.6 + Math.sin(time * 1.6 + i) * 0.7);
-    elders.forEach((e, i) => { e.spirit.group.position.y = height(e.pos.x, e.pos.z) + 0.45 + Math.sin(time * 1.5 + i) * 0.12; e.spirit.halo.rotation.z = time * 0.6; e.spirit.orb.material.emissiveIntensity = 6 + Math.sin(time * 3 + i) * 2; e.rune.rotation.z = time * 0.15; e.spirit.group.lookAt(player.pos.x, e.spirit.group.position.y, player.pos.z); });
+    elders.forEach((e, i) => { const ed = Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
+      if (e.cre && ed < 70) { e.cre.update(dt, 0); if (ed < 6 && (e.talkT = (e.talkT || 0) - dt) <= 0) { e.talkT = 5 + Math.random() * 3; e.cre.act('talk'); } }
+      e.spirit.group.position.y = height(e.pos.x, e.pos.z) + (e.cre ? 0.35 : 0.45 + Math.sin(time * 1.5 + i) * 0.12); e.spirit.halo.rotation.z = time * 0.6; e.spirit.orb.material.emissiveIntensity = 6 + Math.sin(time * 3 + i) * 2; e.rune.rotation.z = time * 0.15; e.spirit.group.lookAt(player.pos.x, e.spirit.group.position.y, player.pos.z); });
     chests.forEach(c => { if (!c.open) c.g.rotation.y = Math.sin(time * 2) * 0.08; });
 
     // guardians appear when their land's lessons are done
@@ -964,7 +987,7 @@ export function create(root, api) {
   }
   function mobUpdate(m, dt) {
     if (m.state === 'hidden') return;
-    if (m.state === 'dead') { if (!m.guardian && (m.respawn -= dt) <= 0) { m.state = 'idle'; m.hp = m.maxHp; m.pos.set(m.home.x, 0, m.home.y); if (m.sprite) m.sprite.mesh.visible = true; } return; }
+    if (m.state === 'dead') { if (!m.guardian && (m.respawn -= dt) <= 0) { m.state = 'idle'; m.hp = m.maxHp; m.pos.set(m.home.x, 0, m.home.y); if (m.cre) m.cre.revive(); if (m.sprite) m.sprite.mesh.visible = true; } return; }
     const dx = player.pos.x - m.pos.x, dz = player.pos.z - m.pos.z, d = Math.hypot(dx, dz), homeD = Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.y);
     const spd = m.guardian ? 4.2 : 3.6, aggro = m.guardian ? 16 : 10, reach = m.guardian ? 3.2 : 2.0;
     m.t -= dt; m.flash = Math.max(0, m.flash - dt * 5);
@@ -999,6 +1022,13 @@ export function create(root, api) {
     let nx = m.pos.x + (mx + m.kb.x) * dt, nz = m.pos.z + (mz + m.kb.y) * dt;
     if (walkable(nx, nz)) { m.pos.x = nx; m.pos.z = nz; } else if (walkable(nx, m.pos.z)) m.pos.x = nx; else if (walkable(m.pos.x, nz)) m.pos.z = nz;   // slide along walls
     m.kb.multiplyScalar(Math.max(0, 1 - dt * 7));
+    if (d < 40) {
+      const rr = m.radius || 1;
+      for (const o of mobs) { if (o === m || o.state === 'dead' || o.state === 'hidden') continue; const ox = m.pos.x - o.pos.x, oz = m.pos.z - o.pos.z, od = Math.hypot(ox, oz), need = rr + (o.radius || 1);
+        if (od < need && od > 1e-4) { const push = (need - od) * 0.5, px = m.pos.x + ox / od * push, pz = m.pos.z + oz / od * push; if (walkable(px, pz)) { m.pos.x = px; m.pos.z = pz; } } }
+      const need = rr + 0.45; if (d < need && d > 1e-4 && !player.dead) { const px = m.pos.x - dx / d * (need - d), pz = m.pos.z - dz / d * (need - d); if (walkable(px, pz)) { m.pos.x = px; m.pos.z = pz; } }
+    }
+    m.mvx = mx; m.mvz = mz;
     if (mx) m.face = Math.sign(mx);
     m.pos.y = height(m.pos.x, m.pos.z);
   }
@@ -1013,6 +1043,24 @@ export function create(root, api) {
     heroes[player.formKey || 'sd'].update(dt, hs);
     for (const m of mobs) {
       if (m.contact) { const on = !!m.sprite && m.state !== 'hidden' && m.state !== 'dead' && Math.abs(m.pos.x - player.pos.x) < 130; m.contact.visible = on; if (on) m.contact.position.set(m.pos.x, height(m.pos.x, m.pos.z) + 0.05, m.pos.z + 0.15); }
+      if (m.cre) {
+        const C = m.cre;
+        if (m.state === 'dead') { if (m.fadeT > 0) { m.fadeT -= dt; C.update(dt, 0); if (m.fadeT <= 0) C.root.visible = false; } continue; }
+        if (m.state === 'hidden' || Math.abs(m.pos.x - player.pos.x) > 120 || Math.abs(m.pos.z - player.pos.z) > 120) { m.prevState = m.state; continue; }
+        C.root.position.copy(m.pos);
+        // face where it walks, or the hero once it is fighting
+        const fighting = m.state !== 'idle', fx = fighting ? player.pos.x - m.pos.x : m.mvx || 0, fz = fighting ? player.pos.z - m.pos.z : m.mvz || 0;
+        if (m.state !== 'charge' && Math.hypot(fx, fz) > 0.05) { let want = Math.atan2(fx, fz), dy = want - m.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.yaw += dy * Math.min(1, dt * (fighting ? 8 : 4)); }
+        C.root.rotation.y = m.yaw;
+        if (m.state === 'windup' && m.prevState !== 'windup') C.attack(0.47 / (m.guardian ? 1.0 : 0.75));
+        if (m.state === 'charge' && m.prevState !== 'charge') C.act('walk', 3);
+        if (m.flash > 0.85 && !m.flashSeen) { C.hit(); m.flashSeen = true; } if (m.flash < 0.5) m.flashSeen = false;
+        m.prevState = m.state;
+        C.update(dt, Math.hypot(m.mvx || 0, m.mvz || 0));
+        const wind = m.state === 'windup' ? 1 - Math.max(0, m.t) : 0;
+        if (m.flash > 0.05) C.setFlash(m.flash * 1.2); else C.setFlash(m.state === 'windup' ? wind * 0.5 : m.state === 'charge' ? 0.6 : 0, 1, 0.15, 0.1);
+        continue;
+      }
       if (!m.sprite || m.state === 'hidden' || m.state === 'dead') continue;
       const s = m.sprite, wob = Math.sin(time * 4 + m.home.x) * 0.04, wind = m.state === 'windup' ? 1 - Math.max(0, m.t) : 0;
       s.mesh.position.copy(m.pos); s.mesh.scale.set(s.baseW * -m.face * (1 + wind * 0.12), s.baseH * (1 + wob - wind * 0.1), 1);
