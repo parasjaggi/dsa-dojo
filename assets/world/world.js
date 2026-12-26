@@ -13,7 +13,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, makeSky, treeKit, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim } from './gfx.js';
-import { buildHeightfield, heightTexture, colorTexture, makeGrass, GodRaysShader, installAerialFog } from './terrain.js';
+import { makeHero } from './hero.js';
+import { buildHeightfield, heightTexture, colorTexture, makeGrass, GodRaysShader, installAerialFog, makeCaustics } from './terrain.js';
 
 const STEP = 1 / 60;
 const ELDERS = ['Elder Kaito', 'Spirit Ren', 'Elder Mira', 'Sage Hoshi', 'Spirit Asha', 'Elder Taro', 'Sage Lumi', 'Spirit Kenji', 'Elder Noor', 'Sage Ishaan', 'Spirit Aiko', 'Elder Rohan', 'Sage Yuki', 'Spirit Dev', 'Elder Sora', 'Sage Priya', 'Spirit Arjun', 'Elder Hana', 'Sage Vikram'];
@@ -141,7 +142,7 @@ export function create(root, api) {
       pos.setY(i, height(x, z, wi));
       const n = fbm(x * 0.08, z * 0.08, 3); cA.set(b.g1).lerp(cB.set(b.g2), n);
       if (wi.dPath < 5.5) cA.lerp(cP.set(b.path), Math.min(1, (5.5 - wi.dPath) / 2.5));
-      if (wi.dLake < 2.5) cA.lerp(cP.set(0x5a5040), Math.min(1, (2.5 - wi.dLake) / 2.5));
+      if (wi.dLake < 2.5) cA.lerp(cP.set(0x3a5a4c), Math.min(1, (2.5 - wi.dLake) / 2.5));
       const hgt = pos.getY(i); if (hgt > 7) cA.lerp(cP.set(b.rock), Math.min(1, (hgt - 7) / 6));
       const wr = hf.wear(x, z); if (wr < -0.08) cA.lerp(cP.set(b.rock).multiplyScalar(0.7), Math.min(0.75, -wr * 1.4)); else if (wr > 0.08) cA.lerp(cP.set(b.path).multiplyScalar(1.1), Math.min(0.5, wr * 0.9));
       col.set([cA.r, cA.g, cA.b], i * 3);
@@ -184,8 +185,17 @@ export function create(root, api) {
   // Lake by the village with a planar reflection and a tinted water surface.
   const lakeGeo = new THREE.CircleGeometry(11, 48);
   const mirror = new Reflector(lakeGeo, { textureWidth: 512, textureHeight: 512, color: 0x7a8a9a, clipBias: 0.003 });
-  mirror.rotation.x = -Math.PI / 2; mirror.position.set(L.lake.x, height(L.lake.x, L.lake.y) + 0.9, L.lake.y); scene.add(mirror);
-  const waterMat = new THREE.MeshStandardMaterial({ color: 0x14405a, transparent: true, roughness: 0.04, metalness: 0.1 }); addFresnelAlpha(waterMat, 0.7, 0.05);
+  const waterY = height(L.lake.x + 10.5, L.lake.y) - 0.25;
+  mirror.rotation.x = -Math.PI / 2; mirror.position.set(L.lake.x, waterY, L.lake.y); scene.add(mirror);
+  // the mirror becomes real water: ripples bend the reflection, and fresnel lets you see the lake bed when looking down
+  { const m = mirror.material; m.transparent = true; m.uniforms.uTime = WIND.uTime;
+    m.vertexShader = m.vertexShader.replace('void main() {', 'varying vec3 vWP;\nvoid main() {\n vWP = (modelMatrix * vec4(position, 1.0)).xyz;');
+    m.fragmentShader = m.fragmentShader.replace('void main() {', 'uniform float uTime; varying vec3 vWP;\nvoid main() {')
+      .replace('vec4 base = texture2DProj( tDiffuse, vUv );', 'vec4 uvr = vUv; uvr.xy += vec2(sin(vWP.x * 1.7 + uTime * 1.3) + sin(vWP.z * 2.3 - uTime * 1.1), cos(vWP.z * 1.9 + uTime) + sin(vWP.x * 2.9 + uTime * 0.7)) * 0.01 * uvr.w;\n vec4 base = texture2DProj( tDiffuse, uvr );')
+      .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );', 'float fr = pow(1.0 - abs(normalize(cameraPosition - vWP).y), 3.0);\n gl_FragColor = vec4( blendOverlay( base.rgb, color ), mix(0.5, 0.96, fr) );');
+    m.needsUpdate = true; }
+  const caustics = makeCaustics(10.5, WIND.uTime); caustics.position.set(L.lake.x, height(L.lake.x, L.lake.y) + 0.12, L.lake.y); scene.add(caustics);
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d5a6e, transparent: true, roughness: 0.04, metalness: 0.1 }); addFresnelAlpha(waterMat, 0.4, 0.04);
   const water = new THREE.Mesh(lakeGeo, waterMat); water.userData.noAO = true; mirror.userData.noAO = true;
   water.rotation.x = -Math.PI / 2; water.position.copy(mirror.position).y += 0.02; scene.add(water);
 
@@ -216,14 +226,15 @@ export function create(root, api) {
   // ---------------- sprites: player, monsters, guardians ----------------
   const loader = new THREE.TextureLoader(); const texCache = {};
   const tex = src => texCache[src] || (texCache[src] = new Promise(res => loader.load(src, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
-  const player = { pos: new THREE.Vector3(0, 0, 6), vel: new THREE.Vector2(), face: 1, sprite: null, hp: 100, maxHp: 100, focus: 0, inv: 0, atkCd: 0, dashT: 0, dashCd: 0, dashDir: new THREE.Vector2(1, 0), bob: 0, lunge: 0, hurt: 0, dead: false };
+  const player = { pos: new THREE.Vector3(0, 0, 6), vel: new THREE.Vector2(), face: 1, sprite: null, hp: 100, maxHp: 100, focus: 0, inv: 0, atkCd: 0, dashT: 0, dashCd: 0, dashDir: new THREE.Vector2(1, 0), mvel: new THREE.Vector2(), speedNow: 0, bob: 0, lunge: 0, hurt: 0, dead: false };
   const saved = api.ninja().world || {};
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z) && walkable(saved.x, saved.z)) player.pos.set(saved.x, 0, saved.z);
   const playerGroup = new THREE.Group(); scene.add(playerGroup);
   // your ninja walks the System Design road; on the Design Patterns road you take your flame-sword form
-  player.forms = {};
-  for (const [k, src] of [['sd', api.heroArt], ['dp', api.heroArtDp || api.heroArt]]) tex(src).then(t => { if (!t) return; const sp = makeSprite(t, 2.6); addTranslucency(sp.mesh.material, 0.35); sp.mesh.userData.noAO = true; sp.mesh.visible = false; playerGroup.add(sp.mesh); player.forms[k] = sp; setForm(); });
-  function setForm() { const want = player.pos.x < -20 ? 'dp' : 'sd', sp = player.forms[want] || player.forms.sd || player.forms.dp; if (!sp || sp === player.sprite) return; if (player.sprite) player.sprite.mesh.visible = false; player.sprite = sp; sp.mesh.visible = true; if (player.formKey && player.formKey !== want) bursts.fire(player.pos.clone().setY(player.pos.y + 1.3), want === 'dp' ? 0xff7a30 : 0x7fe8ff, 1.4); player.formKey = want; }
+  const heroes = { sd: makeHero('sd', scene), dp: makeHero('dp', scene) };
+  playerGroup.add(heroes.sd.root, heroes.dp.root); heroes.dp.setVisible(false);
+  player.faceDir = new THREE.Vector2(0, 1); player.atkT = -1;
+  function setForm() { const want = player.pos.x < -20 ? 'dp' : 'sd'; if (player.formKey === want) return; heroes.sd.setVisible(want === 'sd'); heroes.dp.setVisible(want === 'dp'); if (player.formKey) bursts.fire(player.pos.clone().setY(player.pos.y + 1.3), want === 'dp' ? 0xff7a30 : 0x7fe8ff, 1.4); player.formKey = want; }
   const ring = (radius, color) => { const m = new THREE.Mesh(new THREE.RingGeometry(radius * 0.9, radius, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.noAO = true; scene.add(m); return m; };
 
   // guardian shield: a fresnel energy shell, clear in the middle and bright at the rim, with a moving hex pattern
@@ -414,14 +425,18 @@ export function create(root, api) {
     mobs.forEach(m => { if (!m.guardian && m.state !== 'dead') { m.state = 'idle'; m.pos.set(m.home.x, 0, m.home.y); } if (m.guardian && m.state !== 'dead' && m.state !== 'hidden') { m.hp = m.maxHp; m.shieldsLeft = 2; m.shield = false; m.state = 'idle'; m.pos.set(m.home.x, 0, m.home.y); } });
   }
   function playerAttack() {
-    if (player.atkCd > 0 || player.dead) return; player.atkCd = 0.36; player.lunge = 0.18; api.sound('swish');
+    if (player.atkCd > 0 || player.dead) return; player.atkCd = 0.42; player.lunge = 0.18; player.atkT = 0; api.sound('swish');
+    // soft lock-on: turn toward the nearest foe in reach, like action games do
+    let lock = null, ld = 4.6; for (const m of mobs) { if (m.state === 'dead' || m.state === 'hidden') continue; const d = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z); if (d < ld) { ld = d; lock = m; } }
+    if (lock) player.faceDir.set(lock.pos.x - player.pos.x, lock.pos.z - player.pos.z).normalize();
+    const fd = player.faceDir;
     let hit = false;
     for (const m of mobs) {
       if (m.state === 'dead' || m.state === 'hidden') continue;
       const dx = m.pos.x - player.pos.x, dz = m.pos.z - player.pos.z, d = Math.hypot(dx, dz), reach = m.guardian ? 4.2 : 3;
-      if (d < reach && (d < 1.6 || dx * player.face > -0.4)) { const crit = Math.random() < 0.12; hurtMob(m, player.atk * (0.85 + Math.random() * 0.3) * (crit ? 1.8 : 1), tmp2.set(dx, dz).normalize(), crit); hit = true; }
+      if (d < reach && (d < 1.6 || (dx * fd.x + dz * fd.y) / d > 0.15)) { const crit = Math.random() < 0.12; hurtMob(m, player.atk * (0.85 + Math.random() * 0.3) * (crit ? 1.8 : 1), tmp2.set(dx, dz).normalize(), crit); hit = true; }
     }
-    if (!hit) bursts.fire(player.pos.clone().add(v3.set(player.face * 1.6, 1.4, 0)), 0xbfefff, 0.35);
+    if (!hit) bursts.fire(player.pos.clone().add(v3.set(fd.x * 1.6, 1.4, fd.y * 1.6)), 0xbfefff, 0.35);
   }
   function conceptStrike() {
     const near = mobs.filter(m => m.state !== 'dead' && m.state !== 'hidden' && m.pos.distanceTo(player.pos) < 9);
@@ -519,14 +534,18 @@ export function create(root, api) {
       if (keys.KeyW || keys.ArrowUp) dir.y -= 1; if (keys.KeyS || keys.ArrowDown) dir.y += 1; if (keys.KeyA || keys.ArrowLeft) dir.x -= 1; if (keys.KeyD || keys.ArrowRight) dir.x += 1;
       if (stick) dir.set(stick.dx, stick.dy);
       if (dir.lengthSq() > 1) dir.normalize();
-      if (dir.x) player.face = Math.sign(dir.x);
-      if (pressed.has('dash') && player.dashCd <= 0) { player.dashT = 0.2; player.dashCd = 0.65; player.inv = Math.max(player.inv, 0.32); player.dashDir.copy(dir.lengthSq() ? dir : tmp2.set(player.face, 0)).normalize(); api.sound('swish'); }
-      const speed = player.dashT > 0 ? 24 : 7.5;
-      const mv = player.dashT > 0 ? player.dashDir : dir;
-      let nx = player.pos.x + (mv.x * speed + player.vel.x) * dt, nz = player.pos.z + (mv.y * speed + player.vel.y) * dt;
+      if (dir.lengthSq() > 0.01) { player.faceDir.set(dir.x, dir.y).normalize(); if (dir.x) player.face = Math.sign(dir.x); }
+      if (pressed.has('dash') && player.dashCd <= 0) { player.dashT = 0.2; player.dashCd = 0.65; player.inv = Math.max(player.inv, 0.32); player.dashDir.copy(dir.lengthSq() ? dir : player.faceDir).normalize(); api.sound('swish'); }
+      // momentum: the hero accelerates and slows over a fraction of a second instead of snapping to full speed
+      const atkSlow = player.atkT >= 0 && player.atkT < 0.6 ? 0.35 : 1;
+      if (player.dashT > 0) player.mvel.copy(player.dashDir).multiplyScalar(22);
+      else player.mvel.lerp(tmp2.copy(dir).multiplyScalar(7 * atkSlow), 1 - Math.exp(-dt * (dir.lengthSq() ? 10 : 14)));
+      const ox = player.pos.x, oz = player.pos.z;
+      let nx = player.pos.x + (player.mvel.x + player.vel.x) * dt, nz = player.pos.z + (player.mvel.y + player.vel.y) * dt;
       const ok = (x, z) => { if (!walkable(x, z)) return false; const w = walkInfo(x, z); return !(w.branch && w.dPath < 40 && w.s > maxProgress(w.branch)); };
       if (ok(nx, nz)) { player.pos.x = nx; player.pos.z = nz; } else if (ok(nx, player.pos.z)) player.pos.x = nx; else if (ok(player.pos.x, nz)) player.pos.z = nz;
       player.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
+      player.speedNow = Math.hypot(player.pos.x - ox, player.pos.z - oz) / dt;
       player.bob += (dir.lengthSq() ? dt * 11 : dt * 2);
       if (pressed.has('atk')) playerAttack();
       if (pressed.has('skill')) conceptStrike();
@@ -542,7 +561,7 @@ export function create(root, api) {
     } else if (mode === 'modal' && pressed.has('esc')) { if (!player.dead) closeModal(); }
     else if (mode === 'dialog' && pressed.has('esc')) closeDialog();
     pressed.clear();
-    player.atkCd -= dt; player.dashT -= dt; player.dashCd -= dt; player.inv -= dt; player.lunge -= dt; player.hurt -= dt;
+    player.atkCd -= dt; if (player.atkT >= 0) { player.atkT += dt / 0.42; if (player.atkT > 1) player.atkT = -1; } if (mode !== 'explore') player.speedNow = 0; player.dashT -= dt; player.dashCd -= dt; player.inv -= dt; player.lunge -= dt; player.hurt -= dt;
     player.pos.y = height(player.pos.x, player.pos.z);
 
     // region change
@@ -599,15 +618,9 @@ export function create(root, api) {
   // ---------------- render ----------------
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
   function render(dt) {
-    // player sprite: bob, lean, lunge, squash on landing, flash when hurt
-    if (player.sprite) {
-      const s = player.sprite, moving = player.bob % 100;
-      const b = Math.sin(player.bob) * 0.08, lungeX = player.lunge > 0 ? Math.sin((0.18 - player.lunge) / 0.18 * Math.PI) * 0.7 * player.face : 0;
-      s.mesh.position.set(lungeX, Math.abs(b) * 0.6, 0); s.mesh.scale.set(s.baseW * player.face * (1 + (player.dashT > 0 ? 0.15 : 0)), s.baseH * (1 - Math.abs(b) * 0.3 - (player.dashT > 0 ? 0.08 : 0)), 1);
-      s.mesh.rotation.z = player.dashT > 0 ? -0.18 * player.face : lungeX * -0.12; s.flashCol.value.setRGB(1, 0.25, 0.2); s.flash.value = player.hurt > 0 ? 1.1 : 0;
-      s.mesh.visible = !(player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0);
-    }
-    playerGroup.position.copy(player.pos);
+    // the 3D hero: procedural walk, run, dodge, slash, hurt and fall, with feet kept on the ground
+    const hs = { pos: player.pos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: player.atkT, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: height };
+    heroes[player.formKey || 'sd'].update(dt, hs);
     for (const m of mobs) {
       if (!m.sprite || m.state === 'hidden' || m.state === 'dead') continue;
       const s = m.sprite, wob = Math.sin(time * 4 + m.home.x) * 0.04, wind = m.state === 'windup' ? 1 - Math.max(0, m.t) : 0;
@@ -617,8 +630,8 @@ export function create(root, api) {
       s.tint.value.setRGB(1, 1, 1);
     }
     // camera follows with damping and shake
-    camLook.lerp(v3.copy(player.pos).add(tmpLook.set(0, 2.4, 0)), Math.min(1, dt * 6));
-    camPos.copy(camLook).add(tmpOff.set(0, 2.6 + camZoom * 3.2, 9 + camZoom * 4.5));
+    camLook.lerp(v3.copy(player.pos).add(tmpLook.set(0, 1.5, 0)), Math.min(1, dt * 6));
+    camPos.copy(camLook).add(tmpOff.set(0, 1.9 + camZoom * 3.4, 6.2 + camZoom * 5.2));
     if (shake > 0) { camPos.x += (Math.random() - 0.5) * shake; camPos.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.8); }
     camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld();
     OCCLUDE.uPlayerView.value.copy(player.pos).setY(player.pos.y + 1.3).applyMatrix4(camera.matrixWorldInverse);
@@ -674,6 +687,6 @@ export function create(root, api) {
     // compile every shader up front (in parallel where the GPU driver allows) so the first frames do not stutter
     warm() { resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
     debug() { return { mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, focus: player.focus, mobs: mobs.length, quality }; },
-    _t: { player, mobs, elders, talk, playerAttack, conceptStrike, update, chests, openChest, L, hurtPlayer }
+    _t: { player, mobs, elders, talk, playerAttack, conceptStrike, update, chests, openChest, L, hurtPlayer, heroes }
   };
 }

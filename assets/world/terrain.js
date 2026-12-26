@@ -141,18 +141,69 @@ export const GodRaysShader = {
 export function installAerialFog() {
   if (THREE.ShaderChunk.__aerial) return;
   THREE.ShaderChunk.__aerial = true;
+  // world position for every fogged surface, so fog can depend on height (valley mist)
+  THREE.ShaderChunk.fog_pars_vertex = `
+  #ifdef USE_FOG
+    varying float vFogDepth;
+    varying vec3 vFogWorld;
+  #endif`;
+  THREE.ShaderChunk.fog_vertex = `
+  #ifdef USE_FOG
+    vFogDepth = - mvPosition.z;
+    vFogWorld = ( inverse( viewMatrix ) * mvPosition ).xyz;
+  #endif`;
+  THREE.ShaderChunk.fog_pars_fragment = `
+  #ifdef USE_FOG
+    uniform vec3 fogColor;
+    varying float vFogDepth;
+    varying vec3 vFogWorld;
+    #ifdef FOG_EXP2
+      uniform float fogDensity;
+    #else
+      uniform float fogNear;
+      uniform float fogFar;
+    #endif
+    float fogHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+    float fogNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+      return mix( mix( mix( fogHash( i ), fogHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( fogHash( i + vec3( 0, 1, 0 ) ), fogHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+                  mix( mix( fogHash( i + vec3( 0, 0, 1 ) ), fogHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( fogHash( i + vec3( 0, 1, 1 ) ), fogHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+  #endif`;
   THREE.ShaderChunk.fog_fragment = `
   #ifdef USE_FOG
     #ifdef FOG_EXP2
       float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
       float fogFar = smoothstep( 35.0, 240.0, vFogDepth );
       vec3 fogHaze = mix( fogColor, vec3( 0.52, 0.64, 0.86 ) * ( 0.55 + dot( fogColor, vec3( 0.3 ) ) ), fogFar * 0.75 );
+      // volumetric-looking ground mist: dense near the ground, thinning with height, broken up by 3D noise
+      float mistH = exp( - max( vFogWorld.y + 0.5, 0.0 ) * 0.32 );
+      float mistN = fogNoise( vFogWorld * 0.09 ) * 0.65 + fogNoise( vFogWorld * 0.31 ) * 0.35;
+      float mist = ( 1.0 - exp( - vFogDepth * 0.012 ) ) * mistH * ( 0.3 + 0.7 * mistN ) * 0.5;
       float fogLum = dot( gl_FragColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
       gl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( fogLum ), fogFar * 0.25 );
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( fogColor, vec3( 0.86, 0.9, 0.97 ), 0.45 ), clamp( mist, 0.0, 0.6 ) );
       gl_FragColor.rgb = mix( gl_FragColor.rgb, fogHaze, fogFactor );
     #else
       float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
       gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
     #endif
   #endif`;
+}
+
+// ---------- water caustics ----------
+// Light focused by the moving water surface draws bright, shifting lines on the lake bed.
+// Built from animated cellular noise: the thin edges between cells become the caustic lines.
+export function makeCaustics(radius, time) {
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: time, uCol: { value: new THREE.Color(1.0, 0.92, 0.7) } },
+    vertexShader: 'varying vec2 vP; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float uTime; uniform vec3 uCol; varying vec2 vP; varying vec2 vUv;
+      vec2 h2(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+      float edge(vec2 p, float t){ vec2 g = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); vec2 r = 0.5 + 0.42 * sin(t + 6.2831 * h2(g + o)); vec2 d = o + r - f; float dd = dot(d, d);
+          if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; }
+        return sqrt(d2) - sqrt(d1); }
+      void main(){ vec2 p = vP * 0.85; float t = uTime * 0.9;
+        float c = pow(1.0 - smoothstep(0.0, 0.16, edge(p, t)), 2.5) * 0.7 + pow(1.0 - smoothstep(0.0, 0.12, edge(p * 1.7 + 3.1, t * 1.3)), 2.5) * 0.45;
+        float fade = 1.0 - smoothstep(0.65, 1.0, length(vUv - 0.5) * 2.0);
+        gl_FragColor = vec4(uCol * c * fade * 1.6, 1.0); }` });
+  const m = new THREE.Mesh(new THREE.CircleGeometry(radius, 48), mat); m.rotation.x = -Math.PI / 2; m.userData.noAO = true; m.renderOrder = 1; return m;
 }
