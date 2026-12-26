@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js","three/addons/":"./assets/vendor/three/addons/"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSA Dojo — Interview Training</title>
 <style>
@@ -721,6 +722,12 @@ body.learn-open{overflow:hidden}
 .pb-rub{list-style:none;padding:0;margin:0}.pb-rub li{padding:6px 0;border-bottom:1px solid #1c2a42;font-size:14px}.pb-rub li.hit{color:#c8f7e1}.pb-rub input{margin-right:8px}
 .pb-model{margin-top:14px}.pb-model>summary{cursor:pointer;font-weight:700}.pb-model p,.pb-model li{font-size:13.5px;line-height:1.55}
 @media(max-width:900px){.pb-grid{grid-template-columns:1fr}.pb-q{position:static}.pb-row{grid-template-columns:22px 1fr auto}.pb-n,.pb-sc{display:none}}
+
+.nj-arena.nj-3d{background:#120c14!important}.nj-arena.nj-3d:before,.nj-arena.nj-3d:after{display:none!important}
+.nj-3dc{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:0;display:block;pointer-events:none}
+.nj-arena.nj-3d .nj-vs{position:relative;z-index:1}
+.nj-arena.nj-3d .nj-buffs{position:absolute;left:0;right:0;bottom:-2px;z-index:2}
+.nj-3dbtn.active{border-color:#65e7e8;color:#65e7e8}
 </style>
 </head>
 <body>
@@ -1016,7 +1023,7 @@ body.learn-open{overflow:hidden}
  <section class="view" id="ninja">
   <div class="subtabs" role="tablist"></div>
   <div class="hero"><div class="eyebrow">NINJA QUEST · TRAIN, LOOT, DUEL, DEFEND</div><h3>Your ninja grows stronger with every level you clear.</h3><p>Each SD Quest or Design Patterns level you clear drops a weapon, armour or a power-up scroll named after its topic. Train 2 levels in a region to duel its monster: right answers land hits, fast answers are critical hits, wrong ones get you hit back. In Siege, build an architecture from the parts you have unlocked and survive waves of traffic.</p></div>
-  <div class="card nj-tabs"><button class="btn nj-tab" type="button" data-nj="map" onclick="njTab='map';njRender()">🗺 Map and duels</button><button class="btn nj-tab" type="button" data-nj="siege" onclick="njTab='siege';njRender()">🏰 Siege</button><button class="btn nj-tab" type="button" data-nj="hero" onclick="njTab='hero';njRender()">🎒 Ninja and shop</button></div>
+  <div class="card nj-tabs"><button class="btn nj-tab" type="button" data-nj="map" onclick="njTab='map';njRender()">🗺 Map and duels</button><button class="btn nj-tab" type="button" data-nj="siege" onclick="njTab='siege';njRender()">🏰 Siege</button><button class="btn nj-tab" type="button" data-nj="hero" onclick="njTab='hero';njRender()">🎒 Ninja and shop</button><button class="btn ghost nj-3dbtn" type="button" id="nj3dBtn" onclick="nj3dToggle()" aria-pressed="false">🧊 3D arena</button></div>
   <div id="njBody"></div>
  </section>
 
@@ -7700,5 +7707,25 @@ SUB_GROUPS.dpquest=SUB_GROUPS.dpquest.concat([['dpprob','📝 Problems']]);
 const _navProb=nav;
 nav=function(view){_navProb(view);if(view==='sdprob')probRender('sd');if(view==='dpprob')probRender('dp');if(view==='sdprob'||view==='dpprob'){const t=document.getElementById('pageTitle');if(t)t.textContent=(view==='sdprob'?'System Design':'Design Patterns')+' · Problems';}};
 
+
+/* ===== Ninja Quest 3D arena (assets/nj3d.js, three.js). Loaded only when switched on; the 2D arena stays as the fallback. ===== */
+const NJ3D_KEY='dsa_dojo_nj3d';
+let nj3d=null,nj3dLoading=null,nj3dFailed=false;
+let nj3dCap=null;
+function nj3dCapable(){if(nj3dCap!==null)return nj3dCap;try{nj3dCap=typeof WebGL2RenderingContext!=='undefined'&&!!document.createElement('canvas').getContext('webgl2');}catch(e){nj3dCap=false;}return nj3dCap;}
+function nj3dWanted(){let v=null;try{v=localStorage.getItem(NJ3D_KEY);}catch(e){}if(nj3dFailed||!nj3dCapable())return false;return v===null?!reduceMotion():v==='1';}
+function nj3dBtnSync(){const b=document.getElementById('nj3dBtn');if(!b)return;const on=nj3dWanted();b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);b.textContent=nj3dFailed?'🧊 3D arena unavailable':on?'🧊 3D arena: on':'🧊 3D arena: off';b.disabled=nj3dFailed||!nj3dCapable();}
+function nj3dSync(){
+ const a=document.querySelector('#njBox .nj-arena');
+ if(!a||!nj3dWanted()){if(nj3d&&(!a||!nj3dWanted()))nj3d.detach();return;}
+ const tk=a.classList.contains('nj-bg-dp')?'dp':'sd';
+ if(nj3d){nj3d.attach(a,tk);return;}
+ if(nj3dLoading)return;
+ nj3dLoading=import('./assets/nj3d.js').then(m=>{nj3d=m.create({onSlow:()=>{try{localStorage.setItem(NJ3D_KEY,'0');}catch(e){}nj3dBtnSync();nj3dSync();toast('The 3D arena ran slowly on this device, so it switched back to 2D. Turn it on again with the 3D arena button.');}});nj3dLoading=null;nj3dSync();}).catch(e=>{console.warn('3D arena could not load, using 2D',e);nj3dFailed=true;nj3dLoading=null;nj3dBtnSync();});
+}
+function nj3dToggle(){try{localStorage.setItem(NJ3D_KEY,nj3dWanted()?'0':'1');}catch(e){}nj3dBtnSync();nj3dSync();}
+(function(){const box=document.getElementById('njBox');if(box&&typeof MutationObserver!=='undefined')new MutationObserver(()=>nj3dSync()).observe(box,{childList:true,subtree:true});nj3dBtnSync();})();
+const _njSparks3d=njSparks;
+njSparks=function(side,n,color){_njSparks3d(side,n,color);if(nj3d)try{nj3d.burst(side,color||'#ffb347');}catch(e){}};
 </script>
 </body></html>
