@@ -61,15 +61,16 @@ export function heroMaterial(name, M, glow, U) {
 }
 // spring bones: each chain (scarf, sash, helmet ribbons, ponytail) swings with the body's motion and settles under gravity
 export function makeSprings(bones, root) {
-  const chains = [], CH = { scarf: [0.55, 0.12], sash: [0.5, 0.18], ribbon: [0.35, 0.1], hair: [0.3, 0.12] };
-  for (const c of ['scarfL', 'scarfR', 'sashL', 'sashR', 'ribbonL', 'ribbonR', 'hairC']) {
+  const chains = [], CH = { scarf: [0.55, 0.12], sash: [0.5, 0.18], ribbon: [0.35, 0.1], hair: [0.3, 0.12], coatf: [0.62, 0.16], coatb: [0.55, 0.14] };
+  // coatf/coatb: the four tails of Killer Paras's long coat, front and back on each side
+  for (const c of ['scarfL', 'scarfR', 'sashL', 'sashR', 'ribbonL', 'ribbonR', 'hairC', 'coatfL', 'coatfR', 'coatbL', 'coatbR']) {
     const base = c.slice(0, -1), side = c.slice(-1), list = [];
     for (let i = 1; bones[base + i + side]; i++) list.push(bones[base + i + side]);
     if (!list.length) continue;
     const [stiff, drag] = CH[base];
     chains.push({ stiff, drag, joints: list.map((b, i) => ({ b, len: (list[i + 1] ? list[i + 1].position.length() : list[i].position.length() || 0.1) || 0.1, tail: null, prev: null, rest: b.quaternion.clone() })) });
   }
-  const cols = [['chest', 0.2, 0.02], ['spine', 0.18, 0], ['hips', 0.19, -0.02], ['thighL', 0.12, -0.18], ['thighR', 0.12, -0.18]].filter(c => bones[c[0]]).map(([n, r, dy]) => ({ b: bones[n], r, dy }));
+  const cols = [['chest', 0.2, 0.02], ['spine', 0.18, 0], ['hips', 0.19, -0.02], ['thighL', 0.12, -0.18], ['thighR', 0.12, -0.18], ['shinL', 0.1, 0.0], ['shinR', 0.1, 0.0]].filter(c => bones[c[0]]).map(([n, r, dy]) => ({ b: bones[n], r, dy }));
   const _c = new THREE.Vector3(), _h = new THREE.Vector3(), _t = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), G = new THREE.Vector3(0, -1, 0);
   function update(dt) {
     if (!chains.length) return;
