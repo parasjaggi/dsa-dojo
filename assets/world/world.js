@@ -340,6 +340,10 @@ export function create(root, api) {
   // ---------------- sprites: player, monsters, guardians ----------------
   const loader = new THREE.TextureLoader(); const texCache = {};
   const tex = src => texCache[src] || (texCache[src] = new Promise(res => loader.load(src, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
+  const texData = src => texCache[src] || (texCache[src] = new Promise(res => loader.load(src, t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
+  // a soft round shadow under each monster's feet, so it stands on the ground instead of floating
+  const contactGeo = new THREE.CircleGeometry(1, 32), contactMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0x000000,
+    alphaMap: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#999'); gr.addColorStop(0.6, '#444'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })() });
   const player = { pos: new THREE.Vector3(0, 0, 6), vel: new THREE.Vector2(), face: 1, sprite: null, hp: 100, maxHp: 100, ki: 0, inv: 0, atkCd: 0, combo: 0, comboT: 0, actT: 0, heavyCd: 0, blastCd: 0, awakenT: 0, hits: 0, hitsT: 0, dashT: 0, dashCd: 0, dashDir: new THREE.Vector2(1, 0), mvel: new THREE.Vector2(), speedNow: 0, bob: 0, lunge: 0, hurt: 0, dead: false };
   const saved = api.ninja().world || {};
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z) && walkable(saved.x, saved.z)) player.pos.set(saved.x, 0, saved.z);
@@ -369,7 +373,10 @@ export function create(root, api) {
       maxHp: guardian ? api.bossHp(r) : 45 + lvl * 16, atk: guardian ? 14 + lvl * 4 : 7 + lvl * 2.6, def: lvl * 0.8, hp: 0, telegraph: ring(guardian ? 3.8 : 2.3, 0xff3344), respawn: 0, shield: false, shieldsLeft: guardian ? 2 : 0, charge: null, atkCount: 0, kb: new THREE.Vector2()
     };
     m.hp = m.maxHp;
-    tex(art).then(t => { if (!t) return; m.sprite = makeSprite(t, guardian ? 4.6 : 2.2, hue); addTranslucency(m.sprite.mesh.material, 0.35); m.sprite.mesh.userData.noAO = true; scene.add(m.sprite.mesh); m.sprite.mesh.visible = m.state !== 'hidden' && m.state !== 'dead';
+    // realistic look: the monster picture is lit with a normal map made from it, sits on a soft contact shadow and takes real shadows
+    const normalUrl = REAL && art ? new URL('./monsters/' + art.split('/').pop().replace(/\.webp$/, '_n.webp'), import.meta.url).href : null;
+    Promise.all([tex(art), normalUrl ? texData(normalUrl) : null]).then(([t, nt]) => { if (!t) return; m.sprite = makeSprite(t, guardian ? 4.6 : 2.2, hue, { normal: nt });
+      if (REAL) { m.contact = new THREE.Mesh(contactGeo, contactMat); m.contact.rotation.x = -Math.PI / 2; m.contact.scale.setScalar(guardian ? 2.4 : 1.2); m.contact.renderOrder = 2; m.contact.userData.noAO = true; scene.add(m.contact); } addTranslucency(m.sprite.mesh.material, 0.35); m.sprite.mesh.userData.noAO = true; scene.add(m.sprite.mesh); m.sprite.mesh.visible = m.state !== 'hidden' && m.state !== 'dead';
       if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } });
     mobs.push(m); return m;
   }
@@ -587,7 +594,7 @@ export function create(root, api) {
     if (m.hp <= 0) killMob(m);
   }
   function killMob(m) {
-    m.state = 'dead'; m.respawn = m.guardian ? 0 : 75; m.telegraph.visible = false; if (m.sprite) m.sprite.mesh.visible = false; if (m.bubble) m.bubble.visible = false;
+    m.state = 'dead'; m.respawn = m.guardian ? 0 : 75; m.telegraph.visible = false; if (m.sprite) m.sprite.mesh.visible = false; if (m.contact) m.contact.visible = false; if (m.bubble) m.bubble.visible = false;
     bursts.fire(m.pos.clone().setY(m.pos.y + 1.5), 0xff6a3a, m.guardian ? 2.2 : 1.2); bursts.fire(m.pos.clone().setY(m.pos.y + 1), 0xffe080, 1);
     if (!player.awakenT) player.ki = Math.min(100, player.ki + 15);
     if (m.guardian) { const res = api.guardianBeaten(m.r); m.r.beaten = true; refreshStats(); celebrate(`${m.r.boss.name} defeated!`, `+${res.xp} XP · +${res.gold} gold · the gate is open`); api.sound('win'); }
@@ -862,6 +869,7 @@ export function create(root, api) {
     const hs = { pos: player.pos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: heroes.sd.play ? -1 : player.atkT, awaken: player.awakenT > 0 ? 1 : 0, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: height };
     heroes[player.formKey || 'sd'].update(dt, hs);
     for (const m of mobs) {
+      if (m.contact) { const on = !!m.sprite && m.state !== 'hidden' && m.state !== 'dead' && Math.abs(m.pos.x - player.pos.x) < 130; m.contact.visible = on; if (on) m.contact.position.set(m.pos.x, height(m.pos.x, m.pos.z) + 0.05, m.pos.z + 0.15); }
       if (!m.sprite || m.state === 'hidden' || m.state === 'dead') continue;
       const s = m.sprite, wob = Math.sin(time * 4 + m.home.x) * 0.04, wind = m.state === 'windup' ? 1 - Math.max(0, m.t) : 0;
       s.mesh.position.copy(m.pos); s.mesh.scale.set(s.baseW * -m.face * (1 + wind * 0.12), s.baseH * (1 + wob - wind * 0.1), 1);
