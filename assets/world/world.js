@@ -362,7 +362,8 @@ export function create(root, api) {
     modal.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { closeModal(); openLesson(r, r.lessons[+b.dataset.i], 'replay'); });
     modal.querySelector('[data-x]').onclick = closeModal;
   }
-  function closeModal() { modal.hidden = true; modal.innerHTML = ''; if (mode === 'modal') mode = 'explore'; }
+  // closing any overlay (menu, loot, character sheet or a concept question) hands control back to the world
+  function closeModal() { modal.hidden = true; modal.innerHTML = ''; if (mode === 'modal' || mode === 'question') mode = 'explore'; }
   let pendingLesson = null;
   function openLesson(r, l, m) { pendingLesson = { r, l }; mode = 'lesson'; api.openLesson(r.tk, l.id, m); }
 
@@ -558,7 +559,7 @@ export function create(root, api) {
       if (pressed.has('use') && near) { if (near.kind === 'elder') talk(near.e); else openChest(near.c); }
       // standing on a shrine heals
       for (const e of elders) if (Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) < 4 && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.12 * dt);
-    } else if (mode === 'modal' && pressed.has('esc')) { if (!player.dead) closeModal(); }
+    } else if ((mode === 'modal' || mode === 'question') && pressed.has('esc')) { if (!player.dead) closeModal(); }
     else if (mode === 'dialog' && pressed.has('esc')) closeDialog();
     pressed.clear();
     player.atkCd -= dt; if (player.atkT >= 0) { player.atkT += dt / 0.42; if (player.atkT > 1) player.atkT = -1; } if (mode !== 'explore') player.speedNow = 0; player.dashT -= dt; player.dashCd -= dt; player.inv -= dt; player.lunge -= dt; player.hurt -= dt;
