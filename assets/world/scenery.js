@@ -40,9 +40,13 @@ export function makeAnimeSky() {
 
 // ---------- layered mountains ----------
 function h1(x) { return Math.sin(x * 1.7 + 1.3) * 0.5 + Math.sin(x * 4.3 + 0.7) * 0.25 + Math.sin(x * 9.1 + 2.1) * 0.12 + Math.sin(x * 19.7) * 0.05; }
-export function makeMountains() {
+export const DUSTY_MOUNTAINS = [
+    { r: 700, h: 150, base: 50, col: 0xc8bba6, top: 0xe2d8c6, snow: 2, seed: 3 },
+    { r: 560, h: 105, base: 25, col: 0xa8957a, top: 0xc7b597, snow: 2, seed: 9 },
+    { r: 430, h: 62, base: 6, col: 0x8a7558, top: 0xa48c6a, snow: 2, seed: 17 }];
+export function makeMountains(custom) {
   const g = new THREE.Group(); g.userData.noAO = true;
-  const layers = [
+  const layers = custom || [
     { r: 700, h: 150, base: 50, col: 0xa8c2dc, top: 0xe9f1fa, snow: 0.72, seed: 3 },
     { r: 560, h: 105, base: 25, col: 0x7d9cba, top: 0xb7cbe0, snow: 0.86, seed: 9 },
     { r: 430, h: 62, base: 6, col: 0x5d7f86, top: 0x8eaaa8, snow: 2, seed: 17 }];
@@ -148,13 +152,14 @@ export const SanitizeShader = {
 };
 // colour grade in display space: richer colour, cool shadows, warm highlights, a soft vignette
 export const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.14 }, uVig: { value: 0.28 }, uAwaken: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.14 }, uVig: { value: 0.28 }, uAwaken: { value: 0 }, uContrast: { value: 0.18 }, uWarmCool: { value: 1 }, uGrain: { value: 0 }, uTime: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSat, uVig, uAwaken; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSat, uVig, uAwaken, uContrast, uWarmCool, uGrain, uTime; varying vec2 vUv;
     void main(){ vec4 t = texture2D(tDiffuse, vUv); vec3 c = t.rgb; float l = dot(c, vec3(0.299, 0.587, 0.114));
       c = mix(vec3(l), c, uSat);
-      c += vec3(-0.012, 0.0, 0.03) * (1.0 - smoothstep(0.0, 0.5, l)) + vec3(0.025, 0.012, -0.01) * smoothstep(0.55, 1.0, l);
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
+      c += (vec3(-0.012, 0.0, 0.03) * (1.0 - smoothstep(0.0, 0.5, l)) + vec3(0.025, 0.012, -0.01) * smoothstep(0.55, 1.0, l)) * uWarmCool;
+      c = mix(c, c * c * (3.0 - 2.0 * c), uContrast);
+      c += (fract(sin(dot(vUv * 731.0 + uTime, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain;
       vec2 q = vUv - 0.5; float v = 1.0 - dot(q, q) * uVig * 2.2; c *= v;
       c = mix(c, c * vec3(1.06, 1.02, 0.9), uAwaken * 0.5);
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), t.a); }`
