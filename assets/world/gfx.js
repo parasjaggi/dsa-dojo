@@ -288,18 +288,23 @@ export function burstPool(n = 6, count = 180) {
 
 // ---------- sprites ----------
 // A character picture stood up in the world. It casts a cut-out shadow, and its colours can be hue-rotated in the shader.
-export function makeSprite(texture, height, hueDeg = 0) {
+// opts.normal: a normal map made from the picture (tools/monsters/make_normals.py); the realistic look lights the
+// monster with it, so the sun shades one side, and it dims the painted self-glow so the scene's light does the work
+export function makeSprite(texture, height, hueDeg = 0, opts = {}) {
   const ar = texture.image ? texture.image.width / texture.image.height : 0.7;
   const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
   const hue = { value: hueMatrix(hueDeg) }, flash = { value: 0 }, flashCol = { value: new THREE.Color(1, 1, 1) }, tint = { value: new THREE.Color(1, 1, 1) };
-  const mat = new THREE.MeshStandardMaterial({ map: texture, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, metalness: 0, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.32 });
+  const mat = new THREE.MeshStandardMaterial({ map: texture, alphaTest: 0.45, side: THREE.DoubleSide, roughness: opts.normal ? 0.68 : 0.75, metalness: 0, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: opts.normal ? 0.07 : 0.32 });
+  if (opts.normal) { mat.normalMap = opts.normal; mat.normalScale.set(1.15, 1.15); }
+  const sat = opts.normal ? 0.86 : 1.0;
   mat.onBeforeCompile = sh => {
     sh.uniforms.uHue = hue; sh.uniforms.uFlash = flash; sh.uniforms.uFlashCol = flashCol; sh.uniforms.uTint = tint;
     sh.fragmentShader = 'uniform mat3 uHue; uniform float uFlash; uniform vec3 uTint, uFlashCol;\n' + sh.fragmentShader
-      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = clamp(uHue * diffuseColor.rgb, 0.0, 1.0) * uTint;')
+      .replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb = clamp(uHue * diffuseColor.rgb, 0.0, 1.0) * uTint;\n diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, ${sat.toFixed(2)});`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance = clamp(uHue * totalEmissiveRadiance, 0.0, 1.0) * uTint + uFlashCol * uFlash;');
   };
-  const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true;
+  mat.customProgramCacheKey = () => 'sprite' + sat;
+  const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.receiveShadow = !!opts.normal;
   mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: texture, alphaTest: 0.45, side: THREE.DoubleSide });
   mesh.scale.set(height * ar, height, 1);
   return { mesh, hue, flash, flashCol, tint, baseW: height * ar, baseH: height };
