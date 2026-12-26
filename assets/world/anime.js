@@ -5,24 +5,27 @@
 //   - animation blending: idle, walk and run are mixed by speed (feet stay in sync), and attacks play over them
 //   - foot IK on slopes, squash and stretch on dash and landing, and dash afterimages
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader, LOAD } from './gltf.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 
 const cache = {};
 export function loadNinja(kind) {
-  return cache[kind] || (cache[kind] = new GLTFLoader().loadAsync(new URL(`./models/ninja-${kind}.glb`, import.meta.url).href));
+  return cache[kind] || (cache[kind] = LOAD.track(gltfLoader().loadAsync(new URL(`./models/ninja-${kind}.glb`, import.meta.url).href)));
 }
 // the armoured hero's baked textures: three sets (body, armour, head), each colour / normal / ORM / glow, plus tiling
 // detail normals (cloth weave, leather grain, brushed metal) that keep surfaces crisp up close. Slow devices get 1K maps.
 let heroMaps = null;
 export function loadHeroMaps(low = false) {
   if (heroMaps) return heroMaps;
-  const L = new THREE.TextureLoader(), base = new URL('./models/hero/', import.meta.url).href, sfx = low ? '_1k' : '';
-  const ld = (n, srgb) => L.loadAsync(base + n + '.jpg').then(t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; });
+  const L = new THREE.TextureLoader(), base = new URL('./models/hero/', import.meta.url).href, sfx = '_1k';
+  const ld = (n, srgb) => LOAD.track(L.loadAsync(base + n + '.jpg').then(t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }));
   const det = n => L.loadAsync(base + 'detail_' + n + '.jpg').then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; });
   const R = ['body', 'armor', 'head'];
   heroMaps = Promise.all([...R.flatMap(r => [ld(r + '_albedo' + sfx, true), ld(r + '_normal' + sfx), ld(r + '_orm' + sfx), ld(r + '_glow' + sfx, true)]), det('weave'), det('grain'), det('brushed')])
-    .then(a => { const M = { low }; R.forEach((r, i) => { M[r] = { albedo: a[i * 4], normal: a[i * 4 + 1], orm: a[i * 4 + 2], glow: a[i * 4 + 3] }; }); M.detail = { weave: a[12], grain: a[13], brushed: a[14] }; return M; });
+    .then(a => { const M = { low }; R.forEach((r, i) => { M[r] = { albedo: a[i * 4], normal: a[i * 4 + 1], orm: a[i * 4 + 2], glow: a[i * 4 + 3] }; }); M.detail = { weave: a[12], grain: a[13], brushed: a[14] };
+      // the hero opens with 1K maps; a capable device swaps in the 2K ones a few seconds later, in place
+      if (!low) setTimeout(() => R.forEach(r => ['albedo', 'normal', 'orm', 'glow'].forEach(k => { const im = new Image(); im.decoding = 'async'; im.onload = () => { const t = M[r][k]; t.image = im; t.needsUpdate = true; }; im.src = base + r + '_' + k + '.jpg'; })), 6000);
+      return M; });
   return heroMaps;
 }
 // surface by surface: cloth has a soft sheen, leather a thin clear coat, metal a stretched (anisotropic) brushed highlight

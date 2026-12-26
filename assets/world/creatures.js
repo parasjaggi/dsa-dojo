@@ -4,7 +4,7 @@
 // armour), measured on the creature's own body so it moves with it. The anime look draws them as toon creatures
 // with ink outlines. Each instance has its own hue turn (so one body plan serves several bosses), hit flash and glow.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gltfLoader } from './gltf.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { TEX } from './realistic.js';
 import { hueMatrix } from './gfx.js';
@@ -14,7 +14,7 @@ export const KINDS = ['demon', 'oni', 'knight', 'colossus', 'wolf', 'chimera', '
 const cache = {};
 export function loadCreature(kind) {
   if (!KINDS.includes(kind)) kind = 'demon';
-  return cache[kind] || (cache[kind] = new GLTFLoader().loadAsync(new URL(`./models/creatures/${kind}.glb`, import.meta.url).href).catch(() => null));
+  return cache[kind] || (cache[kind] = gltfLoader().loadAsync(new URL(`./models/creatures/${kind}.glb`, import.meta.url).href).catch(() => null));
 }
 
 // per surface: roughness, metalness, relief texture set, relief size (repeats per metre), relief strength

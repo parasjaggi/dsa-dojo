@@ -35,6 +35,7 @@ const REAL = STYLE === 'realistic';
 const LOWSPEC = (() => { try { return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || /Mobi|Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
 // monsters, guardians and elders are rigged 3D creatures; ?creatures=0 brings back the painted cut-outs
 const CREATURES3D = (() => { try { return new URLSearchParams(location.search).get('creatures') !== '0'; } catch (e) { return true; } })();
+export { LOAD } from './gltf.js';
 export function preload() {
   const heroes = REAL ? [loadNinja('armored').then(g => { NINJA.armored = g; }), loadHeroMaps(LOWSPEC).then(m => { NINJA.maps = m; })] : ['sd', 'dp'].map(k => loadNinja(k).then(g => { NINJA[k] = g; }));
   return Promise.all([...heroes.map(p => p.catch(e => console.warn('hero model', e))), REAL ? REALS.loadRealistic(LOWSPEC) : null]);
@@ -1097,8 +1098,8 @@ export function create(root, api) {
       if (m.cre) {
         const C = m.cre;
         if (m.state === 'dead') { if (m.fadeT > 0) { m.fadeT -= dt; C.update(dt, 0); if (m.fadeT <= 0) C.root.visible = false; } continue; }
-        if (m.state === 'hidden' || Math.abs(m.pos.x - player.pos.x) > 120 || Math.abs(m.pos.z - player.pos.z) > 120) { m.prevState = m.state; continue; }
-        C.root.position.copy(m.pos);
+        if (m.state === 'hidden' || Math.abs(m.pos.x - player.pos.x) > 120 || Math.abs(m.pos.z - player.pos.z) > 120) { m.prevState = m.state; C.root.visible = false; continue; }
+        C.root.visible = true; C.root.position.copy(m.pos);
         // face where it walks, or the hero once it is fighting
         const fighting = m.state !== 'idle', fx = fighting ? player.pos.x - m.pos.x : m.mvx || 0, fz = fighting ? player.pos.z - m.pos.z : m.mvz || 0;
         if (m.state !== 'charge' && Math.hypot(fx, fz) > 0.05) { let want = Math.atan2(fx, fz), dy = want - m.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.yaw += dy * Math.min(1, dt * (fighting ? 8 : 4)); }
@@ -1150,13 +1151,16 @@ export function create(root, api) {
   const tmpLook = new THREE.Vector3(), tmpOff = new THREE.Vector3(); let csmScanT = 0;
 
   // ---------------- loop with auto quality ----------------
-  let slow = 0, quality = LOWSPEC ? 0 : 2, hudT = 0;
+  let slow = 0, quality = LOWSPEC ? 0 : 2, hudT = 0, fAvg = 0.016, resT = 0, resScale = 1;
   function applyQuality() { setCSM(quality > 0); REALS.setTextureRes(quality === 0); smaa.enabled = quality > 0; renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.visible = quality > 0; gtao.enabled = quality > 1; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (csm) csm.updateFrustums(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
   function resize() { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); if (csm) csm.updateFrustums(); }
   const ro = new ResizeObserver(resize); ro.observe(root); if (quality < 2) applyQuality();
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dtReal = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
+    // adaptive resolution: at the top quality the render scale eases between 70% and 100% to hold a smooth frame rate
+    if (quality === 2 && !window.NJ3D_NOAUTO) { fAvg = fAvg * 0.95 + dtReal * 0.05; if ((resT += dtReal) > 2) { resT = 0; const want = fAvg > 0.024 ? Math.max(0.7, resScale - 0.1) : fAvg < 0.016 ? Math.min(1, resScale + 0.05) : resScale;
+      if (want !== resScale) { resScale = want; renderer.setPixelRatio(pixBase * resScale); resize(); } } }
     if (dtReal > 0.04 && !window.NJ3D_NOAUTO) { slow = slow * 0.97 + 0.03; if (slow > 0.55 && quality > 0) { quality--; slow = 0; applyQuality(); } } else slow *= 0.97;
     if (document.body.classList.contains('learn-open')) { lastT = now; return; }
     if (hitStop > 0) { hitStop -= dtReal; render(0); return; }
