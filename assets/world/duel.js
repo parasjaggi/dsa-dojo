@@ -40,7 +40,7 @@ export function create(opts = {}) {
   const lavaLights = [-5, 5].map(x => { const l = new THREE.PointLight(0xff6a20, 0, 14, 1.6); l.position.set(x, 0.8, -2.5); scene.add(l); return l; });
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 128), 0.28, 0.45, 0.92); composer.addPass(bloom);
-  const grade = new ShaderPass(GradeShader); Object.assign(grade.uniforms.uSat, { value: 1.02 }); grade.uniforms.uContrast.value = 0.14; grade.uniforms.uVig.value = 0.32; composer.addPass(grade);
+  const grade = new ShaderPass(GradeShader); Object.assign(grade.uniforms.uSat, { value: 1.14 }); grade.uniforms.uContrast.value = 0.14; grade.uniforms.uVig.value = 0.32; composer.addPass(grade);
   const smaa = new SMAAPass(1, 1); composer.addPass(smaa); composer.addPass(new OutputPass());
   const vfx = makeVFX(scene, 40);
 
@@ -102,7 +102,7 @@ export function create(opts = {}) {
       if (bossSrc !== src) return;
       if (!g) return pictureBoss();
       if (boss) { scene.remove(boss.mesh); if (!boss.cre) { boss.mesh.geometry.dispose(); boss.mesh.material.dispose(); } }
-      const C = makeCreature(g, { hue, height: 3.3 * SIZE, toon: ANIME, detail: !ANIME && !LOWSPEC });
+      const C = makeCreature(g, { hue, height: 3.3 * SIZE, toon: ANIME, cel: !ANIME, detail: !ANIME && !LOWSPEC });
       C.root.rotation.y = -Math.PI / 2 + 0.35; scene.add(C.root);
       boss = { cre: C, mesh: C.root, x: BOSS_X, lunge: 0, hit: 0, ko: 0, charge: 0, flash: { value: 0 } };
     });

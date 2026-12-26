@@ -8,7 +8,7 @@ import { gltfLoader } from './gltf.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { TEX } from './realistic.js';
 import { hueMatrix } from './gfx.js';
-import { toonRamp, addOutlines } from './anime.js';
+import { toonRamp, addOutlines, celPBR } from './anime.js';
 
 export const KINDS = ['demon', 'oni', 'knight', 'colossus', 'wolf', 'chimera', 'serpent', 'wraith', 'swarm', 'elder'];
 const cache = {};
@@ -28,7 +28,7 @@ const PARS = `
   vec3 crPerturb(vec3 sp, vec3 sn, vec2 dh, float fd){ vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp)); vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
     float det = dot(sx, r1) * fd; vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); return normalize(abs(det) * sn - g); }`;
 let ramp = null;
-function material(kind, inst, toon, detail) {
+function material(kind, inst, toon, detail, cel) {
   const S = SURF[kind] || SURF.skin;
   const mat = toon ? new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp || (ramp = toonRamp()) })
     : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: S.r, metalness: S.m, envMapIntensity: 0.8 });
@@ -46,7 +46,7 @@ function material(kind, inst, toon, detail) {
           normal = crPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * uRelB, faceDirection); }` : '#include <normal_fragment_maps>');
   };
   mat.customProgramCacheKey = () => 'creature' + kind + (toon ? 't' : '') + (relief ? 'r' : '');
-  return mat;
+  return cel && !toon ? celPBR(mat) : mat;
 }
 
 // make one creature. opts: hue (degrees), height (metres), toon, detail (surface relief), shadows
@@ -57,11 +57,11 @@ export function makeCreature(gltf, opts = {}) {
   body.traverse(o => {
     if (!o.isMesh) return;
     const list = Array.isArray(o.material) ? o.material : [o.material];
-    const nm = list.map(m => { const k = (m.name || 'skin').split('.')[0]; return mats[k] || (mats[k] = material(k, inst, opts.toon, opts.detail)); });
+    const nm = list.map(m => { const k = (m.name || 'skin').split('.')[0]; return mats[k] || (mats[k] = material(k, inst, opts.toon, opts.detail, opts.cel)); });
     o.material = Array.isArray(o.material) ? nm : nm[0];
     o.castShadow = opts.shadows !== false; o.receiveShadow = true; o.frustumCulled = false;
   });
-  if (opts.toon) addOutlines(body, 0.02, 0x0a0a12);
+  if (opts.toon || opts.cel) addOutlines(body, opts.cel ? 0.012 : 0.02, 0x0a0a12);
   // stand it on its feet at the wanted size
   const box = new THREE.Box3().setFromObject(body), h = Math.max(0.1, box.max.y - box.min.y);
   if (opts.height) body.scale.multiplyScalar(opts.height / h);
