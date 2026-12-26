@@ -1,0 +1,679 @@
+// Dojo World: an explorable 3D world where learning is the adventure.
+// Walk the land, meet each land's elder spirit, take the lesson and pass the trial, earn gear,
+// fight roaming monsters in real time, and break the guardian's shields with what you learned to open the next gate.
+//
+// Built like a small game engine: a fixed-step game loop, an event bus between systems, state machines for
+// monsters and game modes, and data-driven content (every land, lesson and boss comes from the dojo's own data).
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, makeSky, treeKit, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim } from './gfx.js';
+import { buildHeightfield, heightTexture, colorTexture, makeGrass, GodRaysShader, installAerialFog } from './terrain.js';
+
+const STEP = 1 / 60;
+const ELDERS = ['Elder Kaito', 'Spirit Ren', 'Elder Mira', 'Sage Hoshi', 'Spirit Asha', 'Elder Taro', 'Sage Lumi', 'Spirit Kenji', 'Elder Noor', 'Sage Ishaan', 'Spirit Aiko', 'Elder Rohan', 'Sage Yuki', 'Spirit Dev', 'Elder Sora', 'Sage Priya', 'Spirit Arjun', 'Elder Hana', 'Sage Vikram'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------------- tiny event bus ----------------
+function bus() { const m = {}; return { on(e, f) { (m[e] = m[e] || []).push(f); }, emit(e, d) { (m[e] || []).forEach(f => { try { f(d); } catch (err) { console.warn(err); } }); } }; }
+
+// ---------------- world layout from the dojo's data ----------------
+function layout(regions) {
+  const branches = { sd: [], dp: [] };
+  regions.forEach(r => branches[r.tk].push(r));
+  const out = { village: new THREE.Vector2(0, 0), branches: {}, regions: [] };
+  let gi = 0;
+  for (const tk of ['sd', 'dp']) {
+    const sign = tk === 'sd' ? 1 : -1, phase = tk === 'sd' ? 0 : 1.7;
+    const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(sign * 30, 0)];
+    branches[tk].forEach((r, i) => {
+      const c = new THREE.Vector2(sign * (85 + i * 78), Math.sin(i * 0.85 + phase) * 38);
+      pts.push(c);
+      out.regions.push(Object.assign(r, { center: c, idx: i, sign, biome: BIOMES[(i + (tk === 'dp' ? 3 : 0)) % BIOMES.length], elderName: ELDERS[gi++ % ELDERS.length] }));
+    });
+    const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + pts[k].distanceTo(pts[k - 1]));
+    out.branches[tk] = { pts, cum, sign };
+  }
+  // gates sit between consecutive lands; the gate after land i opens when its guardian is beaten
+  for (const tk of ['sd', 'dp']) {
+    const B = out.branches[tk], R = out.regions.filter(r => r.tk === tk);
+    R.forEach((r, i) => {
+      const a = B.pts[i + 2], b = B.pts[i + 3];
+      if (b) { const mid = a.clone().lerp(b, 0.5), dir = b.clone().sub(a).normalize(); r.gate = { pos: mid, dir, s: B.cum[i + 2] + a.distanceTo(b) / 2 }; }
+      const fwd = b ? b.clone().sub(a).normalize() : new THREE.Vector2(B.sign, 0);
+      r.guardPos = b ? r.gate.pos.clone().addScaledVector(fwd, -8) : a.clone().addScaledVector(fwd, 16);
+      r.elderPos = a.clone().add(new THREE.Vector2(-B.sign * 5, -6));
+    });
+  }
+  out.lake = new THREE.Vector2(0, -26);
+  return out;
+}
+function segDist(p, a, b) { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / ab.lengthSq())); return { d: p.distanceTo(a.clone().addScaledVector(ab, t)), t }; }
+
+export function create(root, api) {
+  const TIMES = [], T0 = performance.now(), mark = k => TIMES.push([k, Math.round(performance.now() - T0)]);
+  const L = layout(api.regions());
+  const events = bus();
+  const tmp2 = new THREE.Vector2();
+
+  // ---------------- terrain shape ----------------
+  // Level design as distance fields: distance to the road, to a land's clearing and to the lake.
+  function biomeAt(x, z) {
+    let best = null, bd = 1e9; for (const r of L.regions) { const d = Math.hypot(x - r.center.x, z - r.center.y); if (d < bd) { bd = d; best = r; } }
+    return Math.hypot(x, z) < bd ? BIOMES[0] : best.biome;
+  }
+  const SEGS = []; for (const tk of ['sd', 'dp']) { const B = L.branches[tk]; for (let k = 1; k < B.pts.length; k++) { const a = B.pts[k - 1], b = B.pts[k]; SEGS.push([a.x, a.y, b.x - a.x, b.y - a.y, (b.x - a.x) ** 2 + (b.y - a.y) ** 2, tk, B.cum[k - 1], Math.hypot(b.x - a.x, b.y - a.y)]); } }
+  const CEN = L.regions.map(r => [r.center.x, r.center.y]);
+  const wiOut = { dPath: 0, dReg: 0, dLake: 0, branch: null, s: 0, d: 0 };
+  function walkInfo(x, z, o = wiOut) {
+    let dPath = 1e9, branch = null, s = 0;
+    for (const g of SEGS) { let t = ((x - g[0]) * g[2] + (z - g[1]) * g[3]) / g[4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = g[0] + g[2] * t - x, ez = g[1] + g[3] * t - z, d = Math.sqrt(ex * ex + ez * ez); if (d < dPath) { dPath = d; branch = g[5]; s = g[6] + t * g[7]; } }
+    let dReg = Math.sqrt(x * x + z * z) - 26;
+    for (const c of CEN) { const d = Math.sqrt((x - c[0]) ** 2 + (z - c[1]) ** 2) - 25; if (d < dReg) dReg = d; }
+    const dLake = Math.hypot(x - L.lake.x, z - L.lake.y) - 10;
+    o.dPath = dPath; o.dReg = dReg; o.dLake = dLake; o.branch = branch; o.s = s; o.d = Math.min(dPath - 6, dReg); return o;
+  }
+  function baseHeight(x, z, wi) {
+    const base = (fbm(x * 0.018 + 10, z * 0.018 - 4) - 0.45) * 10;
+    const ridge = 1 - Math.abs(fbm(x * 0.03 - 7, z * 0.03 + 3) * 2 - 1);
+    const out = Math.max(0, Math.min(1, wi.d / 22));
+    let h = base * (0.2 + 0.8 * out) + out * out * (13 + ridge * ridge * 9);
+    if (wi.dLake < 4) h -= (4 - wi.dLake) * 0.6;
+    return h;
+  }
+  const GRASS = { meadow: 1, bamboo: 0.85, canyon: 0.25, snow: 0.12, volcano: 0.05, crystal: 0.45, autumn: 0.9, swamp: 0.8 };
+  const xs = L.regions.map(r => r.center.x);
+  const hf = buildHeightfield({ x0: Math.min(-60, ...xs) - 64, x1: Math.max(60, ...xs) + 64, z0: -100, z1: 100 }, (x, z, o) => {
+    const wi = walkInfo(x, z), h = baseHeight(x, z, wi);
+    o[0] = h; o[1] = Math.max(0, Math.min(1, (wi.d - 2) / 14));
+    const b = biomeAt(x, z); let dens = (GRASS[b.name] ?? 0.7) * (0.55 + fbm(x * 0.06, z * 0.06, 2) * 0.9);
+    if (wi.dPath < 6) dens *= Math.max(0, (wi.dPath - 3.8) / 2.2);
+    if (wi.dLake < 1.5) dens = 0; if (h > 10) dens *= Math.max(0, 1 - (h - 10) / 4);
+    for (const r of L.regions) if (Math.hypot(x - r.elderPos.x, z - r.elderPos.y) < 5) dens = 0;
+    o[2] = Math.min(1, dens);
+  }, 1.5, Math.round(55000 * Math.max(1, xs.length / 19)));
+  const height = (x, z) => hf.sample(x, z); mark('heightfield');
+  const walkable = (x, z) => { const w = walkInfo(x, z); return (w.dPath < 7.5 || w.dReg < 0) && w.dLake > 0.6; };
+
+  // ---------------- renderer, scene, post ----------------
+  const canvas = document.createElement('canvas'); canvas.className = 'w-canvas'; root.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  let pixBase = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(pixBase);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1500);
+  installAerialFog();
+  const sky = makeSky(); sky.userData.noAO = true; scene.add(sky);
+  const fogColor = new THREE.Color(0xe8b98a); scene.fog = new THREE.FogExp2(fogColor, 0.0085);
+  // Image-based lighting: the sky is rendered into a prefiltered environment map that lights every PBR surface.
+  const pmrem = new THREE.PMREMGenerator(renderer); { const s2 = new THREE.Scene(); s2.add(sky.clone()); scene.environment = pmrem.fromScene(s2, 0.02).texture; } scene.environmentIntensity = 0.55;
+  const SUN_DIR = new THREE.Vector3(0.45, 0.42, -0.8).normalize(); sky.material.uniforms.uSunDir.value.copy(SUN_DIR);
+  const sun = new THREE.DirectionalLight(0xffc38a, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+  scene.add(sun, sun.target);
+  // bounce light: sky from above, warm ground bounce from below (a cheap stand-in for global illumination, together with the IBL)
+  const hemi = new THREE.HemisphereLight(0xa8c0ff, 0x6a4a2a, 0.7); scene.add(hemi);
+  const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
+  // ambient occlusion: darkens creases, tree bases and corners where light cannot reach
+  const gtao = new GTAOPass(scene, camera, 256, 256, undefined, { radius: 1.1, distanceExponent: 1.4, thickness: 2, scale: 1.1, samples: 12, distanceFallOff: 1 });
+  gtao.blendIntensity = 0.9;
+  gtao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.userData.noAO) o.visible = false; }); };
+  composer.addPass(gtao);
+  const godrays = new ShaderPass(GodRaysShader); composer.addPass(godrays);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.5, 0.9); composer.addPass(bloom); composer.addPass(new OutputPass());
+
+  // ---------------- terrain patches ----------------
+  const ground = groundTextures(), stone = stoneTextures();
+  const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: ground.map, roughnessMap: ground.roughnessMap, normalMap: ground.normalMap, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 1, metalness: 0 });
+  const patches = [];
+  const cA = new THREE.Color(), cB = new THREE.Color(), cP = new THREE.Color();
+  function makePatch(cx, cz, size) {
+    const seg = 128, geo = new THREE.PlaneGeometry(size, size, seg, seg); geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) + cx, z = pos.getZ(i) + cz, wi = walkInfo(x, z), b = biomeAt(x, z);
+      pos.setY(i, height(x, z, wi));
+      const n = fbm(x * 0.08, z * 0.08, 3); cA.set(b.g1).lerp(cB.set(b.g2), n);
+      if (wi.dPath < 5.5) cA.lerp(cP.set(b.path), Math.min(1, (5.5 - wi.dPath) / 2.5));
+      if (wi.dLake < 2.5) cA.lerp(cP.set(0x5a5040), Math.min(1, (2.5 - wi.dLake) / 2.5));
+      const hgt = pos.getY(i); if (hgt > 7) cA.lerp(cP.set(b.rock), Math.min(1, (hgt - 7) / 6));
+      const wr = hf.wear(x, z); if (wr < -0.08) cA.lerp(cP.set(b.rock).multiplyScalar(0.7), Math.min(0.75, -wr * 1.4)); else if (wr > 0.08) cA.lerp(cP.set(b.path).multiplyScalar(1.1), Math.min(0.5, wr * 0.9));
+      col.set([cA.r, cA.g, cA.b], i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, groundMat); m.position.set(cx, 0, cz); m.receiveShadow = true; scene.add(m);
+    patches.push({ mesh: m, c: new THREE.Vector2(cx, cz) });
+  }
+  mark('renderer');
+  makePatch(0, 0, 112);
+  L.regions.forEach(r => makePatch(r.center.x, r.center.y, 116)); mark('terrain');
+
+  // ---------------- vegetation, rocks, lava ----------------
+  const rand = rng(77), props = new THREE.Group(); scene.add(props);
+  function scatterFor(cx, cz, biome, n) {
+    const trees = [], rocks = [];
+    for (let i = 0; i < n; i++) {
+      const x = cx + (rand() - 0.5) * 112, z = cz + (rand() - 0.5) * 112, wi = walkInfo(x, z);
+      if (wi.d < 1.5 || wi.dLake < 3) continue;
+      const y = height(x, z, wi) - 0.1;
+      if (rand() < 0.82) trees.push({ x, y, z, r: rand() * 6.28, s: 0.8 + rand() * 0.9 + Math.min(1, wi.d / 30) * 0.4 });
+      else rocks.push({ x, y, z, r: rand() * 6.28, s: 0.5 + rand() * 1.6, sy: 0.6 + rand() * 0.5 });
+    }
+    const grp = new THREE.Group(); grp.userData.cx = cx; props.add(grp); propGroups.push(grp);
+    grp.add(scatterInstanced(treeKit(biome.tree, biome.leaf), trees));
+    const rockMat = new THREE.MeshStandardMaterial({ color: biome.rock, map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1 }); addOccluderFade(rockMat);
+    grp.add(scatterInstanced({ parts: [[rockGeo, rockMat]] }, rocks));
+    if (biome.lava) for (let k = 0; k < 5; k++) {
+      const x = cx + (rand() - 0.5) * 90, z = cz + (rand() - 0.5) * 90, wi = walkInfo(x, z); if (wi.d < 4) continue;
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(2 + rand() * 3, 24), new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff4a10, emissiveIntensity: 3, roughness: 0.3 }));
+      pool.rotation.x = -Math.PI / 2; pool.position.set(x, height(x, z, wi) + 0.15, z); props.add(pool); lavaPools.push(pool);
+    }
+  }
+  const lavaPools = [], propGroups = [];
+  // a procedurally modelled boulder: an icosphere pushed in and out by noise, then flattened a little
+  const rockGeo = (() => { const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = fbm(v.x * 1.4 + 3, v.z * 1.4 + v.y, 4); v.multiplyScalar(0.75 + n * 0.6); v.y *= 0.7; p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; })();
+  scatterFor(0, 0, BIOMES[0], 260);
+  L.regions.forEach(r => scatterFor(r.center.x, r.center.y, r.biome, 300)); mark('forests');
+
+  // Lake by the village with a planar reflection and a tinted water surface.
+  const lakeGeo = new THREE.CircleGeometry(11, 48);
+  const mirror = new Reflector(lakeGeo, { textureWidth: 512, textureHeight: 512, color: 0x7a8a9a, clipBias: 0.003 });
+  mirror.rotation.x = -Math.PI / 2; mirror.position.set(L.lake.x, height(L.lake.x, L.lake.y) + 0.9, L.lake.y); scene.add(mirror);
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x14405a, transparent: true, roughness: 0.04, metalness: 0.1 }); addFresnelAlpha(waterMat, 0.7, 0.05);
+  const water = new THREE.Mesh(lakeGeo, waterMat); water.userData.noAO = true; mirror.userData.noAO = true;
+  water.rotation.x = -Math.PI / 2; water.position.copy(mirror.position).y += 0.02; scene.add(water);
+
+  // ---------------- shrines, elders, gates ----------------
+  const runeTex = runeTexture(), stoneMat = new THREE.MeshStandardMaterial({ map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1, color: 0xc8c0b8 });
+  const elders = [], gates = [], chests = [];
+  for (const r of L.regions) {
+    const ex = r.elderPos.x, ez = r.elderPos.y, ey = height(ex, ez);
+    const plat = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.5, 40), stoneMat); plat.position.set(ex, ey + 0.1, ez); plat.receiveShadow = plat.castShadow = true; scene.add(plat);
+    const rune = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x7fe8ff, emissiveMap: runeTex, emissiveIntensity: 2.2, transparent: true, opacity: 0.95 }));
+    rune.rotation.x = -Math.PI / 2; rune.position.set(ex, ey + 0.37, ez); rune.userData.noAO = true; scene.add(rune);
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4, pil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.2, 0.6), stoneMat); pil.position.set(ex + Math.cos(a) * 3.8, ey + 1.7, ez + Math.sin(a) * 3.8); pil.castShadow = true; scene.add(pil); const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x7fe8ff, emissiveIntensity: 5 })); cap.position.set(pil.position.x, ey + 3.6, pil.position.z); scene.add(cap); }
+    const sp = makeSpirit(0x7fe8ff); addFresnelRim(sp.robe.material, 0x9ff0ff, 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
+    elders.push({ r, spirit: sp, pos: new THREE.Vector3(ex, ey, ez), rune });
+    if (r.gate) {
+      const gx = r.gate.pos.x, gz = r.gate.pos.y, gy = height(gx, gz), g = new THREE.Group(); g.position.set(gx, gy, gz); g.rotation.y = Math.atan2(r.gate.dir.x, r.gate.dir.y);
+      for (const side of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 9, 1.6), stoneMat); p.position.set(side * 8.5, 4.5, 0); p.castShadow = true; g.add(p); }
+      const top = new THREE.Mesh(new THREE.BoxGeometry(19.5, 1.4, 2), stoneMat); top.position.y = 9.4; top.castShadow = true; g.add(top);
+      const barrierMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uOpen: { value: 0 } },
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform float uTime, uOpen; varying vec2 vUv; void main(){ float w = sin(vUv.x * 40.0 + uTime * 2.0) * sin(vUv.y * 30.0 - uTime * 3.0); float edge = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.85, vUv.y);
+          float hex = smoothstep(0.75, 1.0, abs(w)); vec3 c = vec3(0.3, 0.8, 1.0) * (0.35 + hex * 1.6); gl_FragColor = vec4(c * edge * (1.0 - uOpen), (0.35 + hex) * edge * (1.0 - uOpen)); }` });
+      const barrier = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 8.6), barrierMat); barrier.position.y = 4.3; barrier.userData.noAO = true; g.add(barrier);
+      scene.add(g); gates.push({ r, group: g, mat: barrierMat, open: 0 });
+    }
+  }
+
+  // ---------------- sprites: player, monsters, guardians ----------------
+  const loader = new THREE.TextureLoader(); const texCache = {};
+  const tex = src => texCache[src] || (texCache[src] = new Promise(res => loader.load(src, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null))));
+  const player = { pos: new THREE.Vector3(0, 0, 6), vel: new THREE.Vector2(), face: 1, sprite: null, hp: 100, maxHp: 100, focus: 0, inv: 0, atkCd: 0, dashT: 0, dashCd: 0, dashDir: new THREE.Vector2(1, 0), bob: 0, lunge: 0, hurt: 0, dead: false };
+  const saved = api.ninja().world || {};
+  if (Number.isFinite(saved.x) && Number.isFinite(saved.z) && walkable(saved.x, saved.z)) player.pos.set(saved.x, 0, saved.z);
+  const playerGroup = new THREE.Group(); scene.add(playerGroup);
+  // your ninja walks the System Design road; on the Design Patterns road you take your flame-sword form
+  player.forms = {};
+  for (const [k, src] of [['sd', api.heroArt], ['dp', api.heroArtDp || api.heroArt]]) tex(src).then(t => { if (!t) return; const sp = makeSprite(t, 2.6); addTranslucency(sp.mesh.material, 0.35); sp.mesh.userData.noAO = true; sp.mesh.visible = false; playerGroup.add(sp.mesh); player.forms[k] = sp; setForm(); });
+  function setForm() { const want = player.pos.x < -20 ? 'dp' : 'sd', sp = player.forms[want] || player.forms.sd || player.forms.dp; if (!sp || sp === player.sprite) return; if (player.sprite) player.sprite.mesh.visible = false; player.sprite = sp; sp.mesh.visible = true; if (player.formKey && player.formKey !== want) bursts.fire(player.pos.clone().setY(player.pos.y + 1.3), want === 'dp' ? 0xff7a30 : 0x7fe8ff, 1.4); player.formKey = want; }
+  const ring = (radius, color) => { const m = new THREE.Mesh(new THREE.RingGeometry(radius * 0.9, radius, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.noAO = true; scene.add(m); return m; };
+
+  // guardian shield: a fresnel energy shell, clear in the middle and bright at the rim, with a moving hex pattern
+  const shieldMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: WIND.uTime },
+    vertexShader: `varying vec3 vN, vV, vP; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uTime; varying vec3 vN, vV, vP; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5);
+      vec2 h = vec2(atan(vP.z, vP.x) * 6.0, vP.y * 3.0 - uTime * 0.8); vec2 g = abs(fract(h) - 0.5); float hex = smoothstep(0.42, 0.5, max(g.x, g.y));
+      vec3 c = vec3(0.35, 0.8, 1.0); gl_FragColor = vec4(c * (f * 2.2 + hex * 0.35 * (0.3 + f)), 1.0); }` });
+  const mobs = [];
+  function addMob(r, k, guardian) {
+    const art = r.boss.art, base = r.boss.rot || 0, hue = guardian ? base : base + [40, -50, 110][k % 3];
+    const home = guardian ? r.guardPos.clone() : r.center.clone().add(new THREE.Vector2(Math.cos(k * 2.1 + r.idx) * 15, Math.sin(k * 2.1 + r.idx) * 13));
+    const lvl = r.idx + (r.tk === 'dp' ? 1 : 0);
+    const m = {
+      r, guardian, home, pos: new THREE.Vector3(home.x, 0, home.y), state: guardian ? 'hidden' : 'idle', t: 0, target: home.clone(), face: -1, sprite: null, flash: 0,
+      maxHp: guardian ? api.bossHp(r) : 45 + lvl * 16, atk: guardian ? 14 + lvl * 4 : 7 + lvl * 2.6, def: lvl * 0.8, hp: 0, telegraph: ring(guardian ? 3.8 : 2.3, 0xff3344), respawn: 0, shield: false, shieldsLeft: guardian ? 2 : 0, charge: null, atkCount: 0, kb: new THREE.Vector2()
+    };
+    m.hp = m.maxHp;
+    tex(art).then(t => { if (!t) return; m.sprite = makeSprite(t, guardian ? 4.6 : 2.2, hue); addTranslucency(m.sprite.mesh.material, 0.35); m.sprite.mesh.userData.noAO = true; scene.add(m.sprite.mesh); m.sprite.mesh.visible = m.state !== 'hidden' && m.state !== 'dead';
+      if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } });
+    mobs.push(m); return m;
+  }
+  L.regions.forEach(r => { for (let k = 0; k < 3; k++) addMob(r, k, false); r.guardian = addMob(r, 0, true); });
+
+  // chests appear at the elder when a lesson is cleared for the first time
+  function spawnChest(r, item) {
+    const e = elders.find(x => x.r === r); const a = Math.random() * Math.PI * 2, x = e.pos.x + Math.cos(a) * 2.6, z = e.pos.z + 3.2;
+    const g = new THREE.Group(); g.position.set(x, height(x, z) + 0.05, z);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7a4422, roughness: 0.75, map: stone.map }), gold = new THREE.MeshStandardMaterial({ color: 0xe0b050, roughness: 0.25, metalness: 0.9 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.75, 0.9), wood); body.position.y = 0.4; body.castShadow = true; g.add(body);
+    const lid = new THREE.Group(); lid.position.set(0, 0.78, -0.45); g.add(lid);
+    const lidM = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.4, 20, 1, false, 0, Math.PI), wood); lidM.rotation.z = Math.PI / 2; lidM.position.z = 0.45; lidM.castShadow = true; lid.add(lidM);
+    for (const x of [-0.55, 0, 0.55]) { const band = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.035, 6, 20, Math.PI), gold); band.rotation.y = Math.PI / 2; band.position.set(x, 0, 0.45); lid.add(band); const vb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.77, 0.94), gold); vb.position.set(x, 0.4, 0); g.add(vb); }
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.08), new THREE.MeshStandardMaterial({ color: 0x302010, emissive: 0xffc860, emissiveIntensity: 3 })); lock.position.set(0, 0.62, 0.47); g.add(lock);
+    const glow = new THREE.PointLight(0xffc060, 5, 6, 2); glow.position.y = 1.6; g.add(glow);
+    scene.add(g); chests.push({ g, lid, item, r, open: false });
+    bursts.fire(g.position.clone().setY(g.position.y + 1), 0xffd070, 1.2);
+  }
+
+  // ---------------- grass ----------------
+  const ht = heightTexture(hf);
+  const colTex = colorTexture(hf, (x, z, c) => { const b = biomeAt(x, z); c.set(b.g2).lerp(cB.set(b.leaf), 0.35); c.offsetHSL(0, 0.05, 0.03); });
+  const grass = makeGrass(ht, colTex, 26000, 64); scene.add(grass); mark('grass');
+  grass.material.uniforms.uSunDir.value.copy(SUN_DIR); grass.material.uniforms.uSunCol.value.set(0xffc38a).multiplyScalar(1.1);
+
+  // ---------------- particles ----------------
+  const ambient = ambientParticles(1600); ambient.userData.noAO = true; scene.add(ambient);
+  const bursts = burstPool(8, 160); scene.add(bursts.group);
+
+  mark('actors');
+  // ---------------- HUD (DOM) ----------------
+  const hud = document.createElement('div'); hud.className = 'w-hud';
+  hud.innerHTML = `<div class="w-stats"><div class="w-name"></div><div class="w-bar hp"><i></i><span></span></div><div class="w-bar fo"><i></i><span></span></div><div class="w-bar xp"><i></i><span></span></div><div class="w-inv"></div><div class="w-quest"></div></div>
+  <canvas class="w-map" width="180" height="180" aria-label="Map"></canvas>
+  <div class="w-banner"></div><div class="w-prompt"></div><div class="w-dmg"></div>
+  <div class="w-dialog" hidden><div class="w-dname"></div><div class="w-dtext"></div><div class="w-dbtns"></div></div>
+  <div class="w-modal" hidden></div>
+  <div class="w-keys">WASD move · J or click attack · Space dodge · K concept strike · Q potion · E talk · C character · scroll to zoom · Esc leave</div>
+  <div class="w-touch"><div class="w-stick"><i></i></div><div class="w-btns"><button data-k="atk" aria-label="Attack">⚔</button><button data-k="dash" aria-label="Dodge">💨</button><button data-k="skill" aria-label="Concept strike">✦</button><button data-k="potion" aria-label="Potion">🧪</button><button data-k="use" aria-label="Talk">💬</button></div></div>
+  <div class="w-top"><button class="btn ghost" data-k="char">🎒 Character</button><button class="btn ghost" data-k="exit">✕ Leave world</button></div>`;
+  root.appendChild(hud);
+  const $ = s => hud.querySelector(s);
+  const dialog = $('.w-dialog'), modal = $('.w-modal'), dmgLayer = $('.w-dmg');
+
+  // ---------------- input ----------------
+  const keys = {}, pressed = new Set(); let stick = null;
+  const keyMap = { KeyJ: 'atk', Enter: 'atk', Space: 'dash', ShiftLeft: 'dash', KeyK: 'skill', KeyQ: 'potion', KeyE: 'use', KeyF: 'use', KeyC: 'char', Escape: 'esc', KeyI: 'char' };
+  function onKey(e, down) {
+    if (!running || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+    if (document.body.classList.contains('learn-open')) return;
+    const k = e.code; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) e.preventDefault();
+    keys[k] = down; if (down && keyMap[k] && !e.repeat) pressed.add(keyMap[k]);
+  }
+  const kd = e => onKey(e, true), ku = e => onKey(e, false);
+  window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+  hud.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => pressed.add(b.dataset.k)));
+  const st = $('.w-stick'), knob = st.querySelector('i');
+  st.addEventListener('pointerdown', e => { stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; st.setPointerCapture(e.pointerId); });
+  st.addEventListener('pointermove', e => { if (!stick || e.pointerId !== stick.id) return; stick.dx = Math.max(-1, Math.min(1, (e.clientX - stick.x) / 45)); stick.dy = Math.max(-1, Math.min(1, (e.clientY - stick.y) / 45)); knob.style.transform = `translate(${stick.dx * 30}px,${stick.dy * 30}px)`; });
+  const endStick = () => { stick = null; knob.style.transform = ''; };
+  st.addEventListener('pointerup', endStick); st.addEventListener('pointercancel', endStick);
+  let camZoom = 0.5;
+  canvas.addEventListener('wheel', e => { e.preventDefault(); camZoom = Math.max(0, Math.min(1.6, camZoom + Math.sign(e.deltaY) * 0.12)); }, { passive: false });
+  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) pressed.add('atk'); });
+
+  // ---------------- game state machine: explore, dialog, question, modal, lesson ----------------
+  let mode = 'explore', running = false, raf = 0, acc = 0, lastT = 0, time = 0, hitStop = 0, shake = 0, curRegion = null, saveT = 0;
+  const S = () => api.stats();
+  function refreshStats(keepRatio = true) { const s = S(), ratio = player.maxHp ? player.hp / player.maxHp : 1; player.maxHp = s.hp; player.atk = s.atk; player.def = s.def; player.lv = s.lv; player.hp = keepRatio ? Math.max(1, Math.round(s.hp * ratio)) : s.hp; }
+  refreshStats(false); if (Number.isFinite(saved.hp) && saved.hp > 0) player.hp = Math.min(player.maxHp, saved.hp);
+
+  function regionOf(x, z) { let best = null, bd = 34; for (const r of L.regions) { const d = Math.hypot(x - r.center.x, z - r.center.y); if (d < bd) { bd = d; best = r; } } return best; }
+  const lessonsLeft = r => r.lessons.filter(l => !l.done);
+  const gateOpen = r => !!r.beaten;
+  function maxProgress(tk) { let lim = 1e9; for (const r of L.regions) if (r.tk === tk && r.gate && !gateOpen(r)) lim = Math.min(lim, r.gate.s - 2.2); return lim; }
+
+  function showDialog(name, text, buttons) {
+    mode = 'dialog'; dialog.hidden = false; dialog.querySelector('.w-dname').textContent = name;
+    const t = dialog.querySelector('.w-dtext'); t.textContent = ''; let i = 0; clearInterval(showDialog.iv);
+    showDialog.iv = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) clearInterval(showDialog.iv); }, 16);
+    const bx = dialog.querySelector('.w-dbtns'); bx.innerHTML = '';
+    buttons.forEach(([label, fn, primary]) => { const b = document.createElement('button'); b.className = 'btn' + (primary ? '' : ' ghost'); b.textContent = label; b.onclick = () => { closeDialog(); fn && fn(); }; bx.appendChild(b); });
+    const f = bx.querySelector('button'); f && f.focus();
+  }
+  function closeDialog() { dialog.hidden = true; clearInterval(showDialog.iv); if (mode === 'dialog') mode = 'explore'; }
+
+  function talk(e) {
+    const r = e.r, left = lessonsLeft(r), total = r.lessons.length, done = total - left.length;
+    const intro = `I am ${r.elderName}, keeper of the land of ${r.title}. `;
+    if (left.length) {
+      const l = left[0];
+      showDialog(r.elderName, `${done ? '' : intro}Lesson ${done + 1} of ${total}: ${l.t}. ${l.teaser} Learn it, then pass my trial, and I will reward you.`,
+        [['📜 Learn and take the trial', () => openLesson(r, l), true], ['Later', null]]);
+    } else if (!r.beaten) {
+      showDialog(r.elderName, `You have learned everything I can teach here. ${r.boss.name} guards the way forward. It hides behind shields of confusion: break them with what you know. Press K near it when its shield is up.`,
+        [['⚔ I am ready', () => { mode = 'explore'; banner(`${r.boss.name} awaits at the gate`); }, true], ['📖 Review a lesson', () => reviewPick(r)]]);
+    } else {
+      showDialog(r.elderName, `You mastered ${r.title}. Keep the knowledge fresh: review a lesson now and then, the trials get harder the longer you wait.`,
+        [['📖 Review a lesson', () => reviewPick(r), true], ['Farewell', null]]);
+    }
+  }
+  function reviewPick(r) {
+    mode = 'modal'; modal.hidden = false;
+    modal.innerHTML = `<div class="w-card"><h3>Review with ${esc(r.elderName)}</h3><div class="w-list">${r.lessons.map((l, i) => `<button class="btn ghost" data-i="${i}">${l.done ? '✓' : '○'} ${esc(l.t)}</button>`).join('')}</div><button class="btn" data-x>Close</button></div>`;
+    modal.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { closeModal(); openLesson(r, r.lessons[+b.dataset.i], 'replay'); });
+    modal.querySelector('[data-x]').onclick = closeModal;
+  }
+  function closeModal() { modal.hidden = true; modal.innerHTML = ''; if (mode === 'modal') mode = 'explore'; }
+  let pendingLesson = null;
+  function openLesson(r, l, m) { pendingLesson = { r, l }; mode = 'lesson'; api.openLesson(r.tk, l.id, m); }
+
+  // ---------------- concept questions (skill, guardian shields) ----------------
+  function askQuestion(r, onDone) {
+    const qs = api.questions(r.tk, r.w);
+    if (!qs.length) { onDone(true); return; }
+    const q = qs[Math.floor(Math.random() * qs.length)], opts = q.opts.slice().sort(() => Math.random() - 0.5);
+    mode = 'question'; modal.hidden = false;
+    modal.innerHTML = `<div class="w-card w-q"><small>CONCEPT STRIKE · answer to unleash it</small>${q.code ? api.codeBlock(q.code, q.codeCpp) : ''}<p>${esc(q.q)}</p><div class="w-list">${opts.map((o, i) => `<button class="btn ghost" data-i="${i}">${esc(o)}</button>`).join('')}</div><div class="w-why" hidden></div></div>`;
+    modal.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+      const pick = opts[+b.dataset.i], ok = pick === q.right;
+      modal.querySelectorAll('[data-i]').forEach(x => { x.disabled = true; if (opts[+x.dataset.i] === q.right) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+      const w = modal.querySelector('.w-why'); w.hidden = false; w.innerHTML = `<b>${ok ? 'Correct!' : 'Not quite.'}</b> ${esc(q.why || '')}<br><button class="btn" data-c>${ok ? 'Strike!' : 'Back to the fight'}</button>`;
+      api.sound(ok ? 'solve' : 'wrong');
+      w.querySelector('[data-c]').onclick = () => { closeModal(); onDone(ok); };
+      w.querySelector('[data-c]').focus();
+    });
+  }
+
+  // ---------------- combat ----------------
+  const v3 = new THREE.Vector3();
+  function floatText(pos, text, cls) {
+    v3.copy(pos).project(camera); const rect = canvas.getBoundingClientRect();
+    const d = document.createElement('div'); d.className = 'w-ft ' + (cls || ''); d.textContent = text;
+    d.style.left = ((v3.x + 1) / 2 * rect.width) + 'px'; d.style.top = ((1 - v3.y) / 2 * rect.height) + 'px'; dmgLayer.appendChild(d); setTimeout(() => d.remove(), 900);
+  }
+  function hurtMob(m, dmg, kbDir, crit) {
+    if (m.shield) { floatText(v3.copy(m.pos).setY(m.pos.y + 3), 'SHIELDED', 'blk'); bursts.fire(m.pos.clone().setY(m.pos.y + 2), 0x66ccff, 0.6); return; }
+    dmg = Math.max(1, Math.round(dmg - m.def)); m.hp -= dmg; m.flash = 1; hitStop = 0.06; shake = Math.max(shake, crit ? 0.35 : 0.18);
+    m.kb.set(kbDir.x, kbDir.y).multiplyScalar(m.guardian ? 4 : 9);
+    floatText(v3.copy(m.pos).setY(m.pos.y + (m.guardian ? 4.5 : 2.6)), (crit ? 'CRIT ' : '') + dmg, crit ? 'crit' : '');
+    bursts.fire(m.pos.clone().setY(m.pos.y + (m.guardian ? 2.5 : 1.3)), crit ? 0xfff0a0 : 0xffa040, crit ? 1.3 : 0.9);
+    player.focus = Math.min(100, player.focus + 14); api.sound('hit');
+    if (m.guardian && m.shieldsLeft > 0 && m.hp / m.maxHp < (m.shieldsLeft === 2 ? 0.66 : 0.33)) { m.shield = true; m.shieldsLeft--; banner('Shield up! Press K to break it with a concept'); }
+    if (m.hp <= 0) killMob(m);
+  }
+  function killMob(m) {
+    m.state = 'dead'; m.respawn = m.guardian ? 0 : 75; m.telegraph.visible = false; if (m.sprite) m.sprite.mesh.visible = false; if (m.bubble) m.bubble.visible = false;
+    bursts.fire(m.pos.clone().setY(m.pos.y + 1.5), 0xff6a3a, m.guardian ? 2.2 : 1.2); bursts.fire(m.pos.clone().setY(m.pos.y + 1), 0xffe080, 1);
+    player.focus = Math.min(100, player.focus + 25);
+    if (m.guardian) { const res = api.guardianBeaten(m.r); m.r.beaten = true; refreshStats(); celebrate(`${m.r.boss.name} defeated!`, `+${res.xp} XP · +${res.gold} gold · the gate is open`); api.sound('win'); }
+    else { const xp = 6 + m.r.idx * 2, gold = 4 + m.r.idx * 2; api.reward(xp, gold); floatText(v3.copy(m.pos).setY(m.pos.y + 2), `+${xp} XP`, 'xp'); if (Math.random() < 0.12) { api.reward(0, 0, 1); floatText(v3.copy(m.pos).setY(m.pos.y + 3), '+1 potion', 'xp'); } refreshStats(); }
+  }
+  function hurtPlayer(dmg, from) {
+    if (player.inv > 0 || player.dead) return;
+    dmg = Math.max(2, Math.round(dmg - player.def * 0.5)); player.hp -= dmg; player.inv = 0.6; player.hurt = 0.25; shake = Math.max(shake, 0.3);
+    floatText(v3.copy(player.pos).setY(player.pos.y + 3), '-' + dmg, 'hurt'); api.sound('wrong');
+    if (from) { const d = tmp2.set(player.pos.x - from.x, player.pos.z - from.z).normalize(); player.vel.addScaledVector(d, 10); }
+    if (player.hp <= 0) die();
+  }
+  function die() {
+    player.dead = true; player.hp = 0; mode = 'modal'; modal.hidden = false; const lost = api.loseGold(0.1);
+    modal.innerHTML = `<div class="w-card"><h3>You fell in battle</h3><p>Your spirit returns to the nearest shrine${lost ? `, and you dropped ${lost} gold` : ''}. Train, gear up, and try again.</p><button class="btn" data-x>Rise again</button></div>`;
+    modal.querySelector('[data-x]').onclick = () => { closeModal(); respawn(); };
+  }
+  function respawn() {
+    const r = curRegion || L.regions[0], e = elders.find(x => x.r === r);
+    player.pos.set(e ? e.pos.x : 0, 0, e ? e.pos.z + 5 : 6); refreshStats(false); player.dead = false; player.inv = 1.5; player.focus = 0;
+    mobs.forEach(m => { if (!m.guardian && m.state !== 'dead') { m.state = 'idle'; m.pos.set(m.home.x, 0, m.home.y); } if (m.guardian && m.state !== 'dead' && m.state !== 'hidden') { m.hp = m.maxHp; m.shieldsLeft = 2; m.shield = false; m.state = 'idle'; m.pos.set(m.home.x, 0, m.home.y); } });
+  }
+  function playerAttack() {
+    if (player.atkCd > 0 || player.dead) return; player.atkCd = 0.36; player.lunge = 0.18; api.sound('swish');
+    let hit = false;
+    for (const m of mobs) {
+      if (m.state === 'dead' || m.state === 'hidden') continue;
+      const dx = m.pos.x - player.pos.x, dz = m.pos.z - player.pos.z, d = Math.hypot(dx, dz), reach = m.guardian ? 4.2 : 3;
+      if (d < reach && (d < 1.6 || dx * player.face > -0.4)) { const crit = Math.random() < 0.12; hurtMob(m, player.atk * (0.85 + Math.random() * 0.3) * (crit ? 1.8 : 1), tmp2.set(dx, dz).normalize(), crit); hit = true; }
+    }
+    if (!hit) bursts.fire(player.pos.clone().add(v3.set(player.face * 1.6, 1.4, 0)), 0xbfefff, 0.35);
+  }
+  function conceptStrike() {
+    const near = mobs.filter(m => m.state !== 'dead' && m.state !== 'hidden' && m.pos.distanceTo(player.pos) < 9);
+    const g = near.find(m => m.guardian && m.shield);
+    if (g) { askQuestion(g.r, ok => { if (ok) { g.shield = false; g.state = 'stagger'; g.t = 2.2; bursts.fire(g.pos.clone().setY(g.pos.y + 2.5), 0x66ccff, 2.4); shake = 0.5; banner('Shield broken! Strike now'); } else { g.hp = Math.min(g.maxHp, g.hp + g.maxHp * 0.08); banner('The guardian feeds on the mistake'); } }); return; }
+    if (player.focus < 100) { banner('Fill the focus bar by landing hits'); return; }
+    const r = curRegion || (near[0] && near[0].r); if (!r) { banner('No foe nearby'); return; }
+    askQuestion(r, ok => {
+      if (ok) { player.focus = 0; shake = 0.6; hitStop = 0.12; bursts.fire(player.pos.clone().setY(player.pos.y + 1), 0x9ad8ff, 2.6); bursts.fire(player.pos.clone().setY(player.pos.y + 2), 0xffffff, 1.8);
+        for (const m of mobs) if (m.state !== 'dead' && m.state !== 'hidden' && m.pos.distanceTo(player.pos) < 6.5) hurtMob(m, player.atk * 3.2, tmp2.set(m.pos.x - player.pos.x, m.pos.z - player.pos.z).normalize(), true); }
+      else player.focus = 40;
+    });
+  }
+  function usePotion() {
+    if (player.hp >= player.maxHp) { banner('Already at full health'); return; }
+    if (!api.usePotion()) { banner('No potions. Buy them in Ninja Quest, or find them on monsters'); return; }
+    player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.45)); bursts.fire(player.pos.clone().setY(player.pos.y + 1.2), 0x6de0ae, 1); api.sound('quest');
+  }
+
+  // ---------------- UI helpers ----------------
+  let bannerT = 0;
+  function banner(t) { const b = $('.w-banner'); b.textContent = t; b.classList.add('show'); bannerT = 2.6; }
+  function bannerRich(title, sub) { const b = $('.w-banner'); b.innerHTML = `<b>${esc(title)}</b><small>${esc(sub)}</small>`; b.classList.remove('big'); b.classList.add('show', 'land'); bannerT = 3; }
+  function celebrate(title, sub) { const b = $('.w-banner'); b.innerHTML = `<b>${esc(title)}</b><small>${esc(sub)}</small>`; b.classList.add('show', 'big'); bannerT = 4; }
+  function charSheet() {
+    const s = S(), n = api.ninja(); mode = 'modal'; modal.hidden = false;
+    const row = (it, stat) => `<li><span>${it.i}</span> ${esc(it.name)} <small>${stat}</small></li>`;
+    modal.innerHTML = `<div class="w-card w-char"><h3>${esc(api.name())} <span class="pill">Lv ${s.lv}</span></h3>
+      <div class="w-grid"><div><b>${s.hp}</b><small>Max HP</small></div><div><b>${s.atk}</b><small>Attack</small></div><div><b>${s.def}</b><small>Defence</small></div><div><b>${n.gold}</b><small>Gold</small></div><div><b>${n.potions}</b><small>Potions</small></div><div><b>${s.items.length}</b><small>Items found</small></div></div>
+      <h4>Equipped weapons</h4><ul>${s.weapons.map(w => row(w, '+' + w.atk + ' attack')).join('') || '<li><small>None yet. Clear a lesson to earn one.</small></li>'}</ul>
+      <h4>Equipped armour</h4><ul>${s.armor.map(a => row(a, '+' + a.def + ' defence, +' + a.hp + ' HP')).join('') || '<li><small>None yet.</small></li>'}</ul>
+      <h4>Scrolls</h4><ul>${s.skills.slice(0, 6).map(k => row(k, '')).join('') || '<li><small>None yet.</small></li>'}</ul>
+      <p class="mini">Your best 3 weapons and 3 armour pieces are equipped automatically. Every lesson you clear adds gear.</p><button class="btn" data-x>Back to the world</button></div>`;
+    modal.querySelector('[data-x]').onclick = closeModal;
+  }
+  function questText() {
+    const r = curRegion;
+    if (!r) return 'Explore: the road east leads to System Design lands, west to Design Pattern lands.';
+    const left = lessonsLeft(r).length;
+    if (left) return `${r.title}: talk to ${r.elderName} at the shrine (${r.lessons.length - left}/${r.lessons.length} lessons)`;
+    if (!r.beaten) return `${r.title}: defeat ${r.boss.name} at the gate`;
+    return `${r.title} cleared. Move on through the open gate`;
+  }
+  const mapCtx = $('.w-map').getContext('2d');
+  function drawMap() {
+    const g = mapCtx, W = 180, sc = 0.55, cx = player.pos.x, cz = player.pos.z, P = (x, z) => [W / 2 + (x - cx) * sc, W / 2 + (z - cz) * sc];
+    g.clearRect(0, 0, W, W); g.fillStyle = 'rgba(8,14,24,0.72)'; g.beginPath(); g.arc(W / 2, W / 2, W / 2 - 2, 0, Math.PI * 2); g.fill(); g.save(); g.clip();
+    g.strokeStyle = '#c9a77a'; g.lineWidth = 3; for (const tk of ['sd', 'dp']) { g.beginPath(); L.branches[tk].pts.forEach((p, i) => { const [x, y] = P(p.x, p.y); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+    for (const r of L.regions) { const [x, y] = P(r.center.x, r.center.y); g.fillStyle = r.beaten ? '#6de0ae55' : lessonsLeft(r).length ? '#7fe8ff33' : '#ff829655'; g.beginPath(); g.arc(x, y, 25 * sc, 0, Math.PI * 2); g.fill();
+      const [ex, ey] = P(r.elderPos.x, r.elderPos.y); g.fillStyle = '#7fe8ff'; g.fillRect(ex - 2, ey - 2, 4, 4);
+      if (r.gate && !r.beaten) { const [gx, gy] = P(r.gate.pos.x, r.gate.pos.y); g.fillStyle = '#ff5566'; g.fillRect(gx - 3, gy - 3, 6, 6); } }
+    for (const m of mobs) if (m.state !== 'dead' && m.state !== 'hidden') { const [x, y] = P(m.pos.x, m.pos.z); g.fillStyle = m.guardian ? '#ff3344' : '#ff9a5a'; g.beginPath(); g.arc(x, y, m.guardian ? 4 : 2, 0, Math.PI * 2); g.fill(); }
+    for (const c of chests) if (!c.open) { const [x, y] = P(c.g.position.x, c.g.position.z); g.fillStyle = '#ffd070'; g.fillRect(x - 3, y - 3, 6, 6); }
+    g.restore(); g.fillStyle = '#fff'; g.beginPath(); g.arc(W / 2, W / 2, 4, 0, Math.PI * 2); g.fill();
+  }
+  function hudUpdate() {
+    const n = api.ninja(), s = S();
+    $('.w-name').innerHTML = `${esc(api.name())} <span>Lv ${s.lv}</span>`;
+    const bar = (sel, v, max, label) => { const b = $(sel); b.querySelector('i').style.width = Math.max(0, Math.min(100, v / max * 100)) + '%'; b.querySelector('span').textContent = label; };
+    bar('.hp', player.hp, player.maxHp, `HP ${Math.max(0, Math.round(player.hp))} / ${player.maxHp}`);
+    bar('.fo', player.focus, 100, player.focus >= 100 ? 'FOCUS READY · press K' : `Focus ${Math.round(player.focus)}%`);
+    const lvXp = api.lvXp(s.lv), nxt = api.lvXp(s.lv + 1); bar('.xp', n.xp - lvXp, nxt - lvXp, `XP ${n.xp - lvXp} / ${nxt - lvXp}`);
+    $('.w-inv').textContent = `🪙 ${n.gold}   🧪 ${n.potions}   ⚔ ${s.atk}   🛡 ${s.def}`;
+    $('.w-quest').textContent = questText();
+  }
+
+  // ---------------- update (fixed step) ----------------
+  const dir = new THREE.Vector2();
+  function nearestInteract() {
+    let best = null, bd = 4.2;
+    for (const e of elders) { const d = Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'elder', e }; } }
+    for (const c of chests) if (!c.open) { const d = Math.hypot(c.g.position.x - player.pos.x, c.g.position.z - player.pos.z); if (d < 2.6 && d < bd) { bd = d; best = { kind: 'chest', c }; } }
+    return best;
+  }
+  function openChest(c) {
+    c.open = true; c.lid.rotation.x = -1.9; bursts.fire(c.g.position.clone().setY(c.g.position.y + 1.2), 0xffd070, 1.6); api.sound('quest');
+    const it = c.item; if (!it) return;
+    mode = 'modal'; modal.hidden = false;
+    modal.innerHTML = `<div class="w-card w-loot"><div class="w-li">${it.i}</div><small>YOU FOUND</small><h3>${esc(it.name)}</h3><p>${it.kind === 'weapon' ? `+${it.atk} attack` : it.kind === 'armor' ? `+${it.def} defence, +${it.hp} HP` : esc(it.desc || 'A power-up scroll for Ninja Quest duels')}</p><small>Earned by learning: ${esc(it.src)}</small><button class="btn" data-x>Equip and continue</button></div>`;
+    modal.querySelector('[data-x]').onclick = closeModal; refreshStats();
+  }
+  function update(dt) {
+    time += dt;
+    for (const g of gates) { g.open += ((gateOpen(g.r) ? 1 : 0) - g.open) * Math.min(1, dt * 2); g.mat.uniforms.uOpen.value = g.open; g.mat.uniforms.uTime.value = time; }
+    lavaPools.forEach((p, i) => p.material.emissiveIntensity = 2.6 + Math.sin(time * 1.6 + i) * 0.7);
+    elders.forEach((e, i) => { e.spirit.group.position.y = height(e.pos.x, e.pos.z) + 0.45 + Math.sin(time * 1.5 + i) * 0.12; e.spirit.halo.rotation.z = time * 0.6; e.spirit.orb.material.emissiveIntensity = 6 + Math.sin(time * 3 + i) * 2; e.rune.rotation.z = time * 0.15; e.spirit.group.lookAt(player.pos.x, e.spirit.group.position.y, player.pos.z); });
+    chests.forEach(c => { if (!c.open) c.g.rotation.y = Math.sin(time * 2) * 0.08; });
+
+    // guardians appear when their land's lessons are done
+    for (const m of mobs) if (m.guardian && m.state === 'hidden' && !lessonsLeft(m.r).length && !m.r.beaten) { m.state = 'idle'; m.hp = m.maxHp; if (m.sprite) m.sprite.mesh.visible = true; bursts.fire(new THREE.Vector3(m.home.x, height(m.home.x, m.home.y) + 2, m.home.y), 0xff3344, 2); }
+
+    if (mode === 'explore' && !player.dead) {
+      // movement
+      dir.set(0, 0);
+      if (keys.KeyW || keys.ArrowUp) dir.y -= 1; if (keys.KeyS || keys.ArrowDown) dir.y += 1; if (keys.KeyA || keys.ArrowLeft) dir.x -= 1; if (keys.KeyD || keys.ArrowRight) dir.x += 1;
+      if (stick) dir.set(stick.dx, stick.dy);
+      if (dir.lengthSq() > 1) dir.normalize();
+      if (dir.x) player.face = Math.sign(dir.x);
+      if (pressed.has('dash') && player.dashCd <= 0) { player.dashT = 0.2; player.dashCd = 0.65; player.inv = Math.max(player.inv, 0.32); player.dashDir.copy(dir.lengthSq() ? dir : tmp2.set(player.face, 0)).normalize(); api.sound('swish'); }
+      const speed = player.dashT > 0 ? 24 : 7.5;
+      const mv = player.dashT > 0 ? player.dashDir : dir;
+      let nx = player.pos.x + (mv.x * speed + player.vel.x) * dt, nz = player.pos.z + (mv.y * speed + player.vel.y) * dt;
+      const ok = (x, z) => { if (!walkable(x, z)) return false; const w = walkInfo(x, z); return !(w.branch && w.dPath < 40 && w.s > maxProgress(w.branch)); };
+      if (ok(nx, nz)) { player.pos.x = nx; player.pos.z = nz; } else if (ok(nx, player.pos.z)) player.pos.x = nx; else if (ok(player.pos.x, nz)) player.pos.z = nz;
+      player.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
+      player.bob += (dir.lengthSq() ? dt * 11 : dt * 2);
+      if (pressed.has('atk')) playerAttack();
+      if (pressed.has('skill')) conceptStrike();
+      if (pressed.has('potion')) usePotion();
+      if (pressed.has('char')) charSheet();
+      if (pressed.has('exit') || pressed.has('esc')) { pressed.clear(); api.exit(); return; }
+      const near = nearestInteract();
+      $('.w-prompt').textContent = near ? (near.kind === 'elder' ? `Press E to talk to ${near.e.r.elderName}` : 'Press E to open the chest') : '';
+      $('.w-prompt').classList.toggle('show', !!near);
+      if (pressed.has('use') && near) { if (near.kind === 'elder') talk(near.e); else openChest(near.c); }
+      // standing on a shrine heals
+      for (const e of elders) if (Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) < 4 && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.12 * dt);
+    } else if (mode === 'modal' && pressed.has('esc')) { if (!player.dead) closeModal(); }
+    else if (mode === 'dialog' && pressed.has('esc')) closeDialog();
+    pressed.clear();
+    player.atkCd -= dt; player.dashT -= dt; player.dashCd -= dt; player.inv -= dt; player.lunge -= dt; player.hurt -= dt;
+    player.pos.y = height(player.pos.x, player.pos.z);
+
+    // region change
+    const r = regionOf(player.pos.x, player.pos.z);
+    setForm();
+    if (r !== curRegion) { curRegion = r; if (r) { bannerRich(r.title, r.sub); const fx = FX_MODE[r.biome.fx]; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); ambient.material.uniforms.uGlow.value = fx[2]; } else { banner('Village of Beginnings'); const fx = FX_MODE.fireflies; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); } }
+    fogColor.lerp(tmp3.set(r ? r.biome.fog : 0xe8b98a), Math.min(1, dt * 0.8)); scene.fog.color.copy(fogColor); sky.material.uniforms.uHorizon.value.copy(fogColor);
+
+    // monsters
+    if (mode === 'explore') for (const m of mobs) mobUpdate(m, dt);
+  }
+  const tmp3 = new THREE.Color();
+  function mobUpdate(m, dt) {
+    if (m.state === 'hidden') return;
+    if (m.state === 'dead') { if (!m.guardian && (m.respawn -= dt) <= 0) { m.state = 'idle'; m.hp = m.maxHp; m.pos.set(m.home.x, 0, m.home.y); if (m.sprite) m.sprite.mesh.visible = true; } return; }
+    const dx = player.pos.x - m.pos.x, dz = player.pos.z - m.pos.z, d = Math.hypot(dx, dz), homeD = Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.y);
+    const spd = m.guardian ? 4.2 : 3.6, aggro = m.guardian ? 16 : 10, reach = m.guardian ? 3.2 : 2.0;
+    m.t -= dt; m.flash = Math.max(0, m.flash - dt * 5);
+    let mx = 0, mz = 0;
+    if (m.shield && m.bubble) { m.bubble.visible = true; m.bubble.position.set(m.pos.x, m.pos.y + 2.4, m.pos.z); m.bubble.scale.setScalar(1 + Math.sin(time * 6) * 0.03); } else if (m.bubble) m.bubble.visible = false;
+    switch (m.state) {
+      case 'idle':
+        if (d < aggro && !player.dead && homeD < 26) { m.state = 'chase'; break; }
+        if (m.t <= 0) { m.t = 2 + Math.random() * 3; m.target.set(m.home.x + (Math.random() - 0.5) * 12, m.home.y + (Math.random() - 0.5) * 12); }
+        { const tx = m.target.x - m.pos.x, tz = m.target.y - m.pos.z, td = Math.hypot(tx, tz); if (td > 0.5) { mx = tx / td * 1.6; mz = tz / td * 1.6; } }
+        break;
+      case 'chase':
+        if (d > aggro * 1.6 || homeD > 30 || player.dead) { m.state = 'idle'; m.target.copy(m.home); break; }
+        if (d < reach + 0.4) { m.state = 'windup'; m.t = m.guardian ? 1.0 : 0.75; m.atkCount++; m.charge = m.guardian && m.atkCount % 3 === 0 ? new THREE.Vector2(dx, dz).normalize() : null; m.telegraph.visible = true; break; }
+        mx = dx / d * spd; mz = dz / d * spd; break;
+      case 'windup': {
+        const k = 1 - Math.max(0, m.t) / (m.guardian ? 1.0 : 0.75);
+        m.telegraph.position.set(m.pos.x, m.pos.y + 0.12, m.pos.z); m.telegraph.scale.setScalar(0.3 + k * 0.7); m.telegraph.material.opacity = 0.3 + k * 0.5;
+        if (m.t <= 0) {
+          m.telegraph.visible = false;
+          if (m.charge) { m.state = 'charge'; m.t = 0.45; }
+          else { m.state = 'recover'; m.t = m.guardian ? 0.9 : 0.7; shake = Math.max(shake, m.guardian ? 0.3 : 0.12); bursts.fire(m.pos.clone().setY(m.pos.y + 0.3), 0xff6a3a, m.guardian ? 1.4 : 0.6); if (d < (m.guardian ? 3.8 : 2.3)) hurtPlayer(m.atk * (0.85 + Math.random() * 0.3), m.pos); }
+        }
+        break; }
+      case 'charge':
+        mx = m.charge.x * 20; mz = m.charge.y * 20; if (d < 2.2) { hurtPlayer(m.atk * 1.3, m.pos); }
+        if (m.t <= 0) { m.state = 'recover'; m.t = 1.0; } break;
+      case 'stagger': if (m.t <= 0) m.state = 'chase'; break;
+      case 'recover': if (m.t <= 0) m.state = 'chase'; break;
+    }
+    if (m.shield && m.state === 'chase' && d < 6) { mx *= 0.3; mz *= 0.3; }
+    let nx = m.pos.x + (mx + m.kb.x) * dt, nz = m.pos.z + (mz + m.kb.y) * dt;
+    if (walkable(nx, nz)) { m.pos.x = nx; m.pos.z = nz; }
+    m.kb.multiplyScalar(Math.max(0, 1 - dt * 7));
+    if (mx) m.face = Math.sign(mx);
+    m.pos.y = height(m.pos.x, m.pos.z);
+  }
+
+  // ---------------- render ----------------
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  function render(dt) {
+    // player sprite: bob, lean, lunge, squash on landing, flash when hurt
+    if (player.sprite) {
+      const s = player.sprite, moving = player.bob % 100;
+      const b = Math.sin(player.bob) * 0.08, lungeX = player.lunge > 0 ? Math.sin((0.18 - player.lunge) / 0.18 * Math.PI) * 0.7 * player.face : 0;
+      s.mesh.position.set(lungeX, Math.abs(b) * 0.6, 0); s.mesh.scale.set(s.baseW * player.face * (1 + (player.dashT > 0 ? 0.15 : 0)), s.baseH * (1 - Math.abs(b) * 0.3 - (player.dashT > 0 ? 0.08 : 0)), 1);
+      s.mesh.rotation.z = player.dashT > 0 ? -0.18 * player.face : lungeX * -0.12; s.flashCol.value.setRGB(1, 0.25, 0.2); s.flash.value = player.hurt > 0 ? 1.1 : 0;
+      s.mesh.visible = !(player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0);
+    }
+    playerGroup.position.copy(player.pos);
+    for (const m of mobs) {
+      if (!m.sprite || m.state === 'hidden' || m.state === 'dead') continue;
+      const s = m.sprite, wob = Math.sin(time * 4 + m.home.x) * 0.04, wind = m.state === 'windup' ? 1 - Math.max(0, m.t) : 0;
+      s.mesh.position.copy(m.pos); s.mesh.scale.set(s.baseW * -m.face * (1 + wind * 0.12), s.baseH * (1 + wob - wind * 0.1), 1);
+      s.mesh.rotation.z = m.state === 'charge' ? 0.25 * m.face : 0;
+      if (m.flash > 0.05) { s.flashCol.value.setRGB(1, 1, 1); s.flash.value = m.flash * 1.5; } else { s.flashCol.value.setRGB(1, 0.15, 0.1); s.flash.value = m.state === 'windup' ? wind * 0.9 : m.state === 'charge' ? 0.9 : 0; }
+      s.tint.value.setRGB(1, 1, 1);
+    }
+    // camera follows with damping and shake
+    camLook.lerp(v3.copy(player.pos).add(tmpLook.set(0, 2.4, 0)), Math.min(1, dt * 6));
+    camPos.copy(camLook).add(tmpOff.set(0, 2.6 + camZoom * 3.2, 9 + camZoom * 4.5));
+    if (shake > 0) { camPos.x += (Math.random() - 0.5) * shake; camPos.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.8); }
+    camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld();
+    OCCLUDE.uPlayerView.value.copy(player.pos).setY(player.pos.y + 1.3).applyMatrix4(camera.matrixWorldInverse);
+    sky.position.copy(camera.position);
+    sun.position.copy(player.pos).addScaledVector(SUN_DIR, 60); sun.target.position.copy(player.pos);
+    WIND.uTime.value = time; const gu = grass.material.uniforms; gu.uTime.value = time; gu.uCenter.value.set(camLook.x, camLook.z - 4); gu.uPush.value.copy(player.pos);
+    gu.fogColor.value.copy(scene.fog.color); gu.fogDensity.value = scene.fog.density;
+    // god rays: project the sun to the screen and fade the effect when it is off screen or behind the camera
+    v3.copy(camera.position).addScaledVector(SUN_DIR, 500).project(camera);
+    const onScreen = v3.z < 1 ? Math.max(0, 1 - Math.max(Math.abs(v3.x), Math.abs(v3.y) * 0.8) * 0.55) : 0;
+    godrays.uniforms.uSun.value.set((v3.x + 1) / 2, (v3.y + 1) / 2); godrays.uniforms.uStrength.value = godrays.enabled ? onScreen * 1.1 : 0;
+    ambient.material.uniforms.uTime.value = time; ambient.material.uniforms.uCenter.value.copy(player.pos);
+    const pix = renderer.getPixelRatio() * (canvas.clientHeight / 500); ambient.material.uniforms.uPix.value = pix; bursts.update(dt, pix);
+    patches.forEach(p => p.mesh.visible = Math.abs(p.c.x - player.pos.x) < 150);
+    propGroups.forEach(g => g.visible = Math.abs(g.userData.cx - player.pos.x) < 130);
+    composer.render();
+  }
+  const tmpLook = new THREE.Vector3(), tmpOff = new THREE.Vector3();
+
+  // ---------------- loop with auto quality ----------------
+  let slow = 0, quality = 2, hudT = 0;
+  function applyQuality() { renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.visible = quality > 0; gtao.enabled = quality > 1; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
+  function resize() { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); }
+  const ro = new ResizeObserver(resize); ro.observe(root);
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dtReal = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
+    if (dtReal > 0.04 && !window.NJ3D_NOAUTO) { slow = slow * 0.97 + 0.03; if (slow > 0.55 && quality > 0) { quality--; slow = 0; applyQuality(); } } else slow *= 0.97;
+    if (document.body.classList.contains('learn-open')) { lastT = now; return; }
+    if (hitStop > 0) { hitStop -= dtReal; render(0); return; }
+    acc += dtReal; let n = 0; while (acc >= STEP && n < 8) { update(STEP); acc -= STEP; n++; }
+    if (n === 8) acc = 0;
+    if (bannerT > 0 && (bannerT -= dtReal) <= 0) $('.w-banner').classList.remove('show', 'big');
+    if ((saveT += dtReal) > 3) { saveT = 0; api.savePos(player.pos.x, player.pos.z, player.hp); }
+    if ((hudT += dtReal) > 0.2) { hudT = 0; hudUpdate(); drawMap(); }
+    render(dtReal);
+  }
+
+  mark('ready');
+  return {
+    start() { if (running) return; running = true; lastT = 0; resize(); hudUpdate(); raf = requestAnimationFrame(frame); canvas.focus && canvas.focus(); },
+    stop() { running = false; cancelAnimationFrame(raf); raf = 0; api.savePos(player.pos.x, player.pos.z, player.hp); },
+    get running() { return running; },
+    // Called by the page when the lesson player closes. first = the lesson was cleared for the first time.
+    lessonClosed(tk, id, first, item) {
+      const fresh = api.regions(); L.regions.forEach(r => { const f = fresh.find(x => x.tk === r.tk && x.w === r.w); if (f) { r.lessons = f.lessons; r.beaten = f.beaten; } });
+      if (mode === 'lesson') mode = 'explore';
+      const pl = pendingLesson; pendingLesson = null;
+      refreshStats();
+      if (first && pl) { spawnChest(pl.r, item); banner('Trial passed! A chest appeared by the shrine'); if (!lessonsLeft(pl.r).length) setTimeout(() => banner(`${pl.r.boss.name} has woken at the gate`), 2800); }
+    },
+    times: TIMES,
+    // compile every shader up front (in parallel where the GPU driver allows) so the first frames do not stutter
+    warm() { resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
+    debug() { return { mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, focus: player.focus, mobs: mobs.length, quality }; },
+    _t: { player, mobs, elders, talk, playerAttack, conceptStrike, update, chests, openChest, L, hurtPlayer }
+  };
+}
