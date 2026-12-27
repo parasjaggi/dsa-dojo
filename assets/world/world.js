@@ -489,7 +489,7 @@ export function create(root, api) {
         const c = Math.cos(a.yaw), sn = Math.sin(a.yaw);
         if (!g0 || kind === 'ruin_arch' || kind === 'stairs') { for (const [ox, oz, r] of FOOT[kind]) (kind === 'stairs' && g0 ? stairSolids : solids).push([a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, r]); continue; }
         if (!g0.boundingBox) g0.computeBoundingBox(); const bb = g0.boundingBox, ox = (bb.min.x + bb.max.x) / 2, oz = (bb.min.z + bb.max.z) / 2;
-        const inset = kind === 'house' || kind === 'tower' ? 0.55 : 0;   // the plinth and door step around a house or tower are walkable stone
+        const inset = kind === 'house' || kind === 'tower' ? 0.75 : 0;   // the plinth and door step around a house or tower are walkable stone
         addBox(a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, a.yaw, (bb.max.x - bb.min.x) / 2 - inset, (bb.max.z - bb.min.z) / 2 - inset);
       }
     }
