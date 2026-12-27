@@ -192,7 +192,7 @@ class Creature:
         s.color(lo, color)
         for o in (h, lo):
             for p in o.data.polygons: p.use_smooth = True
-        h.hide_render = True; h.hide_set(True); s.hi_src = h; s.body = lo; return lo
+        h.hide_render = True; h.hide_set(True); s.hi_src = h; s.body = lo; s.body_nf = len(lo.data.polygons); return lo
     def biped_muscles(s, w, P):
         """Muscle masses for a heavy biped (metres, z up, -y forward)."""
         V = Vector; M = []
@@ -247,7 +247,7 @@ class Creature:
     # that branch out from a core in the chest and run down the forearms, in the creature's own eye colour.
     def dark_fantasy(s, P, w=1.0, chest=(0, -0.02, 1.52), spine_y=0.17, zs=(1.05, 1.85), arms=True):
         R = random.Random(7); bone = P.get('bonecol', (0.58, 0.52, 0.42)); glow = P.get('eye', (1, 0.5, 0.1))
-        n = 7
+        n = 7 if P.get('plates', True) else 0
         for k in range(n):   # a ridge of spine plates, largest between the shoulders
             t = k / (n - 1); z = zs[0] + (zs[1] - zs[0]) * t; r = (0.05 + 0.04 * math.sin(math.pi * t)) * w
             s.plate((0, spine_y * w + 0.02, z), (r, r * 1.3, r * 0.8), (0, 1, 0.25), 'chest' if z > 1.45 else 'spine' if z > 1.15 else 'hips', bone, 0.4)
@@ -255,9 +255,9 @@ class Creature:
             for sd, x in (('L', 1), ('R', -1)):
                 MJ = getattr(s, 'mj', None); shp = Vector(MJ[f'uarm.{sd}'][0]) if MJ else Vector((0.34 * x * w, 0, 1.66))
                 el_, wr_ = (Vector(MJ[f'farm.{sd}'][0]), Vector(MJ[f'farm.{sd}'][1])) if MJ else (Vector((0.5 * x * w, 0.02, 1.32)), Vector((0.6 * x * w, -0.08, 0.98)))
-                for k in range(3):   # overlapping shoulder plates, like a pauldron of bone
+                for k in range(3 if P.get('plates', True) else 0):   # overlapping shoulder plates, like a pauldron of bone
                     s.plate((shp + Vector(((0.03 + k * 0.035) * x * w, 0.0, 0.12 - k * 0.075)))[:], ((0.13 - k * 0.02) * w, (0.12 - k * 0.015) * w, 0.08 * w), (x * 0.55, 0, 1), f'uarm.{sd}', bone, 0.35)
-                for k in range(3):   # forearm plates
+                for k in range(3 if P.get('plates', True) else 0):   # forearm plates
                     t = 0.25 + 0.25 * k; p_ = el_.lerp(wr_, t)
                     s.plate((p_ + Vector((0.05 * x * w, 0.03, 0)))[:], (0.05 * w, 0.045 * w, 0.06 * w), (x, 0.4, 0), f'farm.{sd}', bone, 0.4)
                 a_, b_ = el_ + Vector((0, -0.04, 0)), wr_ + Vector((0, -0.05, 0.02))
@@ -293,8 +293,8 @@ class Creature:
             bpy.ops.object.select_all(action='DESELECT'); hi.select_set(True); bpy.context.view_layer.objects.active = hi
             bpy.ops.object.datalayout_transfer(modifier='dt'); bpy.ops.object.modifier_apply(modifier='dt')
             # and the parts (horns, plates, claws, glowing veins), copied from the game mesh, so they bake too
-            pm = b.data.copy(); bm = bmesh.new(); bm.from_mesh(pm); sk = [i for i, m in enumerate(b.data.materials) if m.name.split('.')[0] == 'skin']
-            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in sk], context='FACES'); bm.to_mesh(pm); bm.free()
+            pm = b.data.copy(); bm = bmesh.new(); bm.from_mesh(pm); sk = [i for i, m in enumerate(b.data.materials) if m.name.split('.')[0] == 'skin']; nf = getattr(s, 'body_nf', None); bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.index < nf if nf is not None else f.material_index in sk)], context='FACES'); bm.to_mesh(pm); bm.free()
             po = bpy.data.objects.new('parts', pm); s.scn.collection.objects.link(po); po.matrix_world = b.matrix_world
             bpy.ops.object.select_all(action='DESELECT'); po.select_set(True); hi.select_set(True); bpy.context.view_layer.objects.active = hi; bpy.ops.object.join()
         kinds = [m.name.split('.')[0] for m in b.data.materials]
@@ -401,6 +401,121 @@ class Creature:
 def wave(n, f): return {i * n // 4: f(i / 4 * T) for i in range(5)}
 
 # ---------------- body plans ----------------
+BONES = ('hips', 'spine', 'chest', 'neck', 'head', 'uarm.L', 'farm.L', 'hand.L', 'thigh.L', 'shin.L', 'foot.L', 'uarm.R', 'farm.R', 'hand.R', 'thigh.R', 'shin.R', 'foot.R')
+def nearest_bone(MJ, co):
+    best, bn = 9.0, 'chest'
+    for n in BONES:
+        a, b = Vector(MJ[n][0]), Vector(MJ[n][1]); ab = b - a; t = max(0.0, min(1.0, (co - a).dot(ab) / max(1e-9, ab.length_squared))); d = (co - a - ab * t).length
+        if n in ('spine', 'chest', 'hips'): d *= 0.8   # the trunk is broad
+        if d < best: best, bn = d, n
+    return bn
+def shell(c, MJ, keep, off, col, kind='armor', thick=0.008, gaps=True, name='shell'):
+    """Armour that fits the body: a copy of the body's surface where keep(co) holds, pushed out along its normals and
+    given a thickness, each vertex following its nearest bone, and split into separate plates at the joints."""
+    bm = bmesh.new(); bm.from_mesh(c.body.data); bm.normal_update()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not keep(v.co)], context='VERTS')
+    nb = {v: nearest_bone(MJ, v.co) for v in bm.verts}
+    if gaps: bmesh.ops.delete(bm, geom=[f for f in bm.faces if len({nb[v] for v in f.verts}) > 1], context='FACES')
+    for v in bm.verts: v.co += v.normal * off
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); c.scn.collection.objects.link(o)
+    c.part(o, lambda co: [(nearest_bone(MJ, co), 1.0)], col, kind, mods=[('SOLIDIFY', dict(thickness=thick, offset=1))] if thick > 0 else []); return o
+def lamellar(base, trim, rowh=0.032, w=0.045):
+    """Steel painted as lamellar: rows of small overlapping plates with dark seams, a little rust, gold at the belt."""
+    def f(co):
+        r = co.z / rowh; fr = r % 1.0; cx = (co.x + (0.5 * w if int(r) % 2 else 0)) / w % 1.0; seam = fr < 0.13 or cx < 0.08
+        k = 0.45 if seam else 1.0 - 0.12 * fr
+        rust = 0.5 + 0.5 * math.sin(co.x * 31 + co.z * 17) * math.sin(co.y * 23)
+        col = tuple(b_ * k * (1 - 0.15 * rust) + (0.08 * rust if i == 0 else 0.03 * rust if i == 1 else 0) for i, b_ in enumerate(base))
+        return col
+    return f
+def dark_plate(c, P, MJ):
+    """The fallen knight's armour, Persian in cut: lamellar plate over the whole body in separate plates, a pointed
+    helm with a spike and a narrow eye slit, a mail drape over the neck, gold trim, and a tattered cloak."""
+    steel, gold = P.get('steel', (0.2, 0.2, 0.22)), (0.55, 0.38, 0.12)
+    hz, nz = MJ['head'][0][2], MJ['neck'][0][2]; e = c.eyes
+    shell(c, MJ, lambda co: co.z < nz - 0.02 and co.z > 0.03, 0.028, lamellar(steel, gold), name='plate', thick=0)
+    ey, ez = (e[0].y + e[1].y) / 2, (e[0].z + e[1].z) / 2   # the eye slit is cut out of the helm, so the eyes burn through it
+    shell(c, MJ, lambda co: co.z > hz + 0.0 and not (abs(co.z - ez) < 0.017 and co.y < ey + 0.03 and abs(co.x) < 0.075), 0.03, lambda co: gold if co.z < hz + 0.035 else steel, gaps=False, name='helm', thick=0.012)
+    shell(c, MJ, lambda co: nz - 0.04 < co.z < hz + 0.02, 0.045, lambda co: tuple(v * (0.55 + 0.25 * abs(math.sin(co.z * 260) * math.sin(co.x * 200))) for v in (0.42, 0.42, 0.44)), gaps=False, name='mail', thick=0.006)
+    top = Vector(MJ['head'][1]) + Vector((0, 0, 0.02))
+    c.part(seg_cone(top[:], (top + Vector((0, 0.02, 0.2)))[:], 0.03, 0.003, 8), 'head', gold, 'armor')
+    hp = Vector(MJ['hips'][0])   # a gold-studded belt
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.2, minor_radius=0.022, major_segments=24, minor_segments=6, location=(0, hp.y + 0.01, hp.z - 0.02)); bt = act(); bt.scale = (1.0, 0.8, 1)
+    c.part(bt, 'hips', gold, 'armor')
+    cape(c, P, MJ)
+def cape(c, P, MJ):
+    """A heavy cloak from the shoulders to the calves, in vertical folds, its lower part torn into the same tattered hem."""
+    sh = Vector(MJ['uarm.L'][0]); top = sh.z + 0.02; by = back_y(c.body, 0.0, top - 0.12) + 0.05; zb = 0.42; zh = 0.85; N = 30; col = P.get('capecol', (0.2, 0.05, 0.05))
+    def pt(u, z):
+        t = (top - z) / (top - zb); half = 0.3 + 0.12 * t; x = (u - 0.5) * 2 * half
+        fold = (0.02 + 0.06 * t) * (1 - abs(math.sin(u * 9 + z * 1.3))) ** 1.6
+        return Vector((x, by + 0.05 * x * x / 0.09 + 0.18 * t * t + fold, z))
+    for kind, z0, z1, rows in (('cloth', zh, top, 14), ('wisp', zb, zh, 8)):
+        bm = bmesh.new(); hl = bm.verts.layers.float.new('wisp_h') if kind == 'wisp' else None; G = []
+        for j in range(rows + 1):
+            z = z1 - (z1 - z0) * j / rows; r_ = []
+            for i in range(N + 1):
+                v = bm.verts.new(pt(i / N, z))
+                if hl: v[hl] = (zh - z) / (zh - zb)
+                r_.append(v)
+            G.append(r_)
+        for j in range(rows):
+            for i in range(N): bm.faces.new((G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i]))
+        me = bpy.data.meshes.new('cape'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cape', me); c.scn.collection.objects.link(o)
+        def w(co):
+            t = max(0.0, min(1.0, (co.z - (top - 0.5)) / 0.4)); return [('chest', t), ('hips', 1 - t)]
+        c.part(o, w, lambda co: tuple(v * (0.6 + 0.4 * (1 - abs(math.sin(co.x * 30 + co.z * 2)))) for v in col), kind)
+def gada(c, P, MJ):
+    """The brute's mace: a long iron shaft with a gold-banded grip and a heavy fluted head crowned with a spike."""
+    h0, h1 = Vector(MJ['hand.R'][0]), Vector(MJ['hand.R'][1]); g = h0.lerp(h1, 0.6); d = Vector((0, -0.75, 0.45)).normalized()
+    a, b = g - d * 0.22, g + d * 1.05; iron, gold = (0.16, 0.15, 0.15), (0.6, 0.42, 0.14)
+    c.part(seg_cone(a[:], b[:], 0.026, 0.034, 10), 'hand.R', iron, 'armor')
+    for t in (0.18, 0.3):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.033, minor_radius=0.009, major_segments=14, minor_segments=5, location=a.lerp(b, t)); r_ = act()
+        r_.rotation_mode = 'QUATERNION'; r_.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d); c.part(r_, 'hand.R', gold, 'armor')
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.16, location=b + d * 0.12); hd = act(); hd.scale = (1, 1, 1.15)
+    hd.rotation_mode = 'QUATERNION'; hd.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d); apply_tf(hd, True)
+    bm = bmesh.new(); bm.from_mesh(hd.data); cen = b + d * 0.12
+    for v in bm.verts:   # eight flanges round the head
+        r = v.co - cen; ax = r - d * r.dot(d)
+        if ax.length > 1e-4:
+            side = d.cross(Vector((1, 0, 0))).normalized(); ang = math.atan2(ax.dot(d.cross(side)), ax.dot(side))
+            v.co += ax.normalized() * 0.05 * max(0.0, math.cos(ang * 8)) ** 6 * (1 - abs(r.dot(d)) / 0.2)
+    bm.to_mesh(hd.data); bm.free(); c.part(hd, 'hand.R', iron, 'armor', smooth=False)
+    c.part(seg_cone((b + d * 0.28)[:], (b + d * 0.46)[:], 0.03, 0.002, 8), 'hand.R', gold, 'armor')
+def shamshir(c, P, MJ):
+    """A long curved sword held point-forward: a single-edged blade sweeping up toward its tip, a gold cross-guard."""
+    h0, h1 = Vector(MJ['hand.R'][0]), Vector(MJ['hand.R'][1]); g = h0.lerp(h1, 0.6); d = Vector((0, -0.92, -0.38)).normalized(); up = Vector((0, -0.35, 0.95)).normalized()
+    steel, gold = (0.62, 0.64, 0.68), (0.6, 0.42, 0.14)
+    c.part(seg_cone((g - d * 0.13)[:], (g + d * 0.1)[:], 0.018, 0.018, 8), 'hand.R', (0.12, 0.06, 0.04), 'armor')
+    bpy.ops.mesh.primitive_cube_add(size=1, location=g + d * 0.11); gd = act(); gd.scale = (0.2, 0.03, 0.03); c.part(gd, 'hand.R', gold, 'armor')
+    bm = bmesh.new(); prev = None; n = 16
+    for i in range(n + 1):   # the blade: an arc, widest a third of the way, curving up to the point
+        t = i / n; p_ = g + d * (0.12 + 0.95 * t) + up * (0.22 * t * t); wdt = 0.05 * (1 - t ** 3) * (0.85 + 0.3 * math.sin(math.pi * min(1, t * 1.5)))
+        row = [bm.verts.new(p_), bm.verts.new(p_ - up * wdt)]
+        if prev: bm.faces.new((prev[0], prev[1], row[1], row[0]))
+        prev = row
+    me = bpy.data.meshes.new('blade'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('blade', me); c.scn.collection.objects.link(o)
+    c.part(o, 'hand.R', steel, 'armor', mods=[('SOLIDIFY', dict(thickness=0.008, offset=0))])
+def stone_col(base):
+    """Weathered stone: patches lighter and darker, with dark lichen in the creases of the body."""
+    def f(co):
+        k = 0.8 + 0.2 * math.sin(co.x * 13 + co.z * 7) * math.sin(co.y * 11 - co.z * 5) + 0.1 * math.sin(co.z * 40)
+        return tuple(v * k for v in base)
+    return f
+def stone_slabs(c, P, MJ):
+    """Slabs of rock grown out of the stone giant's body: big on the shoulders, back and forearms, cracked between,
+    each pushed out along the body's surface and following its nearest bone."""
+    R = random.Random(11); vs = [v for v in c.body.data.vertices if v.co.z > 0.35 and v.co.z < MJ['neck'][0][2] + 0.02]
+    picks = sorted(R.sample(vs, min(len(vs), 46)), key=lambda v: -v.co.z)
+    for v in picks:
+        co, nrm = Vector(v.co), Vector(v.normal); big = 1.6 if (abs(co.x) > 0.18 and co.z > MJ['chest'][0][2] + 0.2) or nrm.y > 0.6 else 1.0
+        if nrm.y < -0.6 and abs(co.x) < 0.12 and co.z > MJ['chest'][0][2]: continue   # keep the chest wound clear
+        r = R.uniform(0.05, 0.09) * big
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r, location=co + nrm * r * 0.25); rk = act()
+        rk.rotation_mode = 'QUATERNION'; rk.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(nrm); rk.scale = (R.uniform(0.9, 1.3), R.uniform(0.9, 1.3), R.uniform(0.35, 0.55))
+        c.part(rk, nearest_bone(MJ, co), tuple(x * R.uniform(0.8, 1.15) for x in P['skin']), 'rock', smooth=False)
 def back_y(o, x, z, r=0.04):
     """How far back the body's surface is at (x, z): where a wing roots on the shoulder blade."""
     ys = [v.co.y for v in o.data.vertices if abs(v.co.x - x) < r and abs(v.co.z - z) < r]
@@ -520,6 +635,7 @@ def biped(name, P):
     c = Creature(name); bulk = P.get('bulk', 1.0); B = c.bone
     if P.get('mpfb'):   # grounded anatomy: an MPFB body, with the skeleton laid on its joints
         bpy.ops.object.mode_set(mode='OBJECT'); mh, MJ = c.mpfb_body(P, bulk)
+        if os.environ.get('DUMPMJ'): print('MJ', {k: [tuple(round(x_, 3) for x_ in p_) for p_ in v] for k, v in MJ.items()}, flush=True); sys.exit(0)
         bpy.context.view_layer.objects.active = c.rig; bpy.ops.object.mode_set(mode='EDIT')
         par = {'spine': 'hips', 'chest': 'spine', 'neck': 'chest', 'head': 'neck'}
         for n in ('hips', 'spine', 'chest', 'neck', 'head'): B(n, *MJ[n], par.get(n), n != 'hips')
@@ -564,7 +680,7 @@ def biped_rest(c, P, bulk, mh):
         for i, p in enumerate([(0, 0.45, 0.8), (0, 0.75, 0.55), (0, 1.05, 0.4), (0, 1.32, 0.38)]): J[f't{i}'] = (p, 0.1 * (1 - i / 4.5) * w)
         E += [('pelvis', 't0'), ('t0', 't1'), ('t1', 't2'), ('t2', 't3')]
     c.df = P.get('df', False)
-    if mh is not None: c.adopt_body(mh, c.scarred(P['skin']) if c.df else P['skin'], game_faces=P.get('faces', 7000))
+    if mh is not None: c.adopt_body(mh, (c.scarred(P['skin']) if not P.get('rock') else stone_col(P['skin'])) if c.df else P['skin'], 'rock' if P.get('rock') else 'skin', game_faces=P.get('faces', 7000))
     elif c.df and P.get('anatomy', True):
         Mus = c.biped_muscles(w, P)
         if P.get('tail'): Mus += [((0, 0.25 + 0.27 * i, 0.9 - 0.13 * i), (0.09 * (1 - i / 5) * w, 0.09 * (1 - i / 5) * w, 0.17), (0, 1, -0.4)) for i in range(5)]
@@ -587,6 +703,10 @@ def biped_rest(c, P, bulk, mh):
             continue
         for k in range(3):
             hx = 0.65 * x * w; c.part(seg_cone((hx + (k - 1) * 0.03, -0.16, 0.8), (hx + (k - 1) * 0.04, -0.24, 0.7), 0.018, 0.002, 6), f'hand.{sd}', (0.85, 0.8, 0.7), 'horn')
+    if P.get('tusks') and MJ:   # tusks jutting up from the lower jaw
+        for k, x in enumerate((1, -1)):
+            e = c.eyes[k]; b0 = Vector((0.032 * x, e.y - 0.01, e.z - 0.095))
+            c.part(horn(b0[:], (0.25 * x, -0.4, 1), 0.075, 0.014, (0.4 * x, 0.1, 0.3), 4), 'head', P.get('horncol', (0.8, 0.76, 0.6)), 'horn')
     if P.get('beast_legs') and MJ:   # talons on the toes and a spur at the heel
         for sd in 'LR':
             an, to = Vector(MJ[f'foot.{sd}'][0]), Vector(MJ[f'foot.{sd}'][1]); f_ = to - an; f_.z = 0; f_.normalize(); sdv = f_.cross(Vector((0, 0, 1))).normalized()
@@ -602,12 +722,15 @@ def biped_rest(c, P, bulk, mh):
             vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs); me = bpy.data.meshes.new('w'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('w', me); c.scn.collection.objects.link(o)
             c.part(o, f'wing.{sd}1', P.get('wingcol', (0.2, 0.06, 0.06)), 'cloth', mods=[('SOLIDIFY', dict(thickness=0.015))])
             c.part(seg_cone(pts[1], pts[2], 0.03, 0.012, 6), f'wing.{sd}1', (0.15, 0.1, 0.1), 'horn')
-    if P.get('club'):
+    if P.get('club') and MJ: gada(c, P, MJ)
+    elif P.get('club'):
         c.part([seg_cone((-0.64, -0.14, 0.85), (-0.62, -0.95, 1.15), 0.05, 0.13, 10)] + [seg_cone((-0.63, -0.5 - k * 0.1, 0.99 + k * 0.04), (-0.63 - 0.12 * math.cos(k * 2), -0.5 - k * 0.1, 1.05 + 0.12 * math.sin(k * 2)), 0.025, 0.002, 6) for k in range(4)], 'hand.R', (0.25, 0.25, 0.27), 'armor')
-    if P.get('sword'):
+    if P.get('sword') and MJ: shamshir(c, P, MJ)
+    elif P.get('sword'):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.66, -0.75, 0.92)); s_ = act(); s_.scale = (0.02, 1.25, 0.12); c.part(s_, 'hand.R', (0.6, 0.62, 0.66), 'armor', mods=[('BEVEL', dict(width=0.01, segments=1))])
         bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.66, -0.13, 0.86)); g = act(); g.scale = (0.05, 0.05, 0.34); c.part(g, 'hand.R', (0.2, 0.15, 0.08), 'armor')
-    if P.get('armor'):   # plate armour: breastplate, pauldrons, helm with a slit, greaves
+    if P.get('armor') and MJ: dark_plate(c, P, MJ)
+    elif P.get('armor'):   # plate armour: breastplate, pauldrons, helm with a slit, greaves
         bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.3, location=(0, -0.05, 1.5)); bp = act(); bp.scale = (1.05 * w, 0.75, 0.95); apply_tf(bp)
         c.part(bp, 'chest', (0.3, 0.31, 0.34), 'armor', smooth=False, mods=[('BEVEL', dict(width=0.01, segments=1))])
         bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.17, location=(0, -0.05, 2.0)); hm = act(); hm.scale = (1, 1.05, 1.15); apply_tf(hm)
@@ -615,7 +738,8 @@ def biped_rest(c, P, bulk, mh):
         for sd, x in (('L', 1), ('R', -1)):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.19, location=(0.36 * x * w, 0, 1.7)); pd = act(); pd.scale = (1, 1, 0.7); apply_tf(pd); c.part(pd, f'uarm.{sd}', (0.3, 0.31, 0.34), 'armor', smooth=False)
             c.part(seg_cone((0.18 * x * w, -0.06, 0.52), (0.18 * x * w, 0.0, 0.14), 0.12 * w, 0.1 * w, 10), f'shin.{sd}', (0.3, 0.31, 0.34), 'armor', smooth=False)
-    if P.get('rock'):   # stone plates grown out of the body
+    if P.get('rock') and MJ: stone_slabs(c, P, MJ)
+    elif P.get('rock'):   # stone plates grown out of the body
         R = random.Random(4)
         for k in range(26):
             z = R.uniform(0.6, 2.0); a = R.uniform(0, T); r = 0.25 * w if z > 1.1 else 0.18 * w
@@ -877,6 +1001,10 @@ CREATURES = {
     # PR 4 previews: the dark-fantasy pass on a biped and the wraith (shown to Paras before they replace the originals)
     'demon_df': (biped, dict(skin=(0.3, 0.07, 0.05), horns=True, wings=True, tail=True, eye=(1, 0.5, 0.08), bulk=1.08, height=2.7, df=True, mpfb=True, beast_legs=True, faces=5200)),
     'sandwraith': (wraith, dict(cloth=(0.42, 0.33, 0.22), eye=(0.35, 0.9, 1.0), height=2.5, df=True)),
+    'oni_df': (biped, dict(skin=(0.1, 0.17, 0.32), horns=True, hornk=0.55, horncol=(0.78, 0.72, 0.56), tusks=True, club=True, eye=(1, 0.82, 0.2), bulk=1.2, height=2.8, df=True, mpfb=True, beast_legs=True,
+                         faces=5600, macros={'weight': 1.0, 'muscle': 0.85}, hulk=1.3)),
+    'knight_df': (biped, dict(skin=(0.06, 0.06, 0.07), armor=True, sword=True, eye=(0.35, 0.8, 1), bulk=1.05, height=2.6, df=True, mpfb=True, plates=False, faces=3400, capecol=(0.22, 0.04, 0.05))),
+    'colossus_df': (biped, dict(skin=(0.36, 0.32, 0.27), rock=True, eye=(0.35, 0.9, 1), bulk=1.4, height=3.3, df=True, mpfb=True, plates=False, beast_legs=True, faces=5200, hulk=1.5)),
     'swarm': (swarm, dict(skin=(0.14, 0.18, 0.08), core=(1, 0.55, 0.15), eye=(1, 0.3, 0.1), height=2.1)),
 }
 for name, (fn, P) in CREATURES.items():
