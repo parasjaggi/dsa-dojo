@@ -541,7 +541,7 @@ export function create(root, api) {
     // realistic look: the monster picture is lit with a normal map made from it, sits on a soft contact shadow and takes real shadows
     const normalUrl = REAL && art ? new URL('./monsters/' + art.split('/').pop().replace(/\.webp$/, '_n.webp'), import.meta.url).href : null;
     const kind = String(art || '').replace(/^.*boss-/, '').replace(/\.webp$/, '');
-    const SIZE = { colossus: 1.25, wolf: 0.8, chimera: 0.95, serpent: 0.42, swarm: 0.6, wraith: 1.05, assassin: 1.0 }[kind] || 1;   // a coiled serpent and a hovering wasp are wide for their height
+    const SIZE = { colossus: 1.25, wolf: 0.8, chimera: 0.95, serpent: 0.55, swarm: 0.6, wraith: 1.05, assassin: 1.0 }[kind] || 1;   // a coiled serpent and a hovering wasp are wide for their height
     const addContact = () => { if (REAL || CREATURES3D) { m.contact = new THREE.Mesh(contactGeo, contactMat); m.contact.rotation.x = -Math.PI / 2; m.contact.scale.setScalar((guardian ? 2.4 : 1.2) * SIZE); m.contact.renderOrder = 2; m.contact.userData.noAO = true; scene.add(m.contact); } };
     const addBubble = () => { if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2 * SIZE, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } };
     m.radius = (guardian ? 1.4 : 0.7) * SIZE;
