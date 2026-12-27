@@ -1,4 +1,4 @@
-# Renders the Dojo World sky as an HDRI: Blender's physical (Nishita) sky with a warm, dusty afternoon sun.
+# Renders the Dojo World sky as an HDRI: Blender's physical (Nishita) sky at golden hour, a low amber sun in a dusty desert sky.
 # Usage: python sky_hdri.py -- out.hdr [width]
 import bpy, math, sys
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -12,9 +12,9 @@ world = bpy.data.worlds.new('Sky'); scn.world = world; world.use_nodes = True
 nt = world.node_tree; nt.nodes.clear()
 sky = nt.nodes.new('ShaderNodeTexSky'); types = [i.identifier for i in sky.bl_rna.properties['sky_type'].enum_items]
 sky.sky_type = next(t for t in ('MULTIPLE_SCATTERING', 'NISHITA', 'SINGLE_SCATTERING') if t in types)
-for k, v in dict(sun_elevation=math.radians(35), sun_rotation=math.radians(30), altitude=400, air_density=1.0, dust_density=2.5, aerosol_density=2.5, ozone_density=1.0, sun_size=math.radians(0.8), sun_intensity=0.35).items():
+for k, v in dict(sun_elevation=math.radians(9), sun_rotation=math.radians(30), altitude=400, air_density=1.2, dust_density=4.0, aerosol_density=4.0, ozone_density=1.0, sun_size=math.radians(0.8), sun_intensity=0.35).items():
     if hasattr(sky, k): setattr(sky, k, v)
-bg = nt.nodes.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value = 0.12
+bg = nt.nodes.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value = 0.2
 out = nt.nodes.new('ShaderNodeOutputWorld')
 nt.links.new(sky.outputs['Color'], bg.inputs['Color']); nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
 cam_d = bpy.data.cameras.new('Pano'); cam_d.type = 'PANO'

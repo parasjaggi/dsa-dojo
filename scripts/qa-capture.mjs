@@ -1,12 +1,14 @@
 // Live browser capture and FPS check for Dojo World (the QA gate in CLAUDE.md).
 //
 // Serves the site locally, opens the world in headless Chromium at 1440x900, measures the frame rate over 3 seconds of
-// running, and saves four screenshots to .qa-renders/:
+// running, and saves seven screenshots to .qa-renders/:
 //   live-idle-closeup.png   the hero's face, hair, mask and armour lighting
 //   live-draw.png           the over-the-shoulder sword draw mid-pull, with its energy ribbon
 //   live-sprint.png         a side shot mid-sprint: coat tails, leg clearance, foot contact
 //   live-combat.png         just after an attack: the sword in hand and the scabbard on the back
 //   live-environment.png    a wide shot of the land, light and shadows
+//   live-architecture.png   the nearest sandstone pavilion past the hero: stone, jaali, banners, braziers, golden light
+//   live-courtyard.png      the nearest gate tower or grand gateway across the low sun, with its long shadow
 // It also writes .qa-renders/report.json (FPS, frame time, hero triangles and texture size) and exits with code 1 when the
 // average FPS is under QA_FPS_MIN (default 50).
 //
@@ -74,7 +76,8 @@ try {
   page.on('console', m => { const t = typeof m.type === 'function' ? m.type() : m.type; if (t === 'error') errors.push(m.text().slice(0, 300)); });
   console.log(`browser: ${B.kind}, WebGL: ${B.mode}`);
   // capture as a desktop-class machine (a Mac has 8+ cores), so a small CI box still gets the 2K hero maps
-  const desktop = 'Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 8 }); Object.defineProperty(navigator, "deviceMemory", { get: () => 8 });';
+  // and keep the game from lowering its own quality because the capture machine is slow (NJ3D_NOAUTO)
+  const desktop = 'window.NJ3D_NOAUTO = true; Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 8 }); Object.defineProperty(navigator, "deviceMemory", { get: () => 8 });';
   if (page.addInitScript) await page.addInitScript(desktop); else await page.evaluateOnNewDocument(desktop);
   await page.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'load', timeout: 600000 });
   await page.addStyleTag({ content: '.w-touch{display:none!important}' }).catch(() => {});   // touch buttons are for phones
@@ -82,6 +85,7 @@ try {
   await waitFn(() => typeof nav === 'function' && document.getElementById('worldEnter'), { timeout: 120000 }).catch(() => {});
   await page.evaluate(() => { nav('world'); document.getElementById('worldEnter').click(); });
   await waitFn(() => typeof world !== 'undefined' && world && world._t, { timeout: 900000, polling: 500 });
+  await page.evaluate(() => world._t.setQuality(2));   // full quality: ambient occlusion, bloom, cascaded shadows, haze, 2K textures
   await sleep(11000);   // let the 2K maps (swapped in 6 s after load), shadows and creatures settle
   // wait for real rendered frames, not wall time: on a slow software renderer one frame can take seconds
   const frames = n => page.evaluate(n => new Promise(res => { let k = 0; const f = () => (++k >= n ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
@@ -118,6 +122,26 @@ try {
     await page.evaluate(() => { world._t.player.fightT = 4; });
   }, 6);
   await shot('live-environment.png', { dist: -11, side: 5, h: 5.5, look: 2.0 });
+  // the sandstone architecture at golden hour: walk up to the nearest pavilion and look at it past the hero
+  await shot('live-architecture.png', { dist: -4.5, side: 3, h: 2.4, look: 2.2 }, async () => {
+    await page.evaluate(() => { const t = world._t, p = t.player, hs = t.ARCH.filter(a => a.kind === 'house'); if (!hs.length) return;
+      const a = hs.reduce((b, c) => (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < Math.hypot(b.x - p.pos.x, b.z - p.pos.z) ? c : b));
+      const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); p.pos.set(a.x + fx * 10, p.pos.y, a.z + fz * 10); p.faceDir.set(-fx, -fz); });
+    await frames(4);
+  }, 8);
+  // the gate tower or grand gateway across the low sun, with its long shadow: try a few sides and take the first one
+  // whose line of sight to the building is clear of trees and rocks (the world's solid circles)
+  await shot('live-courtyard.png', { dist: -5, side: 1.5, h: 1.7, look: 2.2 }, async () => {
+    await page.evaluate(() => { const t = world._t, p = t.player, ts = t.ARCH.filter(a => a.kind === 'tower' || a.kind === 'ruin_arch'); if (!ts.length) return;
+      const a = ts.reduce((b, c) => (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < Math.hypot(b.x - p.pos.x, b.z - p.pos.z) ? c : b));
+      const clear = (cx, cz) => t.solids.every(([sx, sz, r]) => { if (Math.hypot(sx - a.x, sz - a.z) < 6) return true;
+        const dx = a.x - cx, dz = a.z - cz, L = Math.hypot(dx, dz), u = Math.max(0, Math.min(1, ((sx - cx) * dx + (sz - cz) * dz) / (L * L)));
+        return Math.hypot(cx + dx * u - sx, cz + dz * u - sz) > r + 0.4; });
+      let off = 0.9;
+      for (const o of [0.9, -0.9, 1.6, -1.6, 0.3, 2.4, -2.4, 3.1]) { const cx = a.x + Math.sin(a.yaw + o) * 15, cz = a.z + Math.cos(a.yaw + o) * 15; if (clear(cx, cz) && t.walkable(a.x + Math.sin(a.yaw + o) * 10, a.z + Math.cos(a.yaw + o) * 10)) { off = o; break; } }
+      const fx = Math.sin(a.yaw + off), fz = Math.cos(a.yaw + off); p.pos.set(a.x + fx * 10, p.pos.y, a.z + fz * 10); p.faceDir.set(-fx, -fz); });
+    await frames(4);
+  }, 8);
   await page.evaluate(() => world._t.qaCam(null));
 
   // what the hero costs: triangles in its meshes and the size of its textures
@@ -130,7 +154,8 @@ try {
     });
     return { heroTriangles: Math.round(tris), heroTextureMax: tex };
   });
-  const report = { date: new Date().toISOString(), browser: B.kind, webgl: B.mode, ...perf, fps: +perf.fps.toFixed(1), frameMs: +perf.frameMs.toFixed(1), p95Ms: +perf.p95Ms.toFixed(1), fpsMin: FPS_MIN, ...budget, errors: errors.slice(0, 10) };
+  const quality = await page.evaluate(() => ({ quality: world._t.quality, ...world._t.fx }));
+  const report = { date: new Date().toISOString(), browser: B.kind, webgl: B.mode, ...quality, ...perf, fps: +perf.fps.toFixed(1), frameMs: +perf.frameMs.toFixed(1), p95Ms: +perf.p95Ms.toFixed(1), fpsMin: FPS_MIN, ...budget, errors: errors.slice(0, 10) };
   report.fpsPass = report.fps >= FPS_MIN;
   writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`FPS ${report.fps} (frame ${report.frameMs} ms, p95 ${report.p95Ms} ms) over ${report.frames} frames: ${report.fpsPass ? 'PASS' : 'FAIL'} (minimum ${FPS_MIN})`);

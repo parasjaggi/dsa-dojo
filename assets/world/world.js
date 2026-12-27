@@ -13,7 +13,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { loadCreature, makeCreature } from './creatures.js';
-import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, treeKit, addWind, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim } from './gfx.js';
+import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, treeKit, addWind, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim, sunMotes } from './gfx.js';
 import { makeHero } from './hero.js';
 import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial, loadHeroMaps, INK } from './anime.js';
 import { makeAnimeSky, makeMountains, addCel, makeTorii, makeLantern, makePagoda, DOFShader, SanitizeShader, GradeShader } from './scenery.js';
@@ -138,7 +138,7 @@ export function create(root, api) {
   // ---------------- renderer, scene, post ----------------
   const canvas = document.createElement('canvas'); canvas.className = 'w-canvas'; root.appendChild(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.localClippingEnabled = true;   // the sword's scabbard-mouth clip
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = REAL ? 0.78 : 1.0;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = REAL ? 0.9 : 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   let pixBase = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(pixBase);
   const scene = new THREE.Scene();
@@ -147,24 +147,26 @@ export function create(root, api) {
   const sky = makeAnimeSky(); scene.add(sky); sky.visible = !REAL;
   const mountains = makeMountains(REAL ? DUSTY_MOUNTAINS : undefined); scene.add(mountains);
   if (REAL && REALS.sky) { scene.background = REALS.sky; scene.backgroundIntensity = 1; }
-  const FOG0 = REAL ? 0xd9c4a0 : 0xcfe3f2, fogColor = new THREE.Color(FOG0); scene.fog = new THREE.FogExp2(fogColor, REAL ? 0.0034 : 0.0058);
-  const fogOf = b => REAL ? tmpFog.set(b.fog).lerp(tmpFog2.set(0xd9c4a0), 0.6).getHex() : b.fog; const tmpFog = new THREE.Color(), tmpFog2 = new THREE.Color();
+  const FOG0 = REAL ? 0xd6a476 : 0xcfe3f2, fogColor = new THREE.Color(FOG0); scene.fog = new THREE.FogExp2(fogColor, REAL ? 0.0042 : 0.0058);   // golden hour: a warm dusty haze
+  const fogOf = b => REAL ? tmpFog.set(b.fog).lerp(tmpFog2.set(0xd6a476), 0.75).getHex() : b.fog; const tmpFog = new THREE.Color(), tmpFog2 = new THREE.Color();
   // Image-based lighting: the sky is rendered into a prefiltered environment map that lights every PBR surface.
   const pmrem = new THREE.PMREMGenerator(renderer);
-  if (REAL && REALS.sky) { scene.environment = pmrem.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.55; }
+  if (REAL && REALS.sky) { scene.environment = pmrem.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.45; }
   else { const s2 = new THREE.Scene(); const sc = sky.clone(); sc.visible = true; s2.add(sc); scene.environment = pmrem.fromScene(s2, 0.02).texture; scene.environmentIntensity = 0.55; }
   const SUN_DIR = REAL ? REALS.sunDir.clone() : new THREE.Vector3(0.45, 0.62, -0.65).normalize(); sky.material.uniforms.uSunDir.value.copy(SUN_DIR);
-  const sun = new THREE.DirectionalLight(REAL ? 0xffe2b8 : 0xfff0dc, REAL ? 3.2 : 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const sun = new THREE.DirectionalLight(REAL ? 0xffad62 : 0xfff0dc, REAL ? 3.6 : 3.1);   // golden hour: a low amber sun sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
+  if (REAL) { const fill = new THREE.DirectionalLight(0x5a6ad8, 0.5); fill.position.copy(SUN_DIR).multiplyScalar(-1).setY(Math.abs(SUN_DIR.y) + 0.4); scene.add(fill); }   // cool indigo light into the shadow sides, from opposite the sun
   // bounce light: sky from above, warm ground bounce from below (a cheap stand-in for global illumination, together with the IBL)
-  const hemi = REAL ? new THREE.HemisphereLight(0x9fb8d8, 0xb08a60, 0.4) : new THREE.HemisphereLight(0xbcd8ff, 0x7a6a4a, 0.85); scene.add(hemi);
+  const hemi = REAL ? new THREE.HemisphereLight(0x4656b8, 0x8a5a34, 0.9)   // cool indigo fill in the shadows, warm bounce off the sand
+    : new THREE.HemisphereLight(0xbcd8ff, 0x7a6a4a, 0.85); scene.add(hemi);
   // cascaded shadow maps (realistic look): three shadow maps, sharp near the hero and wider further out
   let csm = null, csmOn = false;
   const csmMats = new Set();
   if (REAL) {
-    csm = new CSM({ maxFar: 220, cascades: 3, mode: 'practical', parent: scene, shadowMapSize: 2048, lightDirection: SUN_DIR.clone().negate(), camera, lightIntensity: 3.2, lightNear: 1, lightFar: 420, lightMargin: 90, shadowBias: -0.0002 });
-    csm.fade = true; csm.lights.forEach(l => { l.color.set(0xffe2b8); l.shadow.normalBias = 0.02; }); csmOn = true; sun.visible = false;
+    csm = new CSM({ maxFar: 220, cascades: 3, mode: 'practical', parent: scene, shadowMapSize: 2048, lightDirection: SUN_DIR.clone().negate(), camera, lightIntensity: 3.6, lightNear: 1, lightFar: 420, lightMargin: 90, shadowBias: -0.0002 });
+    csm.fade = true; csm.lights.forEach(l => { l.color.set(0xffad62); l.shadow.normalBias = 0.02; }); csmOn = true; sun.visible = false;
   }
   const LIT = m => m && (m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial || m.isMeshToonMaterial);
   function csmSetup(m) {
@@ -183,13 +185,13 @@ export function create(root, api) {
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
   // depth of field: the scene's depth buffer is kept so the background can be softened while the hero stays sharp
   for (const rt of [composer.renderTarget1, composer.renderTarget2]) { rt.depthTexture = new THREE.DepthTexture(); rt.depthTexture.type = THREE.UnsignedIntType; }
-  const dof = new ShaderPass(DOFShader); dof.uniforms.uFar.value = camera.far; dof.uniforms.uNear.value = camera.near;
+  const dof = new ShaderPass(DOFShader); dof.uniforms.uFar.value = camera.far; dof.uniforms.uNear.value = camera.near; dof.uniforms.uHaze.value = REAL ? 1 : 0;   // it also lays the heat haze over the distance
   const dofRender = dof.render.bind(dof); dof.render = (r, w, rb, dt, mask) => { dof.uniforms.tDepth.value = rb.depthTexture; dofRender(r, w, rb, dt, mask); };
   composer.addPass(dof);
   // ambient occlusion: darkens creases, tree bases and corners where light cannot reach
-  const gtao = new GTAOPass(scene, camera, 256, 256, undefined, { radius: 1.1, distanceExponent: 1.4, thickness: 2, scale: 1.1, samples: 12, distanceFallOff: 1 });
+  const gtao = new GTAOPass(scene, camera, 256, 256, undefined, { radius: 1.5, distanceExponent: 1.4, thickness: 2, scale: 1.35, samples: 12, distanceFallOff: 1 });
   gtao.blendIntensity = 0.9;
-  gtao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.userData.noAO) o.visible = false; }); };
+  gtao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.userData.noAO || (o.material && o.material.alphaTest > 0)) o.visible = false; }); };   // (alpha-tested leaf cards and lattices too: the AO pass would see their whole quads)
   composer.addPass(gtao);
   const godrays = new ShaderPass(GodRaysShader); composer.addPass(godrays);
   composer.addPass(new ShaderPass(SanitizeShader));
@@ -230,6 +232,7 @@ export function create(root, api) {
   // Pieces come from the Blender kit (tools/blender/world_kit.py). They are planned here, before the forests, so no tree
   // grows through a wall; they are built after the landmarks, where they also become solid so the hero walks around them.
   const ARCH = [];   // { kind, x, z, yaw }
+  const BRAZIERS = [];   // { x, y, z } of every brass brazier; the two nearest the hero cast flickering firelight
   const FOOT = { house: [[-1.4, 0, 2.3], [1.4, 0, 2.3]], tower: [[0, 0, 2.4]], ruin_wall: [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map(x => [x, 0, 0.62]), ruin_arch: [[-4.6, 0, 0.85], [4.6, 0, 0.85]], stairs: [[0, 1.4, 2.0]] };
   const footR = { house: 4, tower: 3, ruin_wall: 3.4, ruin_arch: 5.4, stairs: 2.2 };
   function archFree(x, z, r) { for (const a of ARCH) if (Math.hypot(a.x - x, a.z - z) < r + footR[a.kind] + 1.5) return false; return true; }
@@ -286,7 +289,7 @@ export function create(root, api) {
     for (let i = 0; i < n; i++) {
       const x = cx + (rand() - 0.5) * 112, z = cz + (rand() - 0.5) * 112, wi = walkInfo(x, z);
       if (wi.d < 1.5 || wi.dLake < 3) continue;
-      if (ARCH.length && !archFree(x, z, 1)) continue;
+      if (ARCH.length && !archFree(x, z, 4)) continue;   // open ground round each building, no trees crowding it
       const y = height(x, z, wi) - 0.1;
       if (rand() < 0.82) { const t = { x, y, z, r: rand() * 6.28, s: 0.8 + rand() * 0.9 + Math.min(1, wi.d / 30) * 0.4 }; trees.push(t); addBlock(x, z, 0.3 + t.s * 0.22); }
       else { const t = { x, y, z, r: rand() * 6.28, s: 0.5 + rand() * 1.6, sy: 0.6 + rand() * 0.5 }; rocks.push(t); if (t.s > 0.7) addBlock(x, z, t.s * 0.85); }
@@ -360,7 +363,7 @@ export function create(root, api) {
   function outlineInstances(group, width, windy) {
     if (!INK) return;   // no ink lines in the detailed look
     for (const im of [...group.children]) {
-      if (!im.isInstancedMesh) continue;
+      if (!im.isInstancedMesh || im.userData.noInk) continue;
       let g = smoothGeo.get(im.geometry);
       if (!g) { g = im.geometry.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); g = mergeVertices(g, 1e-3); g.computeVertexNormals(); smoothGeo.set(im.geometry, g); }
       const ol = new THREE.InstancedMesh(g, windy ? outlineMats.windy : outlineMats.still, im.count); ol.instanceMatrix = im.instanceMatrix; ol.boundingSphere = im.boundingSphere; ol.userData.noAO = true; group.add(ol);
@@ -441,9 +444,15 @@ export function create(root, api) {
   // build the planned architecture as instanced meshes (one draw call per piece) and make every footprint solid
   if (ARCH.length) {
     const tint = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
-    const AM = { stone: REALS.triplanarPBR(tint(0xe4dccf), 'stone', 0.45, 1.3), wood: REALS.triplanarPBR(tint(0xb08a6a), 'wood', 0.5, 1.1), tile: REALS.triplanarPBR(tint(0xb4664a), 'stone', 0.9, 1.4) };
+    // the sandstone world (tools/blender/sandstone_kit.py): red-and-gold stone with moss in the cracks, carved jaali,
+    // crimson and indigo banners in the wind, a carved wooden door, and plaster-pale domes
+    const AM = { stone: REALS.sandstonePBR(tint(0xe8d2bc), 0.45, 1.3), wood: REALS.triplanarPBR(tint(0x8a5a3a), 'wood', 0.5, 1.1), tile: REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xe6d3b0, roughness: 0.9 }), 'sand', 0.35, 0.15),   // smooth lime-plaster domes
+      trim: REALS.sandstonePBR(tint(0xf4e6d4), 0.7, 1.0, 0.4, false),   // the carved arches, string courses and rosettes: a paler, finer stone
+      jaali: REALS.jaaliMat(), red: REALS.bannerMat(0x7a1c1c, WIND.uTime), indigo: REALS.bannerMat(0x2a3480, WIND.uTime) };
     Object.values(AM).forEach(addOccluderFade);
-    const PIECES = { house: [['house', 'stone'], ['house_roof', 'tile'], ['house_wood', 'wood']], tower: [['tower', 'stone'], ['tower_roof', 'tile'], ['tower_posts', 'wood']], ruin_wall: [['ruin_wall', 'stone']], ruin_arch: [['ruin_arch', 'stone']], stairs: [['stairs', 'stone']] };
+    const ban = k => [[`${k}_banner_red`, 'red'], [`${k}_banner_indigo`, 'indigo']];
+    const PIECES = { house: [['house', 'stone'], ['house_trim', 'trim'], ['house_roof', 'tile'], ['house_wood', 'wood'], ['house_jaali', 'jaali'], ...ban('house')], tower: [['tower', 'stone'], ['tower_trim', 'trim'], ['tower_roof', 'tile'], ['tower_posts', 'stone'], ['tower_jaali', 'jaali'], ...ban('tower')],
+      ruin_wall: [['ruin_wall', 'stone'], ['ruin_wall_trim', 'trim'], ['ruin_wall_jaali', 'jaali']], ruin_arch: [['ruin_arch', 'stone'], ...ban('ruin_arch')], stairs: [['stairs', 'stone']] };
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
     const archG = new THREE.Group(); landmarks.add(archG);
     for (const kind in PIECES) {
@@ -453,9 +462,10 @@ export function create(root, api) {
         const im = new THREE.InstancedMesh(geo, AM[mk], list.length);
         list.forEach((a, i) => {
           let gy = 1e9; for (const [ox, oz] of [[-2, -2], [2, -2], [-2, 2], [2, 2], [0, 0]]) gy = Math.min(gy, height(a.x + ox, a.z + oz));
-          q.setFromAxisAngle(up, a.yaw); m4.compose(pv.set(a.x, gy - 0.15, a.z), q, one); im.setMatrixAt(i, m4);
+          q.setFromAxisAngle(up, a.yaw); m4.compose(pv.set(a.x, gy - 0.23, a.z), q, one); im.setMatrixAt(i, m4);
         });
-        im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); archG.add(im);
+        im.castShadow = mk !== 'red' && mk !== 'indigo'; im.receiveShadow = true; im.userData.noInk = mk === 'jaali' || mk === 'red' || mk === 'indigo';   // banners move, so they cast no fixed shadow
+        im.computeBoundingSphere(); archG.add(im);
       }
       // solid boxes from the real model: walls, towers and houses use their outline; an arch keeps its gateway open
       const g0 = REALS.KIT[PIECES[kind][0][0]];
@@ -466,8 +476,8 @@ export function create(root, api) {
         addBox(a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, a.yaw, (bb.max.x - bb.min.x) / 2, (bb.max.z - bb.min.z) / 2);
       }
     }
-    // around each house: stone lanterns by the door, clay pots against the walls and a bit of fence
-    outlineInstances(archG, 0.05, false);   // ink lines round walls, towers and houses for the anime look
+    // around each house: braziers by the door, clay pots against the walls and a bit of fence
+    // (no ink lines on the architecture: they flattened the stone; the hero keeps his)
     if (REALS.KIT.prop_lantern) {
       const lan = [], pots = [], fen = [];
       for (const a of ARCH) {
@@ -479,7 +489,9 @@ export function create(root, api) {
       }
       const potMat = REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xc87850, roughness: 1 }), 'sand', 1.4, 0.8);
       const glowMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb050, emissiveIntensity: 2.6 }); glowMat.userData.noAO = true;
-      if (lan.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_lantern, AM.stone], [REALS.KIT.prop_lantern_glow, glowMat]] }, lan));
+      // brass braziers flank each door (stone lanterns only if the kit has no braziers); their fire flickers out of step
+      if (lan.length && REALS.KIT.prop_brazier) { const g = scatterInstanced({ parts: [[REALS.KIT.prop_brazier, REALS.brassMat()], [REALS.KIT.prop_brazier_fire, REALS.fireMat(WIND.uTime)]] }, lan); g.children[1].castShadow = false; g.children[1].userData.noAO = true; landmarks.add(g); BRAZIERS.push(...lan); }
+      else if (lan.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_lantern, AM.stone], [REALS.KIT.prop_lantern_glow, glowMat]] }, lan));
       if (pots.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_pot, potMat]] }, pots));
       if (fen.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_fence, AM.wood]] }, fen));
     }
@@ -557,13 +569,19 @@ export function create(root, api) {
   }
 
   // ---------------- grass ----------------
+  // no grass growing through the plinths: clear it inside each building's footprint and a little beyond
+  for (const a of ARCH) { const r = footR[a.kind] + 0.6, i0 = Math.floor((a.x - r - hf.x0) / hf.res), i1 = Math.ceil((a.x + r - hf.x0) / hf.res), j0 = Math.floor((a.z - r - hf.z0) / hf.res), j1 = Math.ceil((a.z + r - hf.z0) / hf.res);
+    for (let j = Math.max(0, j0); j <= Math.min(hf.nz - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(hf.nx - 1, i1); i++) { const x = hf.x0 + i * hf.res, z = hf.z0 + j * hf.res, d = Math.hypot(x - a.x, z - a.z);
+      if (d < r) hf.D[j * hf.nx + i] = 0; else if (d < r + 1.2) hf.D[j * hf.nx + i] *= (d - r) / 1.2; } }
   const ht = heightTexture(hf);
   const colTex = colorTexture(hf, (x, z, c) => { const b = biomeAt(x, z); c.set(b.g2).lerp(cB.set(b.leaf), 0.35); c.offsetHSL(0, 0.05, 0.03); if (REAL) c.lerp(cB.set(0x8f8a4a), 0.3); });
   const grass = makeGrass(ht, colTex, REAL && !LOWSPEC ? 70000 : 26000, 64, REAL ? { width: 0.032, dry: 0.75, tall: 0.85 } : {}); scene.add(grass); mark('grass');
   grass.material.uniforms.uSunDir.value.copy(SUN_DIR); grass.material.uniforms.uSunCol.value.set(0xffc38a).multiplyScalar(1.1);
 
   // ---------------- particles ----------------
-  const ambient = ambientParticles(1600); ambient.userData.noAO = true; scene.add(ambient);
+  const ambient = ambientParticles(1600); ambient.userData.noAO = true; scene.add(ambient); if (REAL) { ambient.geometry.setDrawRange(0, 400); ambient.material.uniforms.uGlow.value = 1; }   // the detailed look: fewer, dimmer specks
+  const fireLights = REAL && BRAZIERS.length ? [0, 1].map(() => { const l = new THREE.PointLight(0xff8a3a, 7, 8, 2); scene.add(l); return l; }) : [];
+  const motes = REAL ? sunMotes(900) : null; if (motes) { motes.material.uniforms.uSunDir.value.copy(SUN_DIR); scene.add(motes); }   // golden dust in the sunbeams
   const bursts = burstPool(8, 160); scene.add(bursts.group);
   // Blender-simulated fire, flame and smoke flipbooks on every burst (hits, kills, Ki blast impacts) in the realistic look
   const vfx = REAL ? makeVFX(scene) : null;
@@ -1099,7 +1117,7 @@ export function create(root, api) {
     // region change
     const r = regionOf(player.pos.x, player.pos.z);
     setForm();
-    if (r !== curRegion) { curRegion = r; if (r) { bannerRich(r.title, r.sub); const fx = FX_MODE[r.biome.fx]; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); ambient.material.uniforms.uGlow.value = fx[2]; } else { banner('Village of Beginnings'); const fx = FX_MODE.fireflies; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); } }
+    if (r !== curRegion) { curRegion = r; if (r) { bannerRich(r.title, r.sub); const fx = FX_MODE[r.biome.fx]; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); ambient.material.uniforms.uGlow.value = fx[2] * (REAL ? 0.4 : 1); } else { banner('Village of Beginnings'); const fx = FX_MODE.fireflies; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); } }
     fogColor.lerp(tmp3.set(r ? fogOf(r.biome) : FOG0), Math.min(1, dt * 0.8)); scene.fog.color.copy(fogColor); if (!REAL) sky.material.uniforms.uHorizon.value.copy(fogColor);
 
     // monsters
@@ -1275,7 +1293,13 @@ export function create(root, api) {
     godrays.uniforms.uSun.value.set((v3.x + 1) / 2, (v3.y + 1) / 2); godrays.uniforms.uStrength.value = godrays.enabled ? onScreen * 1.1 : 0;
     slashes.update(dt);
     { const cb = $('.w-combo'); const on = player.hits >= 2 && player.hitsT > 0; cb.classList.toggle('show', on); if (on && cb.firstChild.textContent !== String(player.hits)) { cb.firstChild.textContent = player.hits; cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop'); } }
-    ambient.material.uniforms.uTime.value = time; ambient.material.uniforms.uCenter.value.copy(player.pos);
+    ambient.material.uniforms.uTime.value = time; ambient.material.uniforms.uCenter.value.copy(player.pos); dof.uniforms.uTime.value = time;
+    if (fireLights.length) {   // firelight: the two lights sit in the braziers nearest the hero and flicker
+      const near = BRAZIERS.map(b => [b, (b.x - player.pos.x) ** 2 + (b.z - player.pos.z) ** 2]).sort((a, b) => a[1] - b[1]);
+      fireLights.forEach((l, i) => { const b = near[i] && near[i][0]; l.visible = !!b && near[i][1] < 900; if (!b) return; l.position.set(b.x, b.y + 1.35, b.z);
+        l.intensity = 7 * (0.82 + 0.1 * Math.sin(time * 17 + i * 3) + 0.08 * Math.sin(time * 7.3 + i)); });
+    }
+    if (motes) { motes.material.uniforms.uTime.value = time; motes.material.uniforms.uCenter.value.copy(player.pos); motes.material.uniforms.uPix.value = renderer.getPixelRatio() * (canvas.clientHeight / 500); }
     const pix = renderer.getPixelRatio() * (canvas.clientHeight / 500); ambient.material.uniforms.uPix.value = pix; bursts.update(dt, pix);
     patches.forEach(p => p.mesh.visible = Math.abs(p.c.x - player.pos.x) < 150);
     propGroups.forEach(g => g.visible = Math.abs(g.userData.cx - player.pos.x) < 130);
@@ -1285,7 +1309,7 @@ export function create(root, api) {
 
   // ---------------- loop with auto quality ----------------
   let slow = 0, quality = LOWSPEC ? 0 : 2, hudT = 0, fAvg = 0.016, resT = 0, resScale = 1;
-  function applyQuality() { setCSM(quality > 0); REALS.setTextureRes(quality === 0); smaa.enabled = quality > 0; renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.visible = quality > 0; gtao.enabled = quality > 1; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (csm) csm.updateFrustums(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
+  function applyQuality() { setCSM(quality > 0); REALS.setTextureRes(quality === 0); smaa.enabled = quality > 0; renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.visible = quality > 0; gtao.enabled = quality > 0; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (csm) csm.updateFrustums(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
   function resize() { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); if (csm) csm.updateFrustums(); }
   const ro = new ResizeObserver(resize); ro.observe(root); if (quality < 2) applyQuality();
   function frame(now) {
@@ -1322,6 +1346,7 @@ export function create(root, api) {
     // compile every shader up front (in parallel where the GPU driver allows) so the first frames do not stutter
     warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
-    _t: { qaCam(c) { qaCam = c || null; }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get phys() { return phys; }, get nav() { return nav; }, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
+    _t: { qaCam(c) { qaCam = c || null; }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get quality() { return quality; },
+      get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
   };
 }

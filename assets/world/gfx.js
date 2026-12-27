@@ -251,13 +251,38 @@ export function ambientParticles(count = 1500) {
         p = uCenter - box * vec3(0.5, 0.15, 0.5) + mod(p - uCenter + box * vec3(0.5, 0.15, 0.5), box);
         vA = 0.5 + 0.5 * sin(uTime * 3.0 + aSeed.w * 50.0);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = uPix * (1.0 + aSeed.z * 2.0) * (40.0 / -mv.z);
+        gl_PointSize = min(uPix * (1.0 + aSeed.z * 2.0) * (40.0 / -mv.z), 6.0 * uPix); vA *= smoothstep(2.0, 3.5, -mv.z);   // never a big blurred disc right in front of the camera
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `uniform vec3 uColor; uniform float uGlow; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d) * vA; if (a < 0.02) discard; gl_FragColor = vec4(uColor * uGlow * a, a); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
   });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; return pts;
+}
+// Golden dust motes hanging in the low sun: they drift slowly round the hero and light up when the camera looks
+// towards the sun (light scattering forward through the dust), so they read as motes in the sunbeams.
+export function sunMotes(count = 900) {
+  const geo = new THREE.BufferGeometry(), r = rng(57), seed = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) seed.set([r(), r(), r(), r()], i * 4);
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uPix: { value: 1 }, uColor: { value: new THREE.Color(0xffd38a) } },
+    vertexShader: `attribute vec4 aSeed; uniform float uTime, uPix; uniform vec3 uCenter, uSunDir; varying float vA;
+      void main(){
+        vec3 box = vec3(36.0, 9.0, 36.0), p = aSeed.xyz * box; float t = uTime * (0.08 + aSeed.w * 0.12);
+        p += vec3(sin(t * 2.0 + aSeed.w * 40.0) * 1.2, sin(t * 1.7 + aSeed.x * 30.0) * 0.5, cos(t * 1.5 + aSeed.y * 35.0) * 1.2);
+        p = uCenter - box * vec3(0.5, 0.1, 0.5) + mod(p - uCenter + box * vec3(0.5, 0.1, 0.5), box);
+        vec3 toCam = normalize(cameraPosition - p);
+        float beam = pow(max(0.0, dot(-toCam, uSunDir)), 3.0);                       // forward scattering: bright looking into the sun
+        vA = (0.04 + 0.96 * beam) * (0.55 + 0.45 * sin(uTime * 1.3 + aSeed.w * 60.0));   // only in the sunbeams
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = min(uPix * (0.8 + aSeed.z * 1.6) * (30.0 / -mv.z), 4.0 * uPix); vA *= smoothstep(2.0, 3.5, -mv.z); gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform vec3 uColor; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d) * vA; if (a < 0.015) discard; gl_FragColor = vec4(uColor * 1.8 * a, a); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.userData.noAO = true; return pts;
 }
 export const FX_MODE = { fireflies: [0, 0xfff0a0, 3], motes: [0, 0x9ad8ff, 3], leaves: [1, 0xd8a050, 1.2], snow: [1, 0xffffff, 1.4], spores: [1, 0xb8e070, 2], embers: [2, 0xff7a20, 4], dust: [2, 0xffd8a0, 1] };
 
