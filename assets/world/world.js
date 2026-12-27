@@ -289,7 +289,7 @@ export function create(root, api) {
     for (let i = 0; i < n; i++) {
       const x = cx + (rand() - 0.5) * 112, z = cz + (rand() - 0.5) * 112, wi = walkInfo(x, z);
       if (wi.d < 1.5 || wi.dLake < 3) continue;
-      if (ARCH.length && !archFree(x, z, 1)) continue;
+      if (ARCH.length && !archFree(x, z, 4)) continue;   // open ground round each building, no trees crowding it
       const y = height(x, z, wi) - 0.1;
       if (rand() < 0.82) { const t = { x, y, z, r: rand() * 6.28, s: 0.8 + rand() * 0.9 + Math.min(1, wi.d / 30) * 0.4 }; trees.push(t); addBlock(x, z, 0.3 + t.s * 0.22); }
       else { const t = { x, y, z, r: rand() * 6.28, s: 0.5 + rand() * 1.6, sy: 0.6 + rand() * 0.5 }; rocks.push(t); if (t.s > 0.7) addBlock(x, z, t.s * 0.85); }
@@ -446,12 +446,13 @@ export function create(root, api) {
     const tint = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
     // the sandstone world (tools/blender/sandstone_kit.py): red-and-gold stone with moss in the cracks, carved jaali,
     // crimson and indigo banners in the wind, a carved wooden door, and plaster-pale domes
-    const AM = { stone: REALS.sandstonePBR(tint(0xe8d2bc), 0.45, 1.3), wood: REALS.triplanarPBR(tint(0x8a5a3a), 'wood', 0.5, 1.1), tile: REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xe6d3b0, roughness: 0.9 }), 'sand', 0.8, 0.5),   // lime-plaster domes
+    const AM = { stone: REALS.sandstonePBR(tint(0xe8d2bc), 0.45, 1.3), wood: REALS.triplanarPBR(tint(0x8a5a3a), 'wood', 0.5, 1.1), tile: REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xe6d3b0, roughness: 0.9 }), 'sand', 0.35, 0.15),   // smooth lime-plaster domes
+      trim: REALS.sandstonePBR(tint(0xf4e6d4), 0.7, 1.0, 0.4, false),   // the carved arches, string courses and rosettes: a paler, finer stone
       jaali: REALS.jaaliMat(), red: REALS.bannerMat(0x7a1c1c, WIND.uTime), indigo: REALS.bannerMat(0x2a3480, WIND.uTime) };
     Object.values(AM).forEach(addOccluderFade);
     const ban = k => [[`${k}_banner_red`, 'red'], [`${k}_banner_indigo`, 'indigo']];
-    const PIECES = { house: [['house', 'stone'], ['house_roof', 'tile'], ['house_wood', 'wood'], ['house_jaali', 'jaali'], ...ban('house')], tower: [['tower', 'stone'], ['tower_roof', 'tile'], ['tower_posts', 'stone'], ['tower_jaali', 'jaali'], ...ban('tower')],
-      ruin_wall: [['ruin_wall', 'stone'], ['ruin_wall_jaali', 'jaali']], ruin_arch: [['ruin_arch', 'stone'], ...ban('ruin_arch')], stairs: [['stairs', 'stone']] };
+    const PIECES = { house: [['house', 'stone'], ['house_trim', 'trim'], ['house_roof', 'tile'], ['house_wood', 'wood'], ['house_jaali', 'jaali'], ...ban('house')], tower: [['tower', 'stone'], ['tower_trim', 'trim'], ['tower_roof', 'tile'], ['tower_posts', 'stone'], ['tower_jaali', 'jaali'], ...ban('tower')],
+      ruin_wall: [['ruin_wall', 'stone'], ['ruin_wall_trim', 'trim'], ['ruin_wall_jaali', 'jaali']], ruin_arch: [['ruin_arch', 'stone'], ...ban('ruin_arch')], stairs: [['stairs', 'stone']] };
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
     const archG = new THREE.Group(); landmarks.add(archG);
     for (const kind in PIECES) {

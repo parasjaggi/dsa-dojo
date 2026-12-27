@@ -10,7 +10,7 @@
 #   braziers    a brass bowl on a tripod with its fire
 # Jaali panels and banners carry UVs (the jaali pattern is a cut-out texture, so the lattice costs no triangles); the
 # stone itself is wrapped in the game's triplanar sandstone.
-for n in ('jaali', 'cloth_red', 'cloth_indigo', 'brass'): MATS[n] = bpy.data.materials.new(n)
+for n in ('jaali', 'cloth_red', 'cloth_indigo', 'brass', 'trim'): MATS[n] = bpy.data.materials.new(n)
 
 def mesh_obj(name, verts, faces, uvs=None):
     me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.update()
@@ -76,7 +76,7 @@ def arch_frame(w_open, spring, outer_w, outer_h, thick, cusps=7, cusp=0.07, shoe
     F.append((fb, fb + 1, bb + 1, bb)); F.append((fb + last, bb + last, bb + last + 1, fb + last + 1))   # the feet
     o = mesh_obj('arch', V, F); fix_normals(o); return o
 
-def jaali(w, h, density=0.42):
+def jaali(w, h, density=0.28):
     """A flat panel for the jaali lattice, in the XZ plane, UVs in pattern repeats (the texture tiles)."""
     V = [(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, 0, h), (-w / 2, 0, h)]
     uv = [(0, 0), (w / density, 0), (w / density, h / density), (0, h / density)]
@@ -165,12 +165,12 @@ WIN = [(-2.0, -1.0, 0.9, 2.2), (1.0, 2.0, 0.9, 2.2)]
 for side, (cx, cy, rot, ln) in enumerate(((0, -2.0, 0, 5.85), (0, 2.0, 0, 5.85), (-2.7, 0, math.pi / 2, 3.55), (2.7, 0, math.pi / 2, 3.55))):
     holes = [(-0.75, 0.75, -0.1, 2.0)] + WIN if side == 0 else [(-0.5, 0.5, 0.9, 2.2)] if side > 1 else WIN
     hs.append(slab(-ln / 2, ln / 2, B0, B0 + 2.85, 0.45, [(a, b, c + B0, d + B0) for a, b, c, d in holes], cx, cy, rot))
-hs.append(place(arch_frame(1.5, 1.75, 2.1, 2.85, 0.6, cusps=7, cusp=0.13, segs=34), 0, -2.0, B0))            # the door's scalloped horseshoe arch
+HT = [place(arch_frame(1.5, 1.75, 2.1, 2.85, 0.6, cusps=7, cusp=0.13, segs=34), 0, -2.0, B0)]   # carved trim: a paler, finer stone            # the door's scalloped horseshoe arch
 JA = []
 def window(x, y, rot, w=1.0, h=1.25):
     """A jaali window: a cusped arch frame with the lattice set in it."""
     fr = place(arch_frame(w, h - w / 2, w + 0.3, h + 0.24, 0.52, cusps=5, cusp=0.09, shoe=0.2, segs=26), 0, 0, 0)
-    hs.append(place(fr, x, y, B0 + 0.86, rot)); JA.append(place(jaali(w, h), x, y, B0 + 0.86, rot))
+    HT.append(place(fr, x, y, B0 + 0.86, rot)); JA.append(place(jaali(w, h), x, y, B0 + 0.86, rot))
 window(-1.5, -2.0, 0); window(1.5, -2.0, 0)
 window(-2.7, 0, math.pi / 2, 1.0); window(2.7, 0, math.pi / 2, 1.0); window(-1.5, 2.0, 0); window(1.5, 2.0, 0)
 EAVE = B0 + 2.85
@@ -178,7 +178,7 @@ hs.append(block((0, 0, EAVE + 0.06), (6.2, 4.8, 0.12), 0, 0.03))                
 hs.append(block((0, 0, EAVE - 0.06), (5.7, 4.3, 0.12), 0, 0.02))
 for x in (-2.3, -1.15, 0.0, 1.15, 2.3):
     for sy in (-1, 1): hs.append(block((x, sy * 2.22, EAVE - 0.2), (0.14, 0.34, 0.3), 0, 0))   # its brackets
-hs += [block((0, 0, EAVE + 0.17), (6.0, 4.6, 0.1), 0, 0), block((0, 0, EAVE + 0.25), (6.1, 4.7, 0.06), 0, 0)]   # a moulded string course under the parapet
+HT += [block((0, 0, EAVE + 0.17), (6.0, 4.6, 0.1), 0, 0), block((0, 0, EAVE + 0.25), (6.1, 4.7, 0.06), 0, 0)]   # a moulded string course under the parapet
 K0 = EAVE + 0.28
 hs += merlons(-3.0, 3.0, -2.25, K0, 0.22, R) + merlons(-3.0, 3.0, 2.25, K0, 0.22, R)
 hs += turn(merlons(-2.2, 2.2, 0, K0, 0.22, R), -2.95, 0, math.pi / 2) + turn(merlons(-2.2, 2.2, 0, K0, 0.22, R), 2.95, 0, math.pi / 2)
@@ -194,10 +194,11 @@ def rosette(x, y, z, rot=0.0):
     out = [p, d]
     for o in out: o.location.x += x; o.location.y += y; o.location.z += z
     return out
-for x in (-1.5, 1.5): hs += rosette(x, -2.26, B0 + 2.55)
+for x in (-1.5, 1.5): HT += rosette(x, -2.26, B0 + 2.55)
 for x, y in ((-0.75, -0.75), (0.75, -0.75), (0.75, 0.75), (-0.75, 0.75)): hs.append(block((x, y, EAVE + 0.82), (0.17, 0.17, 1.4), 0, 0))   # the kiosk's pillars
 hs.append(block((0, 0, EAVE + 1.58), (1.9, 1.9, 0.14), 0, 0.03))
 join(hs, 'house', 'stone')
+join(HT, 'house_trim', 'trim')
 join(dome(0.85, 0.95, EAVE + 1.62, fluted=12, segs=20, rings=8, name='hdome'), 'house_roof', 'tile', True)
 door = [block((0, -1.98, B0 + 1.15), (1.28, 0.08, 2.3), 0, 0.01)] + [block((x, -2.03, B0 + z), (0.05, 0.04, 0.05), 0, 0) for x in (-0.4, 0, 0.4) for z in (0.5, 1.0, 1.5)]
 join(door, 'house_wood', 'wood')
@@ -210,11 +211,11 @@ tw = [block((0, 0, 0.18), (4.3, 4.3, 0.36), 0, 0.05)]
 for side, (cx, cy, rot, ln) in enumerate(((0, -1.6, 0, 3.7), (0, 1.6, 0, 3.7), (-1.6, 0, math.pi / 2, 2.7), (1.6, 0, math.pi / 2, 2.7))):
     holes = [(-0.62, 0.62, -0.1, 2.25), (-0.45, 0.45, 4.2, 5.35)] if side < 2 else [(-0.45, 0.45, 4.2, 5.35)]
     tw.append(slab(-ln / 2, ln / 2, 0.36, 6.66, 0.5, [(a, b, c + 0.36, d + 0.36) for a, b, c, d in holes], cx, cy, rot))
-tw.append(block((0, 0, 3.55), (3.95, 3.95, 0.14), 0, 0)); tw.append(block((0, 0, 3.66), (3.85, 3.85, 0.08), 0, 0))   # a string course round the tower
+TT = [place(arch_frame(1.4, 1.95, 1.9, 3.0, 0.64, cusps=7, cusp=0.12, segs=34), 0, sy * 1.6, 0.36) for sy in (-1, 1)]   # the passage
 TJ = []
-for sy in (-1, 1): tw.append(place(arch_frame(1.4, 1.95, 1.9, 3.0, 0.64, cusps=7, cusp=0.12, segs=34), 0, sy * 1.6, 0.36))   # the passage
+TT += [block((0, 0, 3.55), (3.95, 3.95, 0.14), 0, 0), block((0, 0, 3.66), (3.85, 3.85, 0.08), 0, 0)]   # a string course round the tower
 for (x, y, rot) in ((0, -1.6, 0), (0, 1.6, 0), (-1.6, 0, math.pi / 2), (1.6, 0, math.pi / 2)):
-    fr = place(arch_frame(0.9, 0.7, 1.2, 1.36, 0.56, cusps=5, cusp=0.09, shoe=0.2, segs=34), 0, 0, 0); tw.append(place(fr, x, y, 4.5, rot))
+    fr = place(arch_frame(0.9, 0.7, 1.2, 1.36, 0.56, cusps=5, cusp=0.09, shoe=0.2, segs=34), 0, 0, 0); TT.append(place(fr, x, y, 4.5, rot))
     TJ.append(place(jaali(0.9, 1.15), x, y, 4.5, rot))
 TOP = 6.66
 tw.append(block((0, 0, TOP + 0.06), (4.2, 4.2, 0.14), 0, 0.03))
@@ -222,6 +223,7 @@ for sy in (-1, 1): tw += merlons(-2.0, 2.0, sy * 1.95, TOP + 0.13, 0.25, R)
 for sx in (-1, 1): tw += turn(merlons(-1.7, 1.7, 0, TOP + 0.13, 0.25, R), sx * 1.95, 0, math.pi / 2)
 tw.append(block((0, 0, TOP + 0.45), (2.4, 2.4, 0.6), 0, 0.04))          # the dome's drum
 join(tw, 'tower', 'stone')
+join(TT, 'tower_trim', 'trim')
 join(dome(1.25, 1.8, TOP + 0.75, fluted=16, segs=24, rings=9, name='tdome'), 'tower_roof', 'tile', True)
 pin = []
 for x, y in ((-1.85, -1.85), (1.85, -1.85), (1.85, 1.85), (-1.85, 1.85)):   # corner pinnacles: a post and a small dome
@@ -235,14 +237,15 @@ join([banner_at(0.6, 2.4, x, -2.0, TOP - 0.05, 0) for x in (1.2,)] + [banner_at(
 
 # ---------- ruin_wall: a broken arcade screen ----------
 rw = [block((0, 0, -0.15), (6.6, 1.0, 0.4), 0, 0.06), block((0, 0, 0.12), (6.3, 0.85, 0.16), 0, 0.03)]
-WJ = []
+WJ = []; WT = []
 for i, x in enumerate((-2.1, 0.0, 2.1)):
-    rw.append(place(arch_frame(1.4, 1.55, 2.1, 2.75 if i != 2 else 2.2, 0.55, cusps=7, cusp=0.11, segs=30), x, 0, 0.2))
+    WT.append(place(arch_frame(1.4, 1.55, 2.1, 2.75 if i != 2 else 2.2, 0.55, cusps=7, cusp=0.11, segs=30), x, 0, 0.2))
     WJ.append(place(jaali(1.4, 2.0 if i != 1 else 1.1), x, 0, 0.2 if i != 1 else 1.1))   # the middle bay's lower half has fallen in
 for x in (-3.15, 3.15): rw += [block((x, 0, 1.6), (0.32, 0.7, 2.8), 0, 0.04)]
 rw += [b for b in merlons(-3.2, 1.0, 0, 2.95, 0.5, R)]                        # the cresting, broken off at one end
 for k in range(5): rw.append(block((2.4 + R.uniform(-0.8, 0.8), R.uniform(-1.4, 1.4), 0.12), (R.uniform(0.3, 0.6), R.uniform(0.3, 0.5), R.uniform(0.2, 0.35)), R.uniform(0, 3), 0.04, 0.2, R))   # fallen stones
 join(rw, 'ruin_wall', 'stone')
+join(WT, 'ruin_wall_trim', 'trim')
 join(WJ, 'ruin_wall_jaali', 'jaali')
 
 # ---------- ruin_arch: a grand scalloped horseshoe gateway ----------

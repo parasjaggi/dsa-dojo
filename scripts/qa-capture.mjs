@@ -131,14 +131,14 @@ try {
   }, 8);
   // the gate tower or grand gateway across the low sun, with its long shadow: try a few sides and take the first one
   // whose line of sight to the building is clear of trees and rocks (the world's solid circles)
-  await shot('live-courtyard.png', { dist: -3, side: 1.2, h: 2.2, look: 4.2 }, async () => {
+  await shot('live-courtyard.png', { dist: -5, side: 1.5, h: 1.7, look: 2.2 }, async () => {
     await page.evaluate(() => { const t = world._t, p = t.player, ts = t.ARCH.filter(a => a.kind === 'tower' || a.kind === 'ruin_arch'); if (!ts.length) return;
       const a = ts.reduce((b, c) => (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < Math.hypot(b.x - p.pos.x, b.z - p.pos.z) ? c : b));
       const clear = (cx, cz) => t.solids.every(([sx, sz, r]) => { if (Math.hypot(sx - a.x, sz - a.z) < 6) return true;
         const dx = a.x - cx, dz = a.z - cz, L = Math.hypot(dx, dz), u = Math.max(0, Math.min(1, ((sx - cx) * dx + (sz - cz) * dz) / (L * L)));
         return Math.hypot(cx + dx * u - sx, cz + dz * u - sz) > r + 0.4; });
       let off = 0.9;
-      for (const o of [0.9, -0.9, 1.6, -1.6, 0.3, 2.4, -2.4, 3.1]) { const cx = a.x + Math.sin(a.yaw + o) * 13, cz = a.z + Math.cos(a.yaw + o) * 13; if (clear(cx, cz) && t.walkable(a.x + Math.sin(a.yaw + o) * 10, a.z + Math.cos(a.yaw + o) * 10)) { off = o; break; } }
+      for (const o of [0.9, -0.9, 1.6, -1.6, 0.3, 2.4, -2.4, 3.1]) { const cx = a.x + Math.sin(a.yaw + o) * 15, cz = a.z + Math.cos(a.yaw + o) * 15; if (clear(cx, cz) && t.walkable(a.x + Math.sin(a.yaw + o) * 10, a.z + Math.cos(a.yaw + o) * 10)) { off = o; break; } }
       const fx = Math.sin(a.yaw + off), fz = Math.cos(a.yaw + off); p.pos.set(a.x + fx * 10, p.pos.y, a.z + fz * 10); p.faceDir.set(-fx, -fz); });
     await frames(4);
   }, 8);
