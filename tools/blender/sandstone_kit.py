@@ -97,10 +97,17 @@ def banner(w, length, rows=10, point=0.25):
     o = mesh_obj('banner', V, F, UV)
     sd = o.modifiers.new('s', 'SOLIDIFY'); sd.thickness = 0.012; return o
 
-def merlons(x0, x1, y, z, depth, R, w=0.32, gap=0.22, h=0.34):
+def kangura(cx, y, z, w, depth, h):
+    """One kangura: the stepped, pointed merlon of Indian and Persian parapets (a two-step shoulder and a pointed tip)."""
+    prof = [(-w / 2, 0), (w / 2, 0), (w / 2, h * 0.45), (w * 0.32, h * 0.45), (w * 0.32, h * 0.72), (0, h), (-w * 0.32, h * 0.72), (-w * 0.32, h * 0.45), (-w / 2, h * 0.45)]
+    n = len(prof); V = [(cx + x, yy, z + zz) for yy in (y - depth / 2, y + depth / 2) for x, zz in prof]
+    F = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    o = mesh_obj('kangura', V, F); fix_normals(o); return o
+
+def merlons(x0, x1, y, z, depth, R, w=0.32, gap=0.22, h=0.42):
     out = []; x = x0 + gap / 2
     while x + w <= x1 + 1e-3:
-        out.append(block((x + w / 2, y, z + h / 2), (w, depth, h), 0, 0.03)); x += w + gap
+        out.append(kangura(x + w / 2, y, z, w, depth, h)); x += w + gap
     return out
 
 def turn(objs, cx, cy, rot):
@@ -128,6 +135,20 @@ def dome(r, h, z, fluted=0, segs=24, rings=10, name='dome'):
     bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=r * 0.05, radius2=0.0, depth=r * 0.4, location=(0, 0, top + r * 0.3)); f2 = act()
     return [o, f1, f2]
 
+def slab(x0, x1, z0, z1, thick, holes=(), cx=0.0, cy=0.0, rot=0.0):
+    """A solid wall slab from x0 to x1 and z0 to z1 (in its own frame), with rectangular openings cut through it, turned
+    by rot and moved to (cx, cy). The block joints are the game shader's work, so a wall costs a few dozen triangles."""
+    w = block(((x0 + x1) / 2, 0, (z0 + z1) / 2), (x1 - x0, thick, z1 - z0), 0, 0)
+    for (a, b, c, d) in holes:
+        cut = block(((a + b) / 2, 0, (c + d) / 2), (b - a, thick + 0.4, d - c), 0, 0)
+        m = w.modifiers.new('cut', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = cut; m.solver = 'EXACT'
+        bpy.ops.object.select_all(action='DESELECT'); w.select_set(True); bpy.context.view_layer.objects.active = w; bpy.ops.object.modifier_apply(modifier='cut')
+        bpy.data.objects.remove(cut)
+    w.location.x += cx; w.location.y += cy
+    if rot: bpy.ops.object.select_all(action='DESELECT'); w.select_set(True); bpy.context.view_layer.objects.active = w; w.rotation_euler.z = rot
+    if rot: w.location = (cx + (w.location.x - cx) * math.cos(rot) - (w.location.y - cy) * math.sin(rot), cy + (w.location.x - cx) * math.sin(rot) + (w.location.y - cy) * math.cos(rot), w.location.z)
+    return w
+
 R = random.Random(21)
 def banner_at(w, length, x, y, z, rot):
     o = banner(w, length); bpy.context.view_layer.objects.active = o; o.select_set(True)
@@ -140,17 +161,15 @@ def activate_apply(o):
 B0 = 0.54   # top of the plinth
 hs = [block((0, 0, 0.15), (6.7, 5.5, 0.3), 0, 0.05), block((0, 0, 0.42), (6.1, 4.9, 0.24), 0, 0.04)]   # the stepped plinth
 hs += [block((0, -3.05, 0.1), (2.5, 0.5, 0.2), 0, 0.03), block((0, -2.85, 0.22), (2.2, 0.4, 0.44), 0, 0.03)]   # steps up to the door
-W0 = len(hs)
-for side, (cx, cy, rot, ln) in enumerate(((0, -2.0, 0, 5.4), (0, 2.0, 0, 5.4), (-2.7, 0, math.pi / 2, 3.6), (2.7, 0, math.pi / 2, 3.6))):
-    win = ((-2.0, -1.0, 0.9, 2.2), (1.0, 2.0, 0.9, 2.2))
-    gaps = ((-0.95, 0.95, 0, 9),) + win if side == 0 else ((-0.55, 0.55, 0.9, 2.2),) if side > 1 else win
-    hs += turn([b for b in wall_blocks(-ln / 2, ln / 2, 0, 2.85, 0.45, R, gaps=gaps)], cx, cy, rot)
-for b in hs[W0:]: b.location.z += B0
-hs.append(place(arch_frame(1.5, 1.75, 2.1, 2.85, 0.56, cusps=7), 0, -2.0, B0))            # the door's scalloped horseshoe arch
+WIN = [(-2.0, -1.0, 0.9, 2.2), (1.0, 2.0, 0.9, 2.2)]
+for side, (cx, cy, rot, ln) in enumerate(((0, -2.0, 0, 5.85), (0, 2.0, 0, 5.85), (-2.7, 0, math.pi / 2, 3.55), (2.7, 0, math.pi / 2, 3.55))):
+    holes = [(-0.75, 0.75, -0.1, 2.0)] + WIN if side == 0 else [(-0.5, 0.5, 0.9, 2.2)] if side > 1 else WIN
+    hs.append(slab(-ln / 2, ln / 2, B0, B0 + 2.85, 0.45, [(a, b, c + B0, d + B0) for a, b, c, d in holes], cx, cy, rot))
+hs.append(place(arch_frame(1.5, 1.75, 2.1, 2.85, 0.56, cusps=7, segs=34), 0, -2.0, B0))            # the door's scalloped horseshoe arch
 JA = []
 def window(x, y, rot, w=1.0, h=1.25):
     """A jaali window: a cusped arch frame with the lattice set in it."""
-    fr = place(arch_frame(w, h - w / 2, w + 0.22, h + 0.18, 0.5, cusps=5, cusp=0.045, shoe=0.15), 0, 0, 0)
+    fr = place(arch_frame(w, h - w / 2, w + 0.3, h + 0.24, 0.52, cusps=5, cusp=0.05, shoe=0.15, segs=26), 0, 0, 0)
     hs.append(place(fr, x, y, B0 + 0.86, rot)); JA.append(place(jaali(w, h), x, y, B0 + 0.86, rot))
 window(-1.5, -2.0, 0); window(1.5, -2.0, 0)
 window(-2.7, 0, math.pi / 2, 1.0); window(2.7, 0, math.pi / 2, 1.0); window(-1.5, 2.0, 0); window(1.5, 2.0, 0)
@@ -158,14 +177,14 @@ EAVE = B0 + 2.85
 hs.append(block((0, 0, EAVE + 0.06), (6.2, 4.8, 0.12), 0, 0.03))                          # the chhajja: a deep eave
 hs.append(block((0, 0, EAVE - 0.06), (5.7, 4.3, 0.12), 0, 0.02))
 for x in (-2.3, -1.15, 0.0, 1.15, 2.3):
-    for sy in (-1, 1): hs.append(block((x, sy * 2.22, EAVE - 0.2), (0.14, 0.34, 0.3), 0, 0.02))   # its brackets
+    for sy in (-1, 1): hs.append(block((x, sy * 2.22, EAVE - 0.2), (0.14, 0.34, 0.3), 0, 0))   # its brackets
 hs += merlons(-3.0, 3.0, -2.25, EAVE + 0.12, 0.22, R) + merlons(-3.0, 3.0, 2.25, EAVE + 0.12, 0.22, R)
 hs += turn(merlons(-2.2, 2.2, 0, EAVE + 0.12, 0.22, R), -2.95, 0, math.pi / 2) + turn(merlons(-2.2, 2.2, 0, EAVE + 0.12, 0.22, R), 2.95, 0, math.pi / 2)
-for x, y in ((-0.75, -0.75), (0.75, -0.75), (0.75, 0.75), (-0.75, 0.75)): hs.append(block((x, y, EAVE + 0.82), (0.17, 0.17, 1.4), 0, 0.02))   # the kiosk's pillars
+for x, y in ((-0.75, -0.75), (0.75, -0.75), (0.75, 0.75), (-0.75, 0.75)): hs.append(block((x, y, EAVE + 0.82), (0.17, 0.17, 1.4), 0, 0))   # the kiosk's pillars
 hs.append(block((0, 0, EAVE + 1.58), (1.9, 1.9, 0.14), 0, 0.03))
 join(hs, 'house', 'stone')
-join(dome(0.85, 0.95, EAVE + 1.62, fluted=12, name='hdome'), 'house_roof', 'tile', True)
-door = [block((0, -1.98, B0 + 1.15), (1.28, 0.08, 2.3), 0, 0.01)] + [block((x, -2.03, B0 + z), (0.05, 0.04, 0.05), 0, 0.005) for x in (-0.4, 0, 0.4) for z in (0.5, 1.0, 1.5)]
+join(dome(0.85, 0.95, EAVE + 1.62, fluted=12, segs=20, rings=8, name='hdome'), 'house_roof', 'tile', True)
+door = [block((0, -1.98, B0 + 1.15), (1.28, 0.08, 2.3), 0, 0.01)] + [block((x, -2.03, B0 + z), (0.05, 0.04, 0.05), 0, 0) for x in (-0.4, 0, 0.4) for z in (0.5, 1.0, 1.5)]
 join(door, 'house_wood', 'wood')
 join(JA, 'house_jaali', 'jaali')
 join([banner_at(0.55, 1.9, x, -2.42, EAVE - 0.05, 0) for x in (-2.0,)] + [banner_at(0.55, 1.9, x, 2.42, EAVE - 0.05, math.pi) for x in (2.0,)], 'house_banner_red', 'cloth_red')
@@ -173,14 +192,13 @@ join([banner_at(0.55, 1.9, x, -2.42, EAVE - 0.05, 0) for x in (2.0,)] + [banner_
 
 # ---------- tower: a gate tower ----------
 tw = [block((0, 0, 0.18), (4.3, 4.3, 0.36), 0, 0.05)]
-for side, (cx, cy, rot, ln) in enumerate(((0, -1.6, 0, 3.6), (0, 1.6, 0, 3.6), (-1.6, 0, math.pi / 2, 2.6), (1.6, 0, math.pi / 2, 2.6))):
-    gaps = ((-0.75, 0.75, 0, 2.9), (-0.45, 0.45, 4.2, 5.4)) if side < 2 else ((-0.45, 0.45, 4.2, 5.4),)
-    tw += turn(wall_blocks(-ln / 2, ln / 2, 0, 6.3, 0.5, R, gaps=gaps), cx, cy, rot)
-for b in tw[1:]: b.location.z += 0.36
+for side, (cx, cy, rot, ln) in enumerate(((0, -1.6, 0, 3.7), (0, 1.6, 0, 3.7), (-1.6, 0, math.pi / 2, 2.7), (1.6, 0, math.pi / 2, 2.7))):
+    holes = [(-0.62, 0.62, -0.1, 2.25), (-0.45, 0.45, 4.2, 5.35)] if side < 2 else [(-0.45, 0.45, 4.2, 5.35)]
+    tw.append(slab(-ln / 2, ln / 2, 0.36, 6.66, 0.5, [(a, b, c + 0.36, d + 0.36) for a, b, c, d in holes], cx, cy, rot))
 TJ = []
-for sy in (-1, 1): tw.append(place(arch_frame(1.4, 1.95, 1.9, 3.0, 0.6, cusps=7), 0, sy * 1.6, 0.36))   # the passage
+for sy in (-1, 1): tw.append(place(arch_frame(1.4, 1.95, 1.9, 3.0, 0.6, cusps=7, segs=34), 0, sy * 1.6, 0.36))   # the passage
 for (x, y, rot) in ((0, -1.6, 0), (0, 1.6, 0), (-1.6, 0, math.pi / 2), (1.6, 0, math.pi / 2)):
-    fr = place(arch_frame(0.9, 0.7, 1.12, 1.3, 0.56, cusps=5, cusp=0.04, shoe=0.15), 0, 0, 0); tw.append(place(fr, x, y, 4.5, rot))
+    fr = place(arch_frame(0.9, 0.7, 1.2, 1.36, 0.56, cusps=5, cusp=0.05, shoe=0.15, segs=34), 0, 0, 0); tw.append(place(fr, x, y, 4.5, rot))
     TJ.append(place(jaali(0.9, 1.15), x, y, 4.5, rot))
 TOP = 6.66
 tw.append(block((0, 0, TOP + 0.06), (4.2, 4.2, 0.14), 0, 0.03))
@@ -188,10 +206,10 @@ for sy in (-1, 1): tw += merlons(-2.0, 2.0, sy * 1.95, TOP + 0.13, 0.25, R)
 for sx in (-1, 1): tw += turn(merlons(-1.7, 1.7, 0, TOP + 0.13, 0.25, R), sx * 1.95, 0, math.pi / 2)
 tw.append(block((0, 0, TOP + 0.45), (2.4, 2.4, 0.6), 0, 0.04))          # the dome's drum
 join(tw, 'tower', 'stone')
-join(dome(1.25, 1.8, TOP + 0.75, fluted=16, name='tdome'), 'tower_roof', 'tile', True)
+join(dome(1.25, 1.8, TOP + 0.75, fluted=16, segs=24, rings=9, name='tdome'), 'tower_roof', 'tile', True)
 pin = []
 for x, y in ((-1.85, -1.85), (1.85, -1.85), (1.85, 1.85), (-1.85, 1.85)):   # corner pinnacles: a post and a small dome
-    pin.append(block((x, y, TOP + 0.55), (0.3, 0.3, 0.8), 0, 0.03)); d = dome(0.22, 0.32, TOP + 0.95, name='pd')
+    pin.append(block((x, y, TOP + 0.55), (0.3, 0.3, 0.8), 0, 0)); d = dome(0.22, 0.32, TOP + 0.95, segs=8, rings=4, name='pd')
     for o in d: o.location.x += x; o.location.y += y
     pin += d
 join(pin, 'tower_posts', 'stone', True)
@@ -203,7 +221,7 @@ join([banner_at(0.6, 2.4, x, -2.0, TOP - 0.05, 0) for x in (1.2,)] + [banner_at(
 rw = [block((0, 0, -0.15), (6.6, 1.0, 0.4), 0, 0.06), block((0, 0, 0.12), (6.3, 0.85, 0.16), 0, 0.03)]
 WJ = []
 for i, x in enumerate((-2.1, 0.0, 2.1)):
-    rw.append(place(arch_frame(1.4, 1.55, 2.1, 2.75 if i != 2 else 2.2, 0.55, cusps=7, cusp=0.055), x, 0, 0.2))
+    rw.append(place(arch_frame(1.4, 1.55, 2.1, 2.75 if i != 2 else 2.2, 0.55, cusps=7, cusp=0.055, segs=30), x, 0, 0.2))
     WJ.append(place(jaali(1.4, 2.0 if i != 1 else 1.1), x, 0, 0.2 if i != 1 else 1.1))   # the middle bay's lower half has fallen in
 for x in (-3.15, 3.15): rw += [block((x, 0, 1.6), (0.32, 0.7, 2.8), 0, 0.04)]
 rw += [b for b in merlons(-3.2, 1.0, 0, 2.95, 0.5, R)]                        # the cresting, broken off at one end

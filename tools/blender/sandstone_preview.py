@@ -30,13 +30,22 @@ def sandstone(t, light=0.0):
     inv = t.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 0.85; t.links.new(ao.outputs['AO'], inv.inputs[1])
     cl = t.nodes.new('ShaderNodeMath'); cl.operation = 'MULTIPLY'; cl.use_clamp = True; cl.inputs[1].default_value = 2.5; t.links.new(inv.outputs[0], cl.inputs[0])
     t.links.new(cl.outputs[0], moss.inputs['Factor']); t.links.new(cr.outputs[0], moss.inputs['A'])
-    t.links.new(moss.outputs['Result'], p.inputs['Base Color']); p.inputs['Roughness'].default_value = 0.88
+    if light < 0.05:   # ashlar coursing, as the game's shader draws it
+        tc = t.nodes.new('ShaderNodeTexCoord'); sx = t.nodes.new('ShaderNodeSeparateXYZ'); t.links.new(tc.outputs['Object'], sx.inputs[0])
+        ad = t.nodes.new('ShaderNodeMath'); ad.operation = 'ADD'; t.links.new(sx.outputs[0], ad.inputs[0]); t.links.new(sx.outputs[1], ad.inputs[1])
+        cb = t.nodes.new('ShaderNodeCombineXYZ'); t.links.new(ad.outputs[0], cb.inputs[0]); t.links.new(sx.outputs[2], cb.inputs[1])
+        bk = t.nodes.new('ShaderNodeTexBrick'); bk.inputs['Scale'].default_value = 1.0; bk.inputs['Mortar Size'].default_value = 0.02
+        bk.inputs['Brick Width'].default_value = 0.9; bk.inputs['Row Height'].default_value = 0.42; t.links.new(cb.outputs[0], bk.inputs['Vector'])
+        mo = t.nodes.new('ShaderNodeMix'); mo.data_type = 'RGBA'; mo.inputs['B'].default_value = (0.2, 0.15, 0.1, 1)
+        t.links.new(bk.outputs['Fac'], mo.inputs['Factor']); t.links.new(moss.outputs['Result'], mo.inputs['A']); t.links.new(mo.outputs['Result'], p.inputs['Base Color'])
+    else: t.links.new(moss.outputs['Result'], p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value = 0.88
     bn = t.nodes.new('ShaderNodeBump'); bn.inputs['Strength'].default_value = 0.35; n2 = t.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 18
     t.links.new(n2.outputs['Fac'], bn.inputs['Height']); t.links.new(bn.outputs[0], p.inputs['Normal']); return p
 def jaali(t):
     p = sandstone(t, 0.04); im = t.nodes.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(JAALI)
     m = t.nodes.new('ShaderNodeMixShader'); tr = t.nodes.new('ShaderNodeBsdfTransparent')
-    t.links.new(im.outputs['Alpha'], m.inputs[0]); t.links.new(tr.outputs[0], m.inputs[1]); t.links.new(p.outputs[0], m.inputs[2]); return m
+    t.links.new(im.outputs['Color'], m.inputs[0]); t.links.new(tr.outputs[0], m.inputs[1]); t.links.new(p.outputs[0], m.inputs[2]); return m
 def flat(c, rough=0.8, metal=0.0, emit=None):
     def b(t):
         p = t.nodes.new('ShaderNodeBsdfPrincipled'); p.inputs['Base Color'].default_value = (*c, 1); p.inputs['Roughness'].default_value = rough; p.inputs['Metallic'].default_value = metal

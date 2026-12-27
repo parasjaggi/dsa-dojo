@@ -96,7 +96,8 @@ tree('broad', 3); tree('pine', 5); tree('dead', 8)
 def block(c, size, rot=0.0, bev=0.04, jitter=0.0, R=None):
     bpy.ops.mesh.primitive_cube_add(size=1, location=c); b = act(); b.scale = size; b.rotation_euler = (0, 0, rot)
     if jitter and R: b.rotation_euler = (R.uniform(-jitter, jitter), R.uniform(-jitter, jitter), rot + R.uniform(-jitter, jitter))
-    m = b.modifiers.new('bv', 'BEVEL'); m.width = bev; m.segments = 1; return b
+    if bev > 0: m = b.modifiers.new('bv', 'BEVEL'); m.width = bev; m.segments = 1
+    return b
 def wall_blocks(x0, x1, z0, z1, thick, R, ruin=0.0, y=0.0, gaps=()):
     out = []; z = z0; row = 0
     while z < z1 - 0.05:

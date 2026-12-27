@@ -102,30 +102,42 @@ export function triplanarPBR(mat, set, scale = 0.25, normalK = 1.0, tint = null)
 // Weathered red-and-gold sandstone: the stone set, tinted per block between a deep red and a pale gold (from a hash of
 // the block's own world cell, so neighbouring blocks differ like quarried stone), with
 // moss growing in the mortar and cracks (where the set's AO is low) and on surfaces that face up.
-export function sandstonePBR(mat, scale = 0.45, normalK = 1.3, light = 0) {
+export function sandstonePBR(mat, scale = 0.45, normalK = 1.8, light = 0, joints = true) {
   triplanarPBR(mat, 'stone', scale, normalK);
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev && prev(sh, r);
-    sh.uniforms.uLight = { value: light };
-    sh.fragmentShader = 'uniform float uLight;\n' + sh.fragmentShader.replace('diffuseColor.rgb *= triTex(tA, tp, tw3).rgb;', `diffuseColor.rgb *= triTex(tA, tp, tw3).rgb;
-      { vec3 cell = floor(vTW * vec3(1.6, 2.0, 1.6)); float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    sh.uniforms.uLight = { value: light }; sh.uniforms.uJoints = { value: joints ? 1 : 0 };
+    sh.vertexShader = 'varying vec3 vLP, vLN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLP = position; vLN = normal;');
+    sh.fragmentShader = 'uniform float uLight, uJoints; varying vec3 vLP, vLN;\n' + sh.fragmentShader.replace('diffuseColor.rgb *= triTex(tA, tp, tw3).rgb;', `diffuseColor.rgb *= triTex(tA, tp, tw3).rgb;
+      { // ashlar coursing in the piece's own space, so the joints follow each wall however the building is turned:
+        // courses 0.42 m high, blocks of varied length, each course offset from the last
+        vec3 an = abs(vLN); vec2 q = an.y > 0.7 ? vLP.xz : vec2(an.x > an.z ? vLP.z : vLP.x, vLP.y);
+        float rowH = 0.55, row = floor(q.y / rowH), L = 0.9 + 0.7 * fract(sin(row * 91.7 + 3.0) * 4375.5), off = fract(row * 0.618) * L;   // dressed ashlar, not brick
+        float col = floor((q.x + off) / L); vec2 f = vec2(fract((q.x + off) / L) * L, fract(q.y / rowH) * rowH);
+        float edge = min(min(f.x, L - f.x), min(f.y, rowH - f.y));
+        float joint = uJoints * (1.0 - smoothstep(0.014, 0.03, edge)), chamfer = uJoints * (1.0 - smoothstep(0.03, 0.07, edge));
+        vec3 cell = uJoints > 0.5 ? vec3(col, row, floor(dot(vLN, vec3(1.0, 3.0, 5.0)))) : floor(vTW * vec3(1.6, 2.0, 1.6));
+        float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
         float big = triTex(tA, vTW * 0.03, tw3).r;                                          // broad colour drift across a wall
-        vec3 red = vec3(1.12, 0.68, 0.5), gold = vec3(1.26, 1.02, 0.7);
-        diffuseColor.rgb *= mix(red, gold, clamp(h * 0.7 + big * 0.6 - 0.1 + uLight, 0.0, 1.0));
+        vec3 red = vec3(0.92, 0.52, 0.38), gold = vec3(1.18, 0.98, 0.66);
+        diffuseColor.rgb *= mix(red, gold, clamp(h * 1.0 + big * 0.5 - 0.25 + uLight, 0.0, 1.0));
         float crevice = smoothstep(0.62, 0.32, orm.r), up = smoothstep(0.35, 0.9, normalize(vTN).y);
-        float patchy = smoothstep(0.45, 0.75, triTex(tA, vTW * 0.21 + 3.1, tw3).g);
-        float moss = clamp(crevice * 0.9 + up * patchy * 0.55, 0.0, 1.0) * patchy;
+        float patchy = smoothstep(0.3, 0.6, triTex(tA, vTW * 0.21 + 3.1, tw3).g);
+        float moss = clamp(crevice * 0.9 + up * patchy * 0.55 + smoothstep(0.9, 0.0, vLP.y) * 0.5 * uJoints, 0.0, 1.0) * patchy;   // and in a band along the foot of each wall
+        diffuseColor.rgb *= 1.0 - chamfer * 0.18;                                                   // worn block edges catch less light
+        moss = max(moss, joint * patchy * 0.8);                                                     // and moss creeps along the mortar
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.45, 0.35), joint * 0.6);              // the lime mortar itself
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.2, 0.07) * (0.7 + 0.6 * h), moss * 0.85); }`);
   };
-  keyed(mat, 'sandstone' + light);
+  keyed(mat, 'sandstone' + light + joints);
   return mat;
 }
 // a carved jaali screen: sandstone with the lattice cut out of it (alpha-tested, so it casts lattice shadows too)
 let jaaliTex = null;
 export function jaaliMat() {
   if (!jaaliTex) { jaaliTex = new THREE.TextureLoader().load(BASE + 'jaali.png'); jaaliTex.wrapS = jaaliTex.wrapT = THREE.RepeatWrapping; jaaliTex.anisotropy = 4; }
-  const m = sandstonePBR(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, alphaMap: jaaliTex, alphaTest: 0.5, side: THREE.DoubleSide }), 0.6, 1.0, 0.12);
+  const m = sandstonePBR(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, alphaMap: jaaliTex, alphaTest: 0.5, side: THREE.DoubleSide }), 0.6, 1.0, 0.12, false);
   m.shadowSide = THREE.DoubleSide; return m;
 }
 // crimson and indigo banners that sway in the wind, more the further they hang (uv.y runs 0 at the top to 1 at the tip)
@@ -143,6 +155,12 @@ export function bannerMat(color, timeU) {
       ph += position.x * 1.7;
       transformed.z += (sin(uTime * 2.1 + ph + uv.y * 3.0) * 0.22 + sin(uTime * 3.7 + ph * 1.3 + uv.y * 5.0) * 0.07) * hang * gust;
       transformed.x += sin(uTime * 1.3 + ph) * 0.05 * hang * gust;`);
+    sh.vertexShader = 'varying vec2 vBU;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vBU = uv;');
+    sh.fragmentShader = 'varying vec2 vBU;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float border = 1.0 - smoothstep(0.06, 0.08, min(vBU.x, 1.0 - vBU.x));                       // a gold band down both edges
+      float weave = 0.92 + 0.08 * sin(vBU.x * 260.0) * sin(vBU.y * 700.0);                        // a faint woven texture
+      diffuseColor.rgb *= weave * mix(1.0, 0.7, smoothstep(0.82, 0.95, vBU.y));                  // and a darker hem at the tail
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.43, 0.12), border * 0.9);`);
   };
   keyed(m, 'banner'); return m;
 }
@@ -151,7 +169,7 @@ export function brassMat() { return triplanarPBR(new THREE.MeshStandardMaterial(
 // the brazier's fire: soft additive flames, white-gold at the root fading to red and nothing at the tips, that lick and
 // flicker with each brazier out of step with the others (the bloom pass turns them into a glow)
 export function fireMat(timeU) {
-  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = timeU;
     sh.vertexShader = 'uniform float uTime; varying float vH, vFl;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -166,9 +184,9 @@ export function fireMat(timeU) {
       vH = up / 0.75; vFl = 0.85 + 0.15 * sin(uTime * 17.0 + ph) * sin(uTime * 5.3 + ph * 0.5);`);
     sh.fragmentShader = 'varying float vH, vFl;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float t = clamp(vH, 0.0, 1.0);
-      vec3 fire = mix(vec3(2.6, 1.9, 0.9), vec3(2.2, 0.55, 0.12), smoothstep(0.05, 0.6, t));
+      vec3 fire = mix(vec3(2.0, 1.2, 0.35), vec3(1.6, 0.3, 0.05), smoothstep(0.05, 0.6, t));
       fire = mix(fire, vec3(1.6, 0.5, 0.12), step(vH, 0.001));                     // the coals
-      diffuseColor = vec4(fire * vFl * (1.0 - smoothstep(0.45, 1.0, t)) * 0.55, 1.0);`);
+      diffuseColor = vec4(fire * vFl * (1.0 - smoothstep(0.45, 1.0, t)) * 0.24, 1.0);`);
   };
   keyed(m, 'fire'); m.userData.noAO = true; return m;
 }
