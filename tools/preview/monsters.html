@@ -1,0 +1,27 @@
+<!doctype html><html><head><script type="importmap">{"imports":{"three":"../../assets/vendor/three/three.module.min.js","three/addons/":"../../assets/vendor/three/addons/"}}</script>
+<style>body{margin:0;background:#000}canvas{display:block}</style></head><body><script type="module">
+// Monster preview in the game's own golden-hour light (PR 4): ?k=demon,demon_df shows the creatures side by side,
+// with the game's materials, the golden-hour sky, a sandstone floor and a rim light from behind.
+import * as THREE from 'three';
+import * as REALS from '../../assets/world/realistic.js';
+import { KINDS, loadCreature, makeCreature } from '../../assets/world/creatures.js';
+const q = new URLSearchParams(location.search), kinds = (q.get('k') || 'demon,demon_df').split(','), yaw = +(q.get('yaw') || 0.35), anim = q.get('a') || 'idle';
+for (const k of kinds) if (!KINDS.includes(k)) KINDS.push(k);   // preview models sit beside the originals and are not used by the game
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.9; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 200);
+await REALS.loadRealistic(false);
+scene.background = REALS.sky; const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.45;
+const sun = new THREE.DirectionalLight(0xffad62, 3.6); sun.position.copy(REALS.sunDir).multiplyScalar(12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x4656b8, 0x8a5a34, 0.9));
+const rim = new THREE.DirectionalLight(0x9ad8ff, 2.2); rim.position.set(0, 4, -8); scene.add(rim);   // a cool rim from behind, as the game's monsters get
+const g = new THREE.Mesh(new THREE.CircleGeometry(30, 64), REALS.sandstonePBR(new THREE.MeshStandardMaterial({ color: 0xe8d2bc, roughness: 1 }))); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g);
+const made = [];
+for (let i = 0; i < kinds.length; i++) {
+  const gl = await loadCreature(kinds[i]); if (!gl) continue;
+  const c = makeCreature(gl, { height: +(q.get('h') || 2.6), detail: true }); c.root.position.x = (i - (kinds.length - 1) / 2) * 2.4; c.root.rotation.y = yaw * (i ? -1 : 1); scene.add(c.root);
+  if (c.play) c.play(anim); made.push(c);
+}
+for (let i = 0; i < 40; i++) for (const c of made) c.update && c.update(1 / 30);
+cam.position.set(0, +(q.get('ch') || 1.5), +(q.get('cz') || 7.5)); cam.lookAt(0, +(q.get('cy') || 1.35), 0);
+r.render(scene, cam); setTimeout(() => { r.render(scene, cam); window.__done = { n: made.length }; }, 800);
+</script></body></html>
