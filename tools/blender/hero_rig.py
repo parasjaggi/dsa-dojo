@@ -88,7 +88,8 @@ def add_animations_v2(rig):
         f = i * 10; p = i / 8 * T
         k[f] = pose(chest=(0.025 * S(p * 2), 0.02 * S(p), 0), spine=(0.01, 0.015 * S(p), 0.01 * S(p)), hips=(0, -0.02 * S(p), 0.015 * S(p)),
                     head=(0.02 * S(p * 2 + 1), 0.08 * S(p), 0), neck=(0.01, 0.03 * S(p), 0), thigh_L=(0.02 * S(p), 0, 0), thigh_R=(-0.02 * S(p), 0, 0),
-                    shin_L=(-0.04, 0, 0), shin_R=(-0.04, 0, 0), upperarm_L=(0.15 + 0.02 * S(p * 2), 0, 0.2), forearm_L=(0.35 + 0.03 * S(p * 2), 0, 0),
+                    shin_L=(-0.04, 0, 0), shin_R=(-0.04, 0, 0), upperarm_L=(0.15 + 0.02 * S(p * 2), 0, -0.1), forearm_L=(0.35 + 0.03 * S(p * 2), 0, 0),
+                    upperarm_R=(0.15 + 0.02 * S(p * 2 + 1), 0, 0.1), forearm_R=(0.35 + 0.03 * S(p * 2 + 1), 0, 0), hand_R=(0.1, 0, 0),   # arms relaxed by the sides
                     loc=(0.012 * S(p), 0, 0.006 * S(p * 2) - 0.01))
     anim('idle', k)
     # walk and run: 8 keys per cycle; heel strike, contact, passing and push-off with the foot rolling through each
