@@ -185,7 +185,9 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
       const M = opts.maps;
       if (M) {  // armoured hero: per-surface physical materials over the three baked texture sets
-        const m = heroMaterial(src.name, M, opts.glow || 0x4fb8ff, U); U.rimStr.value = 0.12; o.material = m; mats.push(m); return;
+        const m = heroMaterial(src.name, M, opts.glow || 0x4fb8ff, U); U.rimStr.value = 0.12; o.material = m; mats.push(m);
+        if (m.userData.surface === 'glow') { m.emissiveIntensity *= 0.3; m.userData.baseGlow = m.emissiveIntensity; }   // worn inlay that catches the light, not neon
+        return;
       }
       if (src.metalness < 0.5) src.roughness = Math.max(src.roughness, 0.6); mats.push(src); return;
     }
@@ -250,7 +252,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   // ---------- afterimages ----------
   const ghosts = [], ghostBones = [];
   for (let i = 0; i < 4; i++) {
-    const g = SU.clone(gltf.scene), gm = new THREE.MeshBasicMaterial({ color: kind === 'dp' ? 0xff8a40 : 0x66e8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const g = SU.clone(gltf.scene), gm = new THREE.MeshBasicMaterial({ color: opts.maps ? 0x6a6258 : kind === 'dp' ? 0xff8a40 : 0x66e8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });   // in the realistic look a dash leaves a faint dusty blur, not a neon copy
     g.traverse(o => { if (o.isMesh) { o.material = gm; o.frustumCulled = false; o.userData.noAO = true; } });
     const bmap = {}; g.traverse(o => { if (o.isBone) bmap[o.name] = o; });
     g.visible = false; scene.add(g); ghosts.push({ g, gm, life: 0 }); ghostBones.push(bmap);
@@ -352,7 +354,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     U.flash.value = s.hurt > 0 ? clamp(s.hurt * 3, 0, 0.7) : 0;
     const aw = s.awaken || 0; S.awaken += (aw - S.awaken) * Math.min(1, dt * 5);
     auraMat.uniforms.uOn.value = S.awaken; auraMat.uniforms.uTime.value = t; aura.visible = S.awaken > 0.02;
-    U.rim.value.set(aw > 0 ? (kind === 'dp' ? 0xffd040 : 0xffffff) : (kind === 'dp' ? 0xffb070 : 0x9ff0ff)); U.rimStr.value = (opts.maps ? 0.12 : 0.9) + S.awaken * (opts.maps ? 0.5 : 1.1);
+    U.rim.value.set(aw > 0 ? (kind === 'dp' ? 0xffd040 : 0xffffff) : opts.maps ? 0xe0d2b8 : (kind === 'dp' ? 0xffb070 : 0x9ff0ff)); U.rimStr.value = (opts.maps ? 0.12 : 0.9) + S.awaken * (opts.maps ? 0.5 : 1.1);
     if (opts.maps) for (const m of mats) m.emissiveIntensity = (m.userData.baseGlow || 2.2) + S.awaken * 4;
     model.visible = !s.blink;
     if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = s.dead ? 0.2 : 0.35; blob.visible = root.visible; }
