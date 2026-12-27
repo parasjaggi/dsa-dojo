@@ -21,8 +21,10 @@ export function loadHeroMaps(low = false) {
   const ld = (n, srgb) => LOAD.track(L.loadAsync(base + n + '.jpg').then(t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }));
   const det = n => L.loadAsync(base + 'detail_' + n + '.jpg').then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; });
   const R = ['body', 'armor', 'head'];
-  heroMaps = Promise.all([...R.flatMap(r => [ld(r + '_albedo' + sfx, true), ld(r + '_normal' + sfx), ld(r + '_orm' + sfx), ld(r + '_glow' + sfx, true)]), det('weave'), det('grain'), det('brushed')])
-    .then(a => { const M = { low }; R.forEach((r, i) => { M[r] = { albedo: a[i * 4], normal: a[i * 4 + 1], orm: a[i * 4 + 2], glow: a[i * 4 + 3] }; }); M.detail = { weave: a[12], grain: a[13], brushed: a[14] };
+  // the hair cards' strand mask (fine tapered strands), read through the cards' second UV set
+  const strand = LOAD.track(L.loadAsync(base + 'strand_alpha.png').then(t => { t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 1; t.anisotropy = 8; return t; }));
+  heroMaps = Promise.all([...R.flatMap(r => [ld(r + '_albedo' + sfx, true), ld(r + '_normal' + sfx), ld(r + '_orm' + sfx), ld(r + '_glow' + sfx, true)]), det('weave'), det('grain'), det('brushed'), strand])
+    .then(a => { const M = { low }; R.forEach((r, i) => { M[r] = { albedo: a[i * 4], normal: a[i * 4 + 1], orm: a[i * 4 + 2], glow: a[i * 4 + 3] }; }); M.detail = { weave: a[12], grain: a[13], brushed: a[14] }; M.strand = a[15];
       // the hero opens with 1K maps; a capable device swaps in the 2K ones a few seconds later, in place
       if (!low) setTimeout(() => R.forEach(r => ['albedo', 'normal', 'orm', 'glow'].forEach(k => { const im = new Image(); im.decoding = 'async'; im.onload = () => { const t = M[r][k]; t.image = im; t.needsUpdate = true; }; im.src = base + r + '_' + k + '.jpg'; })), 6000);
       return M; });
@@ -30,9 +32,11 @@ export function loadHeroMaps(low = false) {
 }
 // surface by surface: cloth has a soft sheen, leather a thin clear coat, metal a stretched (anisotropic) brushed highlight
 const SURF = {
-  cloth: { detail: 'weave', scale: 38, k: 0.55, phys: m => { m.sheen = 1; m.sheenColor = new THREE.Color(0x58688c); m.sheenRoughness = 0.55; } },
-  hair: { detail: 'weave', scale: 6, k: 0.3, phys: m => { m.sheen = 0.7; m.sheenColor = new THREE.Color(0x6c5c86); m.sheenRoughness = 0.35; m.anisotropy = 0.6; } },
-  leather: { detail: 'grain', scale: 30, k: 0.5, phys: m => { m.clearcoat = 0.35; m.clearcoatRoughness = 0.38; } },
+  cloth: { detail: 'weave', scale: 38, k: 0.8, phys: m => { m.sheen = 1; m.sheenColor = new THREE.Color(0x58688c); m.sheenRoughness = 0.55; } },
+  strand: { detail: null, phys: m => { m.sheen = 0.25; m.sheenColor = new THREE.Color(0x3a3448); m.sheenRoughness = 0.5; m.specularIntensity = 0.2; m.envMapIntensity = 0.4; } },
+  spark: { detail: null, phys: () => {} },
+  hair: { detail: 'weave', scale: 6, k: 0.2, phys: m => { m.sheen = 0.25; m.sheenColor = new THREE.Color(0x3a3448); m.sheenRoughness = 0.5; m.specularIntensity = 0.2; m.envMapIntensity = 0.4; } },
+  leather: { detail: 'grain', scale: 30, k: 0.8, phys: m => { m.clearcoat = 0.35; m.clearcoatRoughness = 0.38; } },
   armor: { detail: 'brushed', scale: 22, k: 0.35, phys: m => { m.anisotropy = 0.45; m.anisotropyRotation = Math.PI / 2; } },
   blade: { detail: 'brushed', scale: 40, k: 0.25, phys: m => { m.anisotropy = 0.8; } },
   glow: { detail: null, phys: () => {} },
@@ -43,9 +47,12 @@ const SURF = {
 };
 export function heroMaterial(name, M, glow, U) {
   const [reg, type] = (name || 'body.cloth').split('.'), T = M[reg] || M.body, S = SURF[type] || SURF.cloth;
-  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : type === 'skin' || type === 'eye' || type === 'iris' ? 0 : 2.2 };
+  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : type === 'strand' ? 3 : type === 'skin' || type === 'eye' || type === 'iris' ? 0 : 2.2 };
+  if (type === 'strand' && M.strand) Object.assign(P, { alphaMap: M.strand, alphaTest: 0.42, side: THREE.DoubleSide });   // see-through hair cards: fine strands, soft tips
+  if (type === 'spark') Object.assign(P, { emissive: new THREE.Color(0xffffff), emissiveMap: null, emissiveIntensity: 1.6 });   // the catchlight in each eye
   const m = M.low ? new THREE.MeshStandardMaterial(P) : new THREE.MeshPhysicalMaterial(P);
   if (!M.low) S.phys(m);
+  m.aoMapIntensity = reg === 'head' ? 0.0 : 0.6;   // the face and mask use their lighting alone (no baked occlusion patches); cloth and armour keep a soft contact shade
   m.userData.surface = type; m.userData.baseGlow = P.emissiveIntensity;
   const detail = !M.low && S.detail ? M.detail[S.detail] : null;
   m.onBeforeCompile = sh => {
@@ -71,18 +78,22 @@ export function makeSprings(bones, root) {
     chains.push({ stiff, drag, joints: list.map((b, i) => ({ b, len: (list[i + 1] ? list[i + 1].position.length() : list[i].position.length() || 0.1) || 0.1, tail: null, prev: null, rest: b.quaternion.clone() })) });
   }
   const cols = [['chest', 0.2, 0.02], ['spine', 0.18, 0], ['hips', 0.19, -0.02], ['thighL', 0.12, -0.18], ['thighR', 0.12, -0.18], ['shinL', 0.1, 0.0], ['shinR', 0.1, 0.0]].filter(c => bones[c[0]]).map(([n, r, dy]) => ({ b: bones[n], r, dy }));
+  const _root = new THREE.Vector3(), _rootPrev = new THREE.Vector3(), _d = new THREE.Vector3(); let rooted = false;
   const _c = new THREE.Vector3(), _h = new THREE.Vector3(), _t = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), G = new THREE.Vector3(0, -1, 0);
   function update(dt) {
     if (!chains.length) return;
     dt = Math.min(dt, 1 / 30); root.updateMatrixWorld(true);
+    // cloth and hair carry most of the body's own travel, so a sprint only bends them back instead of trailing them flat
+    root.getWorldPosition(_root); _d.copy(_root).sub(_rootPrev); if (!rooted || _d.length() > 2) _d.set(0, 0, 0); _rootPrev.copy(_root); rooted = true;
     for (const ch of chains) for (const j of ch.joints) {
       const b = j.b; b.quaternion.copy(j.rest); b.updateMatrixWorld(true);
       b.getWorldPosition(_h); b.parent.getWorldQuaternion(_pq);
       _r.copy(Y).applyQuaternion(_q.copy(_pq).multiply(j.rest)).multiplyScalar(j.len);   // where the tail would rest
       if (!j.tail) { j.tail = _h.clone().add(_r); j.prev = j.tail.clone(); }
+      j.tail.addScaledVector(_d, 0.8); j.prev.addScaledVector(_d, 0.8);
       _v.copy(j.tail).sub(j.prev).multiplyScalar(1 - ch.drag);
       j.prev.copy(j.tail);
-      j.tail.add(_v).addScaledVector(_r.normalize(), ch.stiff * dt * 6).addScaledVector(G, 0.35 * dt);
+      j.tail.add(_v).addScaledVector(_r.normalize(), ch.stiff * dt * 6).addScaledVector(G, 0.9 * dt);
       for (const c of cols) {   // keep cloth outside the body
         c.b.getWorldPosition(_c); _c.y += c.dy; _v.copy(j.tail).sub(_c); const d = _v.length();
         if (d < c.r) j.tail.copy(_c).addScaledVector(_v.normalize(), c.r);
@@ -94,7 +105,7 @@ export function makeSprings(bones, root) {
       b.quaternion.setFromUnitVectors(Y, _v); b.updateMatrixWorld(true);
     }
   }
-  function reset() { for (const ch of chains) for (const j of ch.joints) j.tail = null; }
+  function reset() { rooted = false; for (const ch of chains) for (const j of ch.joints) j.tail = null; }
   return { update, reset, chains };
 }
 let ramp = null;
@@ -105,7 +116,7 @@ export function celPBR(mat) {
   mat.onBeforeCompile = (sh, r) => {
     prev && prev(sh, r);
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(
-      'vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = (smoothstep(0.0, 0.07, dotNL) * 0.62 + smoothstep(0.4, 0.5, dotNL) * 0.38) * directLight.color;'));
+      'vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = (smoothstep(0.0, 0.2, dotNL) * 0.55 + smoothstep(0.25, 0.7, dotNL) * 0.45) * directLight.color;'));
   };
   mat.customProgramCacheKey = () => key() + '|cel';
   return mat;

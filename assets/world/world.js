@@ -668,7 +668,7 @@ export function create(root, api) {
   st.addEventListener('pointermove', e => { if (!stick || e.pointerId !== stick.id) return; stick.dx = Math.max(-1, Math.min(1, (e.clientX - stick.x) / 45)); stick.dy = Math.max(-1, Math.min(1, (e.clientY - stick.y) / 45)); knob.style.transform = `translate(${stick.dx * 30}px,${stick.dy * 30}px)`; });
   const endStick = () => { stick = null; knob.style.transform = ''; };
   st.addEventListener('pointerup', endStick); st.addEventListener('pointercancel', endStick);
-  let camZoom = 0.3;
+  let camZoom = 0.3, qaCam = null;
   canvas.addEventListener('wheel', e => { e.preventDefault(); camZoom = Math.max(0, Math.min(1.6, camZoom + Math.sign(e.deltaY) * 0.12)); }, { passive: false });
   canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) pressed.add('atk'); });
 
@@ -1253,7 +1253,13 @@ export function create(root, api) {
     camLook.lerp(v3.copy(player.pos).add(tmpLook), Math.min(1, dt * 6));
     camPos.copy(camLook).add(tmpOff.set(0, 0.45 + camZoom * 3.8, 5.0 + camZoom * 5.4));
     if (shake > 0) { camPos.x += (Math.random() - 0.5) * shake; camPos.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.8); }
-    camera.position.copy(camPos); camera.lookAt(camLook); camera.updateMatrixWorld();
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    if (qaCam && player.faceDir) {   // QA capture framing (scripts/qa-capture.mjs): a fixed shot relative to where the hero faces
+      const fx = player.faceDir.x, fz = player.faceDir.y, sx = -fz, sz = fx;
+      camera.position.set(player.pos.x + fx * qaCam.dist + sx * qaCam.side, player.pos.y + qaCam.h, player.pos.z + fz * qaCam.dist + sz * qaCam.side);
+      camera.lookAt(player.pos.x, player.pos.y + qaCam.look, player.pos.z);
+    }
+    camera.updateMatrixWorld();
     updateGuide(dt);
     if (csm && csmOn) csm.update(); if ((csmScanT -= dt) <= 0) { csmScanT = 1; csmScan(); } grade.uniforms.uTime.value = time % 10;
     OCCLUDE.uPlayerView.value.copy(player.pos).setY(player.pos.y + 1.3).applyMatrix4(camera.matrixWorldInverse);
@@ -1316,6 +1322,6 @@ export function create(root, api) {
     // compile every shader up front (in parallel where the GPU driver allows) so the first frames do not stutter
     warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
-    _t: { walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get phys() { return phys; }, get nav() { return nav; }, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
+    _t: { qaCam(c) { qaCam = c || null; }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get phys() { return phys; }, get nav() { return nav; }, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
   };
 }

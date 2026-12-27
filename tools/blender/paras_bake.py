@@ -47,25 +47,25 @@ def build(m, mtype):
     if mtype == 'armor':   # etched steel: arabesque cells engraved in bands, dark oxide in the cuts, bright worn edges, faint blue lines
         wear = _math('MULTIPLY', mrange(point, 0.55, 0.63), mrange(n1, 0.5, 0.68))
         cells = N('ShaderNodeTexVoronoi', Vector=obj, Scale=60.0, _feature='DISTANCE_TO_EDGE').outputs['Distance']
-        petals = N('ShaderNodeTexWave', Vector=obj, Scale=22.0, _wave_type='RINGS', _rings_direction='SPHERICAL', Distortion=3.0).outputs['Fac']
-        band = mrange(N('ShaderNodeTexNoise', Vector=obj, Scale=4.0).outputs['Fac'], 0.56, 0.6)
-        etch = _math('MULTIPLY', _math('MAXIMUM', mrange(cells, 0.008, 0.0), mrange(petals, 0.08, 0.0)), band)
+        petals = N('ShaderNodeTexWave', Vector=obj, Scale=22.0, _wave_type='RINGS', _rings_direction='SPHERICAL', Distortion=0.6).outputs['Fac']
+        band = mrange(N('ShaderNodeTexNoise', Vector=obj, Scale=4.0).outputs['Fac'], 0.42, 0.5)
+        etch = _math('MULTIPLY', mrange(petals, 0.06, 0.0), band)
         base = mix(mix(mul_c(tint, grey(var)), (0.75, 0.75, 0.78, 1), wear), (0.04, 0.035, 0.035, 1), _math('MAXIMUM', _math('MULTIPLY', etch, 0.9), _math('MULTIPLY', grime, 0.6)))
-        rough = mixf(mixf(mixf(0.3, 0.18, wear), 0.62, etch), 0.75, grime); metal = mixf(1.0, 0.3, _math('MAXIMUM', etch, grime))
+        rough = mixf(mixf(mixf(0.34, 0.22, wear), 0.6, etch), 0.75, grime); metal = mixf(1.0, 0.3, _math('MAXIMUM', etch, grime))
         lines = _math('MULTIPLY', mrange(N('ShaderNodeTexVoronoi', Vector=obj, Scale=9.0, _feature='DISTANCE_TO_EDGE').outputs['Distance'], 0.005, 0.0),
                       mrange(N('ShaderNodeTexNoise', Vector=obj, Scale=5.0).outputs['Fac'], 0.52, 0.57))
-        glow = _math('MULTIPLY', lines, mrange(point, 0.5, 0.49, 1.0, 0.0))
-        height = _math('ADD', _math('MULTIPLY', etch, -0.8), _math('ADD', _math('MULTIPLY', lines, -0.4), _math('MULTIPLY', n2, 0.12))); bump_s = 0.35
+        glow = 0.0
+        height = _math('ADD', _math('MULTIPLY', etch, -0.8), _math('MULTIPLY', n2, 0.12)); bump_s = 0.35
     elif mtype in ('cloth', 'accent'):   # woven cloth, dust towards the hem, gold-thread embroidery on the trim
         weave = _math('MULTIPLY', N('ShaderNodeTexWave', Vector=obj, Scale=320.0, _wave_type='BANDS', _bands_direction='X').outputs['Fac'],
                       N('ShaderNodeTexWave', Vector=obj, Scale=320.0, _wave_type='BANDS', _bands_direction='Y').outputs['Fac'])
         folds = N('ShaderNodeTexNoise', Vector=N('ShaderNodeMapping', Vector=obj, Scale=(6.0, 6.0, 1.5)).outputs[0], Scale=6.0, Detail=3.0).outputs['Fac']
         dust = _math('MULTIPLY', mrange(N('ShaderNodeSeparateXYZ', Vector=obj).outputs['Z'], 0.7, 0.1), mrange(n1, 0.3, 0.7))
-        emb = _math('MAXIMUM', mrange(N('ShaderNodeTexVoronoi', Vector=obj, Scale=60.0, _feature='DISTANCE_TO_EDGE').outputs['Distance'], 0.03, 0.0),
-                    mrange(N('ShaderNodeTexWave', Vector=obj, Scale=40.0, _wave_type='RINGS', _rings_direction='SPHERICAL', Distortion=4.0).outputs['Fac'], 0.25, 0.0))
+        emb = _math('MAXIMUM', mrange(N('ShaderNodeTexWave', Vector=obj, Scale=28.0, _wave_type='BANDS', _bands_direction='Z').outputs['Fac'], 0.12, 0.02),
+                    _math('MULTIPLY', mrange(N('ShaderNodeTexWave', Vector=obj, Scale=55.0, _wave_type='RINGS', _rings_direction='SPHERICAL').outputs['Fac'], 0.2, 0.05), 0.7))
         thread = _math('MULTIPLY', trim, emb)
-        base = mix(mul_c(tint, grey(var)), (0.42, 0.33, 0.24, 1), _math('MULTIPLY', dust, 0.4))
-        base = mix(base, (0.6, 0.44, 0.15, 1), thread)
+        base = mix(mul_c(tint, grey(_math('MULTIPLY', var, mrange(weave, 0.0, 1.0, 0.86, 1.04)))), (0.42, 0.33, 0.24, 1), _math('MULTIPLY', dust, 0.4))   # the weave shows in the colour too
+        base = mix(base, (0.5, 0.37, 0.14, 1), _math('MULTIPLY', thread, 0.8))
         base = mix(base, (0.01, 0.01, 0.015, 1), _math('MULTIPLY', grime, 0.55))
         rough = mixf(mixf(0.86, 0.96, dust), 0.42, thread); metal = _math('MULTIPLY', thread, 0.65)
         height = _math('ADD', _math('ADD', _math('MULTIPLY', weave, 0.25), _math('MULTIPLY', folds, 0.5)), _math('MULTIPLY', thread, 0.5)); bump_s = 0.4
@@ -77,10 +77,11 @@ def build(m, mtype):
         base = mix(base, (0.015, 0.01, 0.008, 1), _math('MULTIPLY', grime, 0.6))
         rough = mixf(mixf(0.6, 0.42, wear), 0.85, grime)
         height = _math('ADD', _math('MULTIPLY', crease, 0.45), _math('MULTIPLY', n2, 0.25)); bump_s = 0.35
-    elif mtype == 'hair':
-        strands = N('ShaderNodeTexNoise', Vector=N('ShaderNodeMapping', Vector=obj, Scale=(150.0, 6.0, 45.0)).outputs[0], Scale=3.0).outputs['Fac']
-        base = mix(mul_c(tint, grey(0.6)), mul_c(tint, grey(1.8)), strands); rough = 0.45
-        height = strands; bump_s = 0.35
+    elif mtype in ('hair', 'strand'):
+        strands = N('ShaderNodeTexNoise', Vector=N('ShaderNodeMapping', Vector=obj, Scale=(220.0, 5.0, 220.0)).outputs[0], Scale=3.0, Detail=2.0).outputs['Fac']
+        base = mix(mul_c(tint, grey(0.8)), mul_c(tint, grey(1.25)), strands); rough = 0.62
+        height = strands; bump_s = 0.04
+        if mtype == 'strand': glow = trim   # the streak's glowing strands
     elif mtype == 'blade':
         base = (0.8, 0.82, 0.86, 1); rough = mixf(0.16, 0.28, n2); metal = 1.0
         glow = mrange(point, 0.53, 0.6); height = n2; bump_s = 0.05
@@ -91,7 +92,7 @@ def build(m, mtype):
         base = mix(base, (0.2, 0.09, 0.06, 1), _math('MULTIPLY', grime, 0.45))
         rough = mixf(0.42, 0.58, n2)
         height = _math('ADD', _math('MULTIPLY', pores, 0.25), _math('MULTIPLY', n2, 0.15)); bump_s = 0.18
-    elif mtype in ('eye', 'iris'):
+    elif mtype in ('eye', 'iris', 'spark'):
         ring = mrange(N('ShaderNodeTexWave', Vector=obj, Scale=400.0, _wave_type='RINGS', _rings_direction='SPHERICAL').outputs['Fac'], 0.2, 0.9, 0.7, 1.2)
         base = mul_c(tint, grey(ring)) if mtype == 'iris' else tint; rough = 0.05; height = 0.0; bump_s = 0.0
     else:  # glow: the blue streak and the lightning line
@@ -103,6 +104,7 @@ def build(m, mtype):
         if hasattr(v, 'is_output'): L(v, bsdf.inputs[k])
         else: bsdf.inputs[k].default_value = v
     if mtype == 'skin': bsdf.inputs['Subsurface Weight'].default_value = 0.15
+    if mtype in ('hair', 'strand'): bsdf.inputs['Specular IOR Level'].default_value = 0.25
     if mtype == 'glow' or (mtype == 'armor'):
         bsdf.inputs['Emission Color'].default_value = (0.3, 0.72, 1.0, 1)
         if hasattr(glow, 'is_output'): L(glow, bsdf.inputs['Emission Strength'])
@@ -125,7 +127,7 @@ def set_pass(kind, images):
         else: o['em'].inputs['Color'].default_value = (v, v, v, 1) if isinstance(v, float) else v
         L(o['em'].outputs[0], o['out'].inputs['Surface'])
 bpy.ops.object.select_all(action='DESELECT'); hero.select_set(True); bpy.context.view_layer.objects.active = hero
-scn.render.bake.margin = 12
+scn.render.bake.margin = 16
 world = bpy.data.worlds.new('w'); scn.world = world; world.light_settings.distance = 0.1
 if os.environ.get('PREVIEW'):   # stop here and keep the full shaders for a Cycles preview of the model
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'hero_preview.blend')); print('PREVIEW SAVED'); raise SystemExit

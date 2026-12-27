@@ -1,0 +1,12 @@
+{
+  "name": "dsa-dojo",
+  "private": true,
+  "description": "Static site (GitHub Pages). These dev tools are only for the QA capture in scripts/qa-capture.mjs.",
+  "type": "module",
+  "scripts": {
+    "qa": "node scripts/qa-capture.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

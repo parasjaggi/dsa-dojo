@@ -51,6 +51,8 @@ def finish(o, mtype, weighting, mods=(), region='body', tint=(0.5, 0.5, 0.5), tr
         md = o.modifiers.new(kind, kind)
         for k, v in kw.items(): setattr(md, k, v)
     apply_mods(o)
+    for nm in ('UVMap', 'strand'):   # every part carries both UV sets, so the join keeps the hair cards' strand UVs
+        if nm not in o.data.uv_layers: o.data.uv_layers.new(name=nm)
     o.data.materials.clear(); o.data.materials.append(mat(region, mtype))
     for p in o.data.polygons: p.use_smooth = smooth
     paint(o, tint, trim); parts.append((o, weighting)); return o
@@ -246,7 +248,7 @@ for c, w in (('sash.L', 0.07), ('sash.R', 0.06)):
 # ---------- leather: bracers with straps, wrapped boots, a belt and the baldric ----------
 for s, x in (('L', 1), ('R', -1)):
     fa = f'forearm.{s}'
-    br = shell('bracer' + s, lambda i, c, d, fa=fa: d == fa and 0.3 < along(c, fa) < 0.97, 0.024, lambda c, fa=fa: 0.01 * (1 - along(c, fa)))
+    br = shell('bracer' + s, lambda i, c, d, fa=fa: d == fa and 0.3 < along(c, fa) < 0.97, 0.024, lambda c, fa=fa: 0.01 * (1 - along(c, fa)), edge_push=0.006)   # ends rolled in to the arm: no open tube
     finish(br, 'leather', 'KEEP', [DEC(0.5), SOLID(0.004)], tint=LEATHER)
     for t in (0.42, 0.62, 0.84):
         band = shell('strap', lambda i, c, d, fa=fa, t=t: d == fa and abs(along(c, fa) - t) < 0.06, 0.03 + 0.01 * (1 - t))
@@ -273,6 +275,22 @@ def bodyline(pts, lift):
     for a, b in zip(pts, pts[1:]):
         for k in range(6): out.append(on_body(Vector(a).lerp(Vector(b), k / 6), lift))
     out.append(on_body(pts[-1], lift)); return out
+def strand(name, pts, width, ref, rows=2, tipw=0.04):
+    """A hair strand: pointed at both ends, widest a third of the way along, lying flat on the head. Hair cards
+    (tipw > 0.04) taper less, because the strand mask gives them their fine tips; their second UV set runs u across
+    the card and v from root (0) to tip (1)."""
+    P = [Vector(p) for p in pts]; bm = bmesh.new(); rowsV = []; n = len(P); UVV = {}
+    for k, p in enumerate(P):
+        t = k / (n - 1); w = width * max(tipw, min(1.0, 3.0 * t + 0.3) * (1.0 - t) ** (0.8 if tipw < 0.1 else 0.35)) / 2   # a soft root, widest a third along, a fine point
+        fwd = (P[min(k + 1, n - 1)] - P[max(k - 1, 0)]).normalized(); side = fwd.cross((p - ref).normalized()).normalized()
+        rowsV.append((bm.verts.new(p - side * w), bm.verts.new(p + side * w))); UVV[rowsV[-1][0]] = (0.0, t); UVV[rowsV[-1][1]] = (1.0, t)
+    bm.loops.layers.uv.new('UVMap'); suv = bm.loops.layers.uv.new('strand')
+    for a, b in zip(rowsV, rowsV[1:]):
+        f = bm.faces.new((a[0], a[1], b[1], b[0])); f.normal_update()
+        if f.normal.dot(f.calc_center_median() - ref) < 0: f.normal_flip()
+        for l in f.loops: l[suv].uv = UVV[l.vert]
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); scn.collection.objects.link(o); return o
 bal = bodyline([(-0.13, -0.2, SH_Z + 0.03), (-0.02, -0.25, 1.32), (0.12, -0.22, WAIST_Z + 0.01)], 0.045)
 o = strip('baldric', bal, 0.045, (1, 0, 0.6), 0.0, 0.0, rows=2); finish(o, 'leather', 'XFER', [SOLID(0.006)], tint=LEATHER)
 balb = bodyline([(-0.13, 0.2, SH_Z + 0.03), (0.0, 0.25, 1.3), (0.14, 0.2, WAIST_Z + 0.01)], 0.045)
@@ -306,18 +324,17 @@ mask = surface('mask', mfn, 20, 7, lambda p: Vector((HCa.x, HCa.y, p.z)))
 finish(mask, 'armor', 'head', [SOLID(0.003)], region='head', tint=STEEL)
 def mask_keep(i, c, d):   # skin well inside the mask is never seen
     return d == 'head' and CHIN_Z + 0.012 < c.z < MASK_TOP - 0.014 and c.y < EYE[0][0].y + 0.035 and abs(c.x) < 0.055
-bolt = [mfn(u, v, 0.0115) for u, v in ((0.72, 0.95), (0.66, 0.68), (0.76, 0.55), (0.68, 0.25), (0.74, 0.05))]
-o = strip('bolt', bolt, 0.005, (0, 0, 1), 0.0, 0.2, rows=2); finish(o, 'glow', 'head', [SOLID(0.0015)], region='head', tint=(0.3, 0.72, 1.0))
+# (no glowing line on the mask: in close-ups it read as strands poking through the steel)
 
 # ---------- eyes, brows and hair ----------
 for (c, r), sx in zip(EYE, (1, -1)):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=r * 0.99, location=c + Vector((0, -0.001, 0))); o = act()
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=r * 0.97, location=c + Vector((0, 0.0012, 0))); o = act()
     finish(o, 'eye', 'head', region='head', tint=(0.86, 0.84, 0.8))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=r * 0.5, location=c + Vector((0, -r * 0.86, 0))); o = act()
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=r * 0.5, location=c + Vector((0, -r * 0.84 + 0.0012, -0.0012))); o = act()
     o.scale = (1, 0.45, 1); activate(o); bpy.ops.object.transform_apply(scale=True)
-    finish(o, 'iris', 'head', region='head', tint=(0.16, 0.09, 0.04))
-    cl = c + Vector((-0.0035, -r * 1.06, 0.004)); bpy.ops.mesh.primitive_uv_sphere_add(segments=6, ring_count=4, radius=0.0011, location=cl); o = act()
-    finish(o, 'eye', 'head', region='head', tint=(1.0, 1.0, 1.0))   # catchlight
+    finish(o, 'iris', 'head', region='head', tint=(0.36, 0.19, 0.06))
+    cl = c + Vector((-0.0035, -r * 1.04 + 0.0012, 0.0028)); bpy.ops.mesh.primitive_uv_sphere_add(segments=6, ring_count=4, radius=0.0016, location=cl); o = act()
+    finish(o, 'spark', 'head', region='head', tint=(1.0, 1.0, 1.0))   # catchlight: shown bright in the game
     up = []   # the upper lid edge: for each column, the highest point where the eyeball shows in front of the skin
     for k in range(9):
         x = c.x + sx * r * (-0.92 + 1.84 * k / 8); best = None
@@ -328,18 +345,28 @@ for (c, r), sx in zip(EYE, (1, -1)):
             if hit[0] is None or ye < hit[0].y - 0.0002: best = Vector((x, min(ye, hit[0].y if hit[0] else ye), z)); break
         if best: up.append(best)
     if len(up) >= 3:
-        lash = [p + Vector((0, -0.0012, 0.0006)) for p in up]
+        lash = [p + Vector((0, -0.0007, 0.0003)) for p in up]   # right on the lid edge, no gap
         lash.append(lash[-1] + Vector((0.004 * sx, 0.002, 0.0025)))   # a short wing at the outer corner
-        o = strip('lash', lash, 0.0022, (0, 0.3, 1), 0.0, -0.9, rows=1)
+        crease = [on_body(p + Vector((0, 0, 0.0055 + 0.002 * math.sin(math.pi * k / max(1, len(lash) - 1)))), 0.0006) for k, p in enumerate(lash[:-1])]
+        oc = strip('crease', crease, 0.0013, (0, 0.2, 1), 0.0, 0.3, rows=1); finish(oc, 'hair', 'head', [], region='head', tint=(0.09, 0.05, 0.04))
+        o = strip('lash', lash, 0.0019, (0, 0.3, 1), 0.0, -0.9, rows=1)
         for f in o.data.polygons:
             if f.normal.y > 0: f.flip()
         finish(o, 'hair', 'head', [SOLID(0.0008)], region='head', tint=(0.008, 0.007, 0.01))
-    brow = bodyline([(c.x - 0.02 * sx, -0.14, c.z + 0.016), (c.x + 0.002 * sx, -0.15, c.z + 0.028), (c.x + 0.026 * sx, -0.14, c.z + 0.029)], 0.003)
-    o = strip('brow', brow[::3], 0.0048, (0, 0, 1), 0.0, 0.7, rows=1); finish(o, 'hair', 'head', [SOLID(0.002)], region='head', tint=(0.02, 0.018, 0.02))
+    def front(x, z, lift):   # the skin seen from straight in front, so the brow sits on the brow ridge and not down on the lid
+        hit = bvh.ray_cast(Vector((x, -0.4, z)), Vector((0, 1, 0)), 0.6); return hit[0] + hit[1] * lift
+    brow = []
+    for k in range(9):   # inner end low and close to the nose, rising to a sharp outer tail: a fierce, focused line
+        t = k / 8; x = c.x + sx * (-0.022 + 0.05 * t); z = c.z + r + 0.003 + 0.011 * math.sin(min(1.0, t * 1.25) * math.pi / 2) - 0.003 * max(0.0, t - 0.8) / 0.2
+        brow.append(front(x, z, 0.0016))
+    o = strand('brow', brow, 0.0085, Vector((c.x * 0.5, c.y + 0.07, c.z)), rows=1)
+    for v in o.data.vertices: v.co = front(v.co.x, v.co.z, 0.0016)   # every vertex sits just on the skin
+    finish(o, 'hair', 'head', [], region='head', tint=(0.006, 0.005, 0.007))   # lies flat on the skin
 HC = Vector((0, BN['head'][0].y + 0.005, EYE_Z + 0.03))   # rough centre of the skull
-capk = lambda i, c, d: in_mask(body.data.vertices[i], 'scalp') or (d == 'head' and c.z > EYE_Z + 0.05 and c.y > EYE[0][0].y + 0.05)
+HAIRLINE = lambda x: EYE_Z + 0.046 + 0.9 * x * x   # the new, lower hairline, rising a little at the temples
+capk = lambda i, c, d: in_mask(body.data.vertices[i], 'scalp') or (d == 'head' and c.z > EYE_Z + 0.05 and c.y > EYE[0][0].y + 0.05) or (d == 'head' and c.z > HAIRLINE(c.x) and abs(c.x) < 0.095)
 cap = shell('haircap', capk, 0.011, lambda c: 0.006 * max(0.0, c.y - EYE[0][0].y - 0.08) / 0.1, edge_push=0.0015)
-finish(cap, 'hair', 'KEEP', [DEC(0.6)], region='head', tint=(0.03, 0.026, 0.035))
+finish(cap, 'hair', 'KEEP', [DEC(0.5)], region='head', tint=(0.016, 0.011, 0.008))   # same dark brown as the strands
 sg = body.vertex_groups['mask_scalp'].index
 scalp_set = {v.index for v in body.data.vertices if any(g.group == sg and g.weight > 0.5 for g in v.groups)}
 edge_pts = []
@@ -349,36 +376,30 @@ for e in body.data.edges:
         p = body.data.vertices[a if a in scalp_set else b].co
         if p.y < HC.y + 0.02 and p.z > EYE_Z + 0.02: edge_pts.append(p.copy())
 edge_pts.sort(key=lambda p: math.atan2(p.x, -(p.y - HC.y)))
-def strand(name, pts, width, ref, rows=2):
-    """A hair strand: pointed at both ends, widest a third of the way along, lying flat on the head."""
-    P = [Vector(p) for p in pts]; bm = bmesh.new(); rowsV = []; n = len(P)
-    for k, p in enumerate(P):
-        t = k / (n - 1); w = width * max(0.08, math.sin(math.pi * min(1.0, t * 0.85 + 0.08)) ** 0.7) / 2
-        fwd = (P[min(k + 1, n - 1)] - P[max(k - 1, 0)]).normalized(); side = fwd.cross((p - ref).normalized()).normalized()
-        rowsV.append((bm.verts.new(p - side * w), bm.verts.new(p + side * w)))
-    for a, b in zip(rowsV, rowsV[1:]):
-        f = bm.faces.new((a[0], a[1], b[1], b[0])); f.normal_update()
-        if f.normal.dot(f.calc_center_median() - ref) < 0: f.normal_flip()
-    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-    o = bpy.data.objects.new(name, me); scn.collection.objects.link(o); return o
-DARK, BLUE_D = (0.035, 0.03, 0.04), (0.05, 0.13, 0.3)
-picks = [edge_pts[int(k * (len(edge_pts) - 1) / 17)] for k in range(18)]
+DARK, BLUE_D = (0.016, 0.011, 0.008), (0.02, 0.12, 0.6)
+picks = [edge_pts[int(k * (len(edge_pts) - 1) / 13)] for k in range(14)]
 for k, st in enumerate(picks):   # broad, soft swept-back strands lying close on the cap, starting a little behind the hairline
     end = TIE + Vector((st.x * 0.2, 0.0, 0.004)); t0 = 0.06
     pts = [on_body(st.lerp(end, t) + (st.lerp(end, t) - HC).normalized() * 0.02, 0.01135 + 0.0005 * (k % 2) + 0.0008 * math.sin(t * math.pi)) for t in [t0 + (1 - t0) * i / 8 for i in range(9)]]
-    o = strand('hair', pts, 0.032, HC); finish(o, 'hair', 'XFER', [], region='head', tint=DARK)
+    o = strand('hair', pts, 0.042, HC, tipw=0.3); finish(o, 'strand', 'XFER', [], region='head', tint=DARK)
 for j, x0 in enumerate((0.018, 0.026, 0.034, 0.042)):   # the blue streak: a few thin strands woven into the dark hair
     st = min(edge_pts, key=lambda p: abs(p.x - x0) + 0.5 * abs(p.z - (EYE_Z + 0.08)))
     end = TIE + Vector((0.006 + 0.003 * j, 0.0, 0.004))
     pts = [on_body(st.lerp(end, t) + (st.lerp(end, t) - HC).normalized() * 0.02, 0.0121 + 0.0006 * math.sin(t * math.pi)) for t in [0.04 + 0.96 * i / 8 for i in range(9)]]
-    mt, tint = (('glow', (0.3, 0.72, 1.0)) if j in (1, 2) else ('hair', BLUE_D))
-    o = strand('streak', pts, 0.009, HC); finish(o, mt, 'XFER', [], region='head', tint=tint)
+    o = strand('streak', pts, 0.016, HC, tipw=0.3); finish(o, 'strand', 'XFER', [], region='head', tint=BLUE_D, trim=(lambda co: 1.0) if j in (1, 2) else None)   # one continuous blue lock, its middle strands glowing
+for k in range(20):   # side-swept bangs in two layers falling over the forehead, the tips at uneven lengths above the brows
+    x0 = -0.058 + 0.116 * (k // 2) / 9 + 0.006 * (k % 2); a = Vector((x0 * 0.6, HC.y - 0.035, HC.z + 0.075))
+    tip = Vector((x0 + 0.03 + 0.008 * math.sin(k * 1.7), EYE[0][0].y - 0.01, EYE_Z + 0.006 + 0.012 * abs(x0) / 0.05 + 0.01 * ((k * 7) % 4) / 3 + 0.007 * (k % 2)))
+    pts = [on_body(a.lerp(tip, t) + Vector((0, 0, 0.01 * math.sin(t * math.pi))), 0.0124 + 0.0012 * (k % 2) + 0.0035 * math.sin(t * math.pi)) for t in [i / 5 for i in range(6)]]
+    streak = k in (13, 14, 15, 16)
+    o = strand('bang', pts, (0.032 if k % 2 == 0 else 0.028) if not streak else 0.022, HC, rows=2, tipw=0.55)
+    finish(o, 'strand', 'head', [], region='head', tint=BLUE_D if streak else DARK, trim=(lambda co: 1.0) if k in (14, 15) else None)
 for sx in (1, -1):   # locks framing the temples, falling past the ears to the cheekbones
     for j, (dx, dz, w) in enumerate(((0.0, 0.0, 0.032), (0.007, -0.01, 0.024))):
-        a = HC + Vector(((0.072 + dx) * sx, -0.05 - dx, 0.02 + dz))
+        a = HC + Vector(((0.076 + dx) * sx, -0.042 - dx, 0.02 + dz))
         pts = [on_body(a, 0.012), on_body(a + Vector((0.006 * sx, -0.006, -0.03)), 0.011), on_body(a + Vector((0.01 * sx, -0.012, -0.058)), 0.009) + Vector((0.004 * sx, 0, 0)),
-               a + Vector((0.016 * sx, -0.02, -0.085))]
-        o = strand('lock', pts, w, HC, rows=3); finish(o, 'hair', 'head', [SOLID(0.0015)], region='head', tint=DARK)
+               on_body(a + Vector((0.014 * sx, -0.014, -0.085)), 0.008)]
+        o = strand('lock', pts, w * 1.25, HC, rows=3, tipw=0.3); finish(o, 'strand', 'head', [], region='head', tint=DARK)
 bpy.ops.mesh.primitive_torus_add(major_radius=0.02, minor_radius=0.008, major_segments=12, minor_segments=6, location=TIE); o = act(); o.rotation_euler = (math.radians(80), 0, 0)
 activate(o); bpy.ops.object.transform_apply(rotation=True); finish(o, 'leather', 'head', region='head', tint=LEATHER2)
 for k in range(10):   # the ponytail: cards fanned round its spring chain
@@ -392,10 +413,11 @@ for k in range(10):   # the ponytail: cards fanned round its spring chain
 back_y = max(v.co.y for i, v in enumerate(src.data.vertices) if DOM[i] == 'chest' and abs(v.co.z - 1.33) < 0.02 and abs(v.co.x) < 0.08) + 0.075
 top = Vector((-0.16, back_y, SH_Z + 0.09)); sd = Vector((0.4, 0.015, -0.6)).normalized(); bot = top + sd * 0.82
 sh = seg_cone(bot, top, 0.024, 0.027); finish(sh, 'leather', 'chest', region='armor', tint=(0.06, 0.04, 0.035))
-for p in (bot, top):
-    cp = seg_cone(p - sd * 0.03, p + sd * 0.03, 0.03, 0.03); finish(cp, 'armor', 'chest', [BEVEL(0.004)], region='armor', tint=STEEL)
+for p, l in ((bot, 0.03), (top - sd * 0.006, 0.008)):   # chape at the tip, a thin mouth ring at the top
+    cp = seg_cone(p - sd * l, p + sd * l, 0.029, 0.029); finish(cp, 'armor', 'chest', [BEVEL(0.002)], region='armor', tint=STEEL)
 hb = rig.data.bones['hand.R']; hm = rig.matrix_world @ hb.matrix_local
-place = Matrix.Translation(hm @ Vector((0, 0.06, 0))) @ (hm.to_3x3() @ Euler((math.radians(-95), 0, 0)).to_matrix()).to_4x4()
+# the grip runs across the palm (along the hand's thumb axis), centred in the fist and a little to the palm side, blade tilted up off the knuckles
+place = Matrix.Translation(hm @ Vector((-0.015, 0.062, 0))) @ (hm.to_3x3() @ Euler((math.radians(10), 0, 0)).to_matrix()).to_4x4()
 bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); eb = rig.data.edit_bones
 swb = eb.new('sword'); swb.head = place @ Vector((0, 0, 0)); swb.tail = place @ Vector((0, 0, 0.2)); swb.parent = eb['hand.R']; swb.align_roll(place.to_3x3() @ Vector((0, -1, 0)))
 skb = eb.new('sheath'); skb.head = top - sd * 0.135; skb.tail = skb.head + sd * 0.2; skb.parent = eb['chest']; skb.align_roll(Vector((0, 1, 0)))
@@ -419,7 +441,7 @@ for a, b in zip(vs, vs[1:]):
 tip = bm.verts.new((0, prof[-1][0] - 0.004, 0.965))
 for k in range(6): bm.faces.new((vs[-1][k], vs[-1][(k + 1) % 6], tip))
 bm.faces.new(list(reversed(vs[0]))); bm.to_mesh(bme); bm.free(); blade = bpy.data.objects.new('Blade', bme); scn.collection.objects.link(blade)
-for o, mt, tint in [(grip, 'leather', (0.05, 0.035, 0.03)), (tsuba, 'armor', STEEL), (habaki, 'armor', (0.55, 0.42, 0.2)), (kashira, 'armor', STEEL), (blade, 'blade', (0.8, 0.82, 0.86))] + [(w_, 'cloth', (0.08, 0.07, 0.07)) for w_ in wraps]:
+for o, mt, tint in [(grip, 'leather', (0.05, 0.035, 0.03)), (tsuba, 'armor', STEEL), (habaki, 'armor', (0.55, 0.42, 0.2)), (kashira, 'armor', STEEL), (blade, 'blade', (0.8, 0.82, 0.86))] + [(w_, 'cloth', (0.03, 0.025, 0.025)) for w_ in wraps]:
     activate(o); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     o.data.transform(place); finish(o, mt, 'sword', region='armor', tint=tint)
 
@@ -487,6 +509,7 @@ for reg in REGIONS:
     bpy.ops.object.mode_set(mode='EDIT'); bm = bmesh.from_edit_mesh(hero.data)
     for f in bm.faces: f.select = hero.data.materials[f.material_index].name.split('.')[0] == reg
     bmesh.update_edit_mesh(hero.data)
+    hero.data.uv_layers.active_index = 0   # the atlas goes in the first UV set; the second is the hair cards' strand UVs
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
     bpy.ops.uv.pack_islands(rotate=True, margin=0.003)
     bpy.ops.object.mode_set(mode='OBJECT')
