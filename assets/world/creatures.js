@@ -25,8 +25,17 @@ export function loadCreature(kind) {
 const SURF = {
   skin: { r: 0.62, m: 0, set: 'rock', k: 7, b: 0.9 }, horn: { r: 0.38, m: 0, set: 'stone', k: 5, b: 0.6 },
   armor: { r: 0.32, m: 0.85, set: 'metal', k: 3, b: 0.7 }, rock: { r: 0.88, m: 0, set: 'rock', k: 2.2, b: 1.6 },
-  cloth: { r: 0.82, m: 0, set: 'sand', k: 9, b: 0.5 }, glow: { r: 0.3, m: 0, glow: 4 }
+  cloth: { r: 0.82, m: 0, set: 'sand', k: 9, b: 0.5 }, glow: { r: 0.3, m: 0, glow: 4 },
+  // dark-fantasy surfaces (PR 4): wing leather, both sides, with its blood-red glowing faintly through; a tattered hem
+  // cut away by the shader into long tongues and holes (the vertex colour's alpha says how far down the hem a point is)
+  membrane: { r: 0.55, m: 0, glow: 0.35, both: true }, wisp: { r: 0.85, m: 0, set: 'sand', k: 9, b: 0.5, both: true, wisp: true }
 };
+const WISP = `
+  float wHash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+  float wNoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float n = i.x + i.y * 57.0 + i.z * 113.0;
+    return mix(mix(mix(wHash(n), wHash(n + 1.0), f.x), mix(wHash(n + 57.0), wHash(n + 58.0), f.x), f.y),
+               mix(mix(wHash(n + 113.0), wHash(n + 114.0), f.x), mix(wHash(n + 170.0), wHash(n + 171.0), f.x), f.y), f.z); }
+`;
 const PARS = `
   varying vec3 vBind; varying vec3 vBindN;
   vec3 crPerturb(vec3 sp, vec3 sn, vec2 dh, float fd){ vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp)); vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
@@ -35,13 +44,23 @@ let ramp = null;
 function material(kind, inst, toon, detail, cel, maps) {
   const S = SURF[kind] || SURF.skin;
   const P = maps ? { map: maps.albedo, normalMap: maps.normal } : { vertexColors: true };
+  if (S.wisp) P.vertexColors = true;   // only the alpha is used: it holds the cut
   const mat = toon ? new THREE.MeshToonMaterial({ ...P, gradientMap: ramp || (ramp = toonRamp()) })
     : new THREE.MeshStandardMaterial({ ...P, roughness: S.r, metalness: S.m, envMapIntensity: 0.8 });
+  if (S.both) mat.side = THREE.DoubleSide;
   const relief = !maps && !toon && detail && S.set && TEX[S.set];
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uHue: inst.hue, uFlash: inst.flash, uFlashCol: inst.flashCol, uGlow: { value: S.glow || 0 } });
     if (relief) Object.assign(sh.uniforms, { uRel: { value: TEX[S.set].albedo }, uRelK: { value: S.k }, uRelB: { value: S.b } });
     if (relief) sh.vertexShader = 'varying vec3 vBind; varying vec3 vBindN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBind = position; vBindN = normal;');
+    if (S.wisp) {
+      sh.vertexShader = 'varying vec3 vWisp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWisp = position;');
+      sh.fragmentShader = 'varying vec3 vWisp;\n' + WISP + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        float wh = vColor.a, wa = atan(vWisp.x, vWisp.z) / 6.28318 + 0.5, ws = wa * 22.0, wf = fract(ws), we = pow(abs(wf * 2.0 - 1.0), 2.0);
+        float wl = (0.35 + 0.6 * wHash(floor(ws) + 3.0)) * (1.0 - 0.7 * we);                     // tongues of different lengths, pointed
+        if (wh > wl || wNoise(vWisp * 9.0) > 1.05 - 0.45 * wh) discard;                       // and holes, more of them lower down
+        diffuseColor.rgb *= 1.0 - 0.35 * wh;`);
+    }
     sh.fragmentShader = 'uniform mat3 uHue; uniform float uFlash, uGlow; uniform vec3 uFlashCol;\n' + (relief ? 'uniform sampler2D uRel; uniform float uRelK, uRelB;' + PARS : '') + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = clamp(uHue * diffuseColor.rgb, 0.0, 1.0);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uGlow + uFlashCol * uFlash;')
@@ -50,7 +69,7 @@ function material(kind, inst, toon, detail, cel, maps) {
           float h = dot(texture2D(uRel, p.zy).rgb * w.x + texture2D(uRel, p.xz).rgb * w.y + texture2D(uRel, p.xy).rgb * w.z, vec3(0.33));
           normal = crPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * uRelB, faceDirection); }` : '#include <normal_fragment_maps>');
   };
-  mat.customProgramCacheKey = () => 'creature' + kind + (toon ? 't' : '') + (relief ? 'r' : '') + (maps ? 'm' : '');
+  mat.customProgramCacheKey = () => 'creature' + kind + (S.wisp ? 'w' : '') + (toon ? 't' : '') + (relief ? 'r' : '') + (maps ? 'm' : '');
   return cel && !toon ? celPBR(mat) : mat;
 }
 

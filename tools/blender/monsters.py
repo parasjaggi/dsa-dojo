@@ -52,7 +52,7 @@ class Creature:
     def mat(s, kind):
         if kind not in s.mats: s.mats[kind] = bpy.data.materials.new(kind)
         return s.mats[kind]
-    def skin_body(s, joints, edges, color, kind='skin', sub=2, flat=None):
+    def skin_body(s, joints, edges, color, kind='skin', sub=2, flat=None, bumps=1.0):
         joints = dict(joints); edges = list(edges)
         deg = {}
         for a_, b_ in edges: deg[a_] = deg.get(a_, 0) + 1; deg[b_] = deg.get(b_, 0) + 1
@@ -68,11 +68,13 @@ class Creature:
         o.data.skin_vertices[0].data[0].use_root = True
         o.modifiers.new('sub', 'SUBSURF').levels = sub
         tx = bpy.data.textures.new('bumps', 'VORONOI'); tx.noise_scale = 0.09; tx.distance_metric = 'DISTANCE'
-        ds = o.modifiers.new('disp', 'DISPLACE'); ds.texture = tx; ds.strength = 0.03; ds.mid_level = 0.6; ds.texture_coords = 'GLOBAL'
+        ds = o.modifiers.new('disp', 'DISPLACE'); ds.texture = tx; ds.strength = 0.03 * bumps; ds.mid_level = 0.6; ds.texture_coords = 'GLOBAL'
         tx2 = bpy.data.textures.new('fine', 'CLOUDS'); tx2.noise_scale = 0.04
-        ds2 = o.modifiers.new('disp2', 'DISPLACE'); ds2.texture = tx2; ds2.strength = 0.012; ds2.texture_coords = 'GLOBAL'
+        ds2 = o.modifiers.new('disp2', 'DISPLACE'); ds2.texture = tx2; ds2.strength = 0.012 * bumps; ds2.texture_coords = 'GLOBAL'
         bpy.context.view_layer.objects.active = o
-        for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+        for m in list(o.modifiers):
+            if m.type == 'DISPLACE' and m.strength == 0: o.modifiers.remove(m); continue
+            bpy.ops.object.modifier_apply(modifier=m.name)
         s.color(o, color); o.data.materials.append(s.mat(kind))
         for p in o.data.polygons: p.use_smooth = True
         s.body = o; return o
@@ -150,6 +152,21 @@ class Creature:
         for v in h.data.vertices:   # a hulking upper body: chest, back and shoulders broadened above the waist
             t = max(0.0, min(1.0, (v.co.z - wz) / (sz - wz))) * (1.0 if v.co.z < hz - 0.04 else 0.0)
             v.co.x *= 1 + 0.16 * t * P.get('hulk', 1.0); v.co.y *= 1 + 0.1 * t * P.get('hulk', 1.0)
+        if P.get('beast_legs'):
+            for m in 'lr':
+                kn, an, hp = Vector(JP(f'calf_{m}')), Vector(JP(f'foot_{m}')), Vector(JP(f'thigh_{m}')); sg = 1 if kn.x > 0 else -1
+                for v in h.data.vertices:
+                    if (v.co.x > 0) != (sg > 0) or v.co.z > hp.z: continue
+                    if v.co.z > kn.z:   # thighs: a little heavier
+                        t = (v.co.z - kn.z) / (hp.z - kn.z); c_ = kn.lerp(hp, t); k_ = 1 + 0.12 * math.sin(math.pi * t)
+                        v.co.x = c_.x + (v.co.x - c_.x) * k_; v.co.y = c_.y + (v.co.y - c_.y) * k_; continue
+                    t = min(1.0, (kn.z - v.co.z) / (kn.z - an.z)); c_ = kn.lerp(an, t)
+                    k_ = 1 + 0.34 * math.exp(-((t - 0.3) / 0.22) ** 2) + 0.2 * math.exp(-((t - 0.9) / 0.16) ** 2)   # a calf like a bull's, a thick ankle
+                    if v.co.z < an.z + 0.06:   # the foot: broader and longer, blended in from the ankle
+                        f_ = max(0.0, min(1.0, (v.co.z - an.z) / 0.06)); kx = 1.45 + (k_ - 1.45) * f_
+                        v.co.x = an.x + (v.co.x - an.x) * kx
+                        dy = v.co.y - an.y; v.co.y = an.y + dy * ((1.22 if dy < 0 else 1.1) + (k_ - (1.22 if dy < 0 else 1.1)) * f_); continue
+                    dy = v.co.y - c_.y; v.co.x = c_.x + (v.co.x - c_.x) * k_; v.co.y = c_.y + dy * k_ * (1.12 if dy > 0 else 1.0)
         for v in h.data.vertices:   # the monstrous head
             if v.co.z < hz - 0.04: continue
             f = min(1.0, (v.co.z - (hz - 0.04)) / 0.06); d = v.co - hc
@@ -296,7 +313,7 @@ class Creature:
         if getattr(s, 'df', False): disp('skin', 'WOOD', 0.012, 0.004, wood_type='BANDNOISE', turbulence=3.0)   # muscle fibre striations
         disp('rock', 'VORONOI', 0.07, 0.035); disp('rock', 'CLOUDS', 0.025, 0.012)
         disp('horn', 'MARBLE', 0.02, 0.005); disp('armor', 'CLOUDS', 0.015, 0.0025)
-        disp('cloth', 'WOOD', 0.05, 0.006 if s.name != 'elder' else 0.003, wood_type='BANDNOISE', turbulence=8.0)
+        disp('cloth', 'WOOD', 0.05, 0.0015 if getattr(s, 'df', False) else 0.006 if s.name != 'elder' else 0.003, wood_type='BANDNOISE', turbulence=8.0)
         vl.objects.active = hi
         for m in list(hi.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
         hm = bpy.data.materials.new('hiBake'); hm.use_nodes = True; nt = hm.node_tree; nt.nodes.clear(); N = nt.nodes.new; Lk = nt.links.new
@@ -325,6 +342,11 @@ class Creature:
         bpy.ops.object.select_all(action='DESELECT'); b.select_set(True); s.rig.select_set(True); bpy.context.view_layer.objects.active = s.rig
         bpy.ops.object.parent_set(type='ARMATURE_AUTO')
         for o, bn in s.parts:
+            if callable(bn):   # a part that bends with several bones (a wing membrane, a robe)
+                for v in o.data.vertices:
+                    for n_, w_ in bn(o.matrix_world @ v.co):
+                        if w_ > 1e-3: (o.vertex_groups.get(n_) or o.vertex_groups.new(name=n_)).add([v.index], w_, 'REPLACE')
+                continue
             vg = o.vertex_groups.new(name=bn); vg.add([v.index for v in o.data.vertices], 1.0, 'REPLACE')
         bpy.ops.object.select_all(action='DESELECT')
         for o, _ in s.parts: o.select_set(True)
@@ -337,12 +359,21 @@ class Creature:
         bpy.ops.object.select_all(action='DESELECT'); b.select_set(True); bpy.context.view_layer.objects.active = b
         s.scn.render.bake.target = 'VERTEX_COLORS'; bpy.ops.object.bake(type='AO')
         col = b.data.color_attributes['Col']
+        hv = {v for p in b.data.polygons if b.data.materials[p.material_index].name.split('.')[0] == 'horn' for v in p.vertices}   # thin bone shells: no black specks where plates overlap
         for i in range(len(b.data.vertices)):
-            a = ao.data[i].color[0]; c = col.data[i].color; k = 0.35 + 0.65 * a
+            a = ao.data[i].color[0]; c = col.data[i].color; k = (0.62 + 0.38 * a) if i in hv else 0.35 + 0.65 * a
             col.data[i].color = (c[0] * k, c[1] * k, c[2] * k, 1)
         b.data.color_attributes.remove(ao); b.data.color_attributes.active_color = b.data.color_attributes['Col']
+        if not b.data.uv_layers: b.data.uv_layers.new(name='UVMap')
         if os.environ.get('NODETAIL') != '1': s.detail(b, int(os.environ.get('RES', 1024)))
         if getattr(s, 'hi_src', None): bpy.data.objects.remove(s.hi_src); s.hi_src = None   # the sculpt is only for the bake
+        wa = b.data.attributes.get('wisp_h')
+        if wa is not None:   # the tattered hem: its colour is in the baked map, so the vertex colour carries the fade (alpha) the game cuts by
+            wi = [i for i, m in enumerate(b.data.materials) if m.name.split('.')[0] == 'wisp']; col = b.data.color_attributes['Col']
+            for p in b.data.polygons:
+                if p.material_index in wi:
+                    for vi in p.vertices: col.data[vi].color = (1, 1, 1, wa.data[vi].value)
+            b.data.attributes.remove(wa)
         tri = b.modifiers.new('tri', 'TRIANGULATE'); bpy.ops.object.modifier_apply(modifier='tri')
         # animations
         PB = s.rig.pose.bones
@@ -370,6 +401,121 @@ class Creature:
 def wave(n, f): return {i * n // 4: f(i / 4 * T) for i in range(5)}
 
 # ---------------- body plans ----------------
+def back_y(o, x, z, r=0.04):
+    """How far back the body's surface is at (x, z): where a wing roots on the shoulder blade."""
+    ys = [v.co.y for v in o.data.vertices if abs(v.co.x - x) < r and abs(v.co.z - z) < r]
+    return max(ys) if ys else 0.12
+def bat_wing(c, P, sd, x, J):
+    """A demon's wing: an arm of bone (shoulder, elbow, wrist) with a hooked thumb claw, three long finger ribs and a dark
+    leather membrane stretched between them and down to the hip, its trailing edge scalloped between the fingertips.
+    The membrane is painted darker over the bones and a deep translucent red between them, with fine veins, and bends
+    with the wing bones and the body."""
+    S_, El, W_, hip = J; V = Vector
+    tips = [W_ + V((0.62 * x, 0.06, -0.28)), W_ + V((0.42 * x, 0.12, -0.92)), W_ + V((-0.02 * x, 0.1, -1.2))]
+    body = V((0.2 * x, S_.y - 0.02, hip.z + 0.12))
+    bone_col = (0.16, 0.09, 0.07)
+    c.part(seg_cone(S_[:], El[:], 0.038, 0.03, 8), f'wing.{sd}0', bone_col, 'horn')
+    c.part(seg_cone(El[:], W_[:], 0.03, 0.022, 8), f'wing.{sd}1', bone_col, 'horn')
+    for p_ in (El, W_):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.038, location=p_); c.part(act(), f'wing.{sd}1', bone_col, 'horn')
+    for i, t_ in enumerate(tips):   # finger ribs: two joints each, the last segment a little bent back, a small claw at the tip
+        mid = W_.lerp(t_, 0.55) + V((0, 0.03, 0.02 * (2 - i)))
+        c.part([seg_cone(W_[:], mid[:], 0.02, 0.014, 7), seg_cone(mid[:], t_[:], 0.014, 0.004, 7)], f'wing.{sd}1', bone_col, 'horn')
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=0.02, location=mid); c.part(act(), f'wing.{sd}1', bone_col, 'horn')
+        d_ = (t_ - mid).normalized(); c.part(horn(t_[:], d_[:], 0.06, 0.008, (0, 0, -1), 3), f'wing.{sd}1', (0.08, 0.06, 0.05), 'horn')
+    c.part(horn((W_ + V((0, -0.02, 0.02)))[:], (0.35 * x, -0.3, 0.6), 0.16, 0.022, (0.2 * x, -0.6, -0.4), 4), f'wing.{sd}1', (0.1, 0.07, 0.06), 'horn')   # the thumb claw
+    # the membrane: a ruled surface from a root line (the wrist, then back along the arm to the shoulder) to the trailing
+    # edge (fingertip to fingertip, then down to the hip), scalloped inward between the tips and billowing back a little
+    U, Vn = 16, 9
+    def arm_at(t):   # wrist (0) back to the shoulder (1)
+        return W_.lerp(El, t * 2) if t < 0.5 else El.lerp(S_, t * 2 - 1)
+    sectors = [((lambda t: W_), tips[0], tips[1]), ((lambda t: W_), tips[1], tips[2]), (arm_at, tips[2], body)]
+    rows = []
+    for si, (root, a_, b_) in enumerate(sectors):
+        for j in range(U + (1 if si == len(sectors) - 1 else 0)):
+            t = j / U; e = a_.lerp(b_, t); r = root(t); sag = math.sin(math.pi * t) * (0.2 if si < 2 else 0.3)
+            e = e.lerp(r, sag)   # the scallop
+            rows.append((r, e, math.sin(math.pi * t)))
+    bm = bmesh.new(); grid = []; seen = {}
+    def vert(p_):   # the fan sectors share one vertex at the wrist
+        key = tuple(round(c_, 5) for c_ in p_)
+        if key not in seen: seen[key] = bm.verts.new(p_)
+        return seen[key]
+    for r, e, bl in rows:
+        grid.append([vert(r.lerp(e, k / Vn) + V((0, 0.09 * bl * math.sin(math.pi * k / Vn), 0))) for k in range(Vn + 1)])   # billowing back
+    for i in range(len(grid) - 1):
+        for k in range(Vn):
+            q = []
+            for v_ in (grid[i][k], grid[i + 1][k], grid[i + 1][k + 1], grid[i][k + 1]):
+                if v_ not in q: q.append(v_)
+            if len(q) >= 3:
+                try: bm.faces.new(q)
+                except ValueError: pass
+    me = bpy.data.meshes.new('mem'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('mem', me); c.scn.collection.objects.link(o)
+    ribs = [(S_, El), (El, W_)] + [(W_, t_) for t_ in tips]
+    def dseg(p_, a, b):
+        ab = b - a; t = max(0.0, min(1.0, (p_ - a).dot(ab) / ab.length_squared)); return (p_ - a - ab * t).length
+    def paint(co):   # dark over the bones, a translucent blood-red between them, with fine veins
+        d = min(dseg(co, a, b) for a, b in ribs); k = min(1.0, d / 0.22)
+        ang = math.atan2(co.z - W_.z, (co.x - W_.x) * x); vein = max(0.0, 1 - abs(math.sin(ang * 9 + d * 14)) * 12) * (0.4 + 0.6 * k)
+        base = (0.035 + 0.11 * k, 0.012 + 0.014 * k, 0.012 + 0.008 * k)
+        return (base[0] + 0.16 * vein, base[1] + 0.03 * vein, base[2] + 0.012 * vein)
+    def weights(co):   # the root follows the chest, the rest the wing's arm and hand
+        t0 = max(0.0, min(1.0, (abs(co.x) - 0.25) / 0.3)); t1 = max(0.0, min(1.0, (abs(co.x) - abs(El.x) + 0.15) / 0.3))
+        if co.z < hip.z + 0.45 and abs(co.x) < 0.5: t0 *= max(0.0, (abs(co.x) - 0.2) / 0.3)
+        return [('chest', 1 - t0), (f'wing.{sd}0', t0 * (1 - t1)), (f'wing.{sd}1', t0 * t1)]
+    c.part(o, weights, paint, 'membrane')
+def robe(c, P):
+    """The sand-wraith's robe: heavy cloth falling from the shoulders in sharp vertical folds that deepen and twist toward
+    the hem, ending in a tattered band (the 'wisp' surface, cut away in long tongues and holes by the game's shader)
+    that floats above the ground."""
+    cl = P['cloth']; N, Z0, Z1, ZH = 72, 0.16, 1.52, 0.62   # rings around, hem bottom, top, where the tattered band starts
+    def rad(z):
+        t = (z - Z0) / (Z1 - Z0)
+        return 0.47 - 0.25 * t
+    def fold(a, z):
+        t = (Z1 - z) / (Z1 - Z0); ph = 0.35 * math.sin(z * 2.3 + a * 2) + 0.25 * t
+        f1 = 1 - abs(math.sin(5 * a + ph)); f2 = 1 - abs(math.sin(13 * a + 1.7 * ph + 0.8))   # sharp crests, deep valleys
+        return (0.035 + 0.24 * t ** 1.1) * (f1 ** 2.2 - 0.3) + 0.06 * t * (f2 ** 2.5 - 0.3)
+    def ring(z): return [Vector((math.cos(i / N * T) * rad(z) * (1 + fold(i / N * T, z)), math.sin(i / N * T) * rad(z) * (1 + fold(i / N * T, z)) * 0.88, z)) for i in range(N)]
+    def build(zs, kind, col, h=None):
+        bm = bmesh.new(); hl = bm.verts.layers.float.new('wisp_h') if h else None; R_ = []
+        for z in zs:
+            r_ = [bm.verts.new(p_) for p_ in ring(z)]
+            if h:
+                for v in r_: v[hl] = h(z)
+            R_.append(r_)
+        for j in range(len(R_) - 1):
+            for i in range(N): bm.faces.new((R_[j][i], R_[j][(i + 1) % N], R_[j + 1][(i + 1) % N], R_[j + 1][i]))
+        me = bpy.data.meshes.new(kind); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(kind, me); c.scn.collection.objects.link(o)
+        def w(co):
+            t = max(0.0, min(1.0, (co.z - 1.15) / 0.3)); return [('root', 1 - t), ('chest', t)]
+        c.part(o, w, col, kind); return o
+    top = [ZH + (Z1 - ZH) * k / 26 for k in range(27)]; hem = [Z0 + (ZH - Z0) * k / 10 for k in range(11)]
+    def paint(co, lo=0.72):   # darker in the deep valleys of the folds and toward the dusty hem
+        f = fold(math.atan2(co.y / 0.88, co.x), co.z) / (0.035 + 0.24 * ((Z1 - co.z) / (Z1 - Z0)) ** 1.1)
+        k = (lo + (1 - lo) * min(1.0, max(0.0, (co.z - 0.3) / 1.2))) * (0.62 + 0.38 * max(0.0, min(1.0, f + 0.3)))
+        return tuple(v * k for v in cl)
+    build(top, 'cloth', paint)
+    build(hem, 'wisp', lambda co: paint(co, 0.6), h=lambda z: (ZH - z) / (ZH - Z0))
+def crooked_hand(c, sd, x, a_, b_, R):
+    """Long gaunt fingers, bent at crooked angles at each knuckle and hooked into talons."""
+    d = (b_ - a_).normalized(); side = d.cross(Vector((0, 0, 1))).normalized(); down = side.cross(d).normalized()
+    if down.z > 0: down = -down
+    col = (0.62, 0.58, 0.5); b_ = a_ + d * 0.1
+    c.part(seg_cone((a_ - d * 0.03)[:], b_[:], 0.036, 0.03, 8), f'hand.{sd}', (0.32, 0.28, 0.22), 'horn')
+    for k in range(5):
+        th = k == 4; sp = (-0.75 if th else (k - 1.5) * 0.28) * x
+        base = b_ + side * ((k - 1.5) * 0.026 * x if not th else -0.03 * x) - d * (0.05 if th else 0.0)
+        dirv = (Matrix.Rotation(sp, 3, down) @ d).normalized(); p0 = base; segs = [0.075, 0.06, 0.055] if not th else [0.06, 0.05]
+        for j, L in enumerate(segs):
+            dirv = (Matrix.Rotation(R.uniform(0.35, 0.75), 3, side * -x) @ dirv).normalized()          # curl down
+            dirv = (Matrix.Rotation(R.uniform(-0.25, 0.25), 3, down) @ dirv).normalized()           # a crooked sideways kink
+            p1 = p0 + dirv * L; last = j == len(segs) - 1
+            c.part(seg_cone(p0[:], p1[:], 0.012 - 0.003 * j, 0.0012 if last else 0.009 - 0.002 * j, 6), f'hand.{sd}', col if not last else (0.3, 0.27, 0.24), 'horn')
+            if not last:
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=0.0135 - 0.003 * j, location=p1); c.part(act(), f'hand.{sd}', col, 'horn')
+            p0 = p1
 def biped(name, P):
     c = Creature(name); bulk = P.get('bulk', 1.0); B = c.bone
     if P.get('mpfb'):   # grounded anatomy: an MPFB body, with the skeleton laid on its joints
@@ -381,7 +527,11 @@ def biped(name, P):
             B(f'uarm.{sd}', *MJ[f'uarm.{sd}'], 'chest'); B(f'farm.{sd}', *MJ[f'farm.{sd}'], f'uarm.{sd}', True); B(f'hand.{sd}', *MJ[f'hand.{sd}'], f'farm.{sd}', True)
             B(f'thigh.{sd}', *MJ[f'thigh.{sd}'], 'hips'); B(f'shin.{sd}', *MJ[f'shin.{sd}'], f'thigh.{sd}', True); B(f'foot.{sd}', *MJ[f'foot.{sd}'], f'shin.{sd}', True)
             x = 1 if sd == 'L' else -1
-            if P.get('wings'): c.chain(f'wing.{sd}', [(0.16 * x, 0.12, 1.62), (0.55 * x, 0.35, 1.95), (1.05 * x, 0.42, 2.05)], 'chest')
+            if P.get('wings'):
+                sh = Vector(MJ[f'uarm.{sd}'][0]); S_ = Vector((sh.x * 0.55, back_y(mh, sh.x * 0.55, sh.z - 0.06) - 0.01, sh.z - 0.06))
+                El = S_ + Vector((0.4 * x, 0.24, 0.34)); W_ = El + Vector((0.55 * x, 0.1, 0.08))
+                c.wingj = getattr(c, 'wingj', {}); c.wingj[sd] = (S_, El, W_, Vector(MJ['hips'][0]))
+                c.chain(f'wing.{sd}', [S_[:], El[:], W_[:]], 'chest')
         if P.get('tail'): c.chain('tail', [(0, 0.15, 1.0), (0, 0.45, 0.8), (0, 0.75, 0.55), (0, 1.05, 0.4), (0, 1.3, 0.38)], 'hips', roll=(0, 0, 1))
         c.end_bones(); c.rootb = 'hips'; c.mj = MJ
         return biped_rest(c, P, bulk, mh)
@@ -414,7 +564,7 @@ def biped_rest(c, P, bulk, mh):
         for i, p in enumerate([(0, 0.45, 0.8), (0, 0.75, 0.55), (0, 1.05, 0.4), (0, 1.32, 0.38)]): J[f't{i}'] = (p, 0.1 * (1 - i / 4.5) * w)
         E += [('pelvis', 't0'), ('t0', 't1'), ('t1', 't2'), ('t2', 't3')]
     c.df = P.get('df', False)
-    if mh is not None: c.adopt_body(mh, c.scarred(P['skin']) if c.df else P['skin'])
+    if mh is not None: c.adopt_body(mh, c.scarred(P['skin']) if c.df else P['skin'], game_faces=P.get('faces', 7000))
     elif c.df and P.get('anatomy', True):
         Mus = c.biped_muscles(w, P)
         if P.get('tail'): Mus += [((0, 0.25 + 0.27 * i, 0.9 - 0.13 * i), (0.09 * (1 - i / 5) * w, 0.09 * (1 - i / 5) * w, 0.17), (0, 1, -0.4)) for i in range(5)]
@@ -437,7 +587,16 @@ def biped_rest(c, P, bulk, mh):
             continue
         for k in range(3):
             hx = 0.65 * x * w; c.part(seg_cone((hx + (k - 1) * 0.03, -0.16, 0.8), (hx + (k - 1) * 0.04, -0.24, 0.7), 0.018, 0.002, 6), f'hand.{sd}', (0.85, 0.8, 0.7), 'horn')
-    if P.get('wings'):
+    if P.get('beast_legs') and MJ:   # talons on the toes and a spur at the heel
+        for sd in 'LR':
+            an, to = Vector(MJ[f'foot.{sd}'][0]), Vector(MJ[f'foot.{sd}'][1]); f_ = to - an; f_.z = 0; f_.normalize(); sdv = f_.cross(Vector((0, 0, 1))).normalized()
+            for k in range(4):
+                base = to + sdv * ((k - 1.5) * 0.036) - f_ * (0.02 + 0.015 * abs(k - 1.5)) + Vector((0, 0, 0.022))
+                c.part(horn(base[:], (f_ + Vector((0, 0, -0.25)))[:], 0.085 - 0.012 * abs(k - 1.5), 0.016, (0, 0, -1), 4), f'foot.{sd}', (0.1, 0.08, 0.07), 'horn')
+            c.part(horn((an - f_ * 0.07 + Vector((0, 0, -0.03)))[:], (-f_ + Vector((0, 0, -0.5)))[:], 0.07, 0.016, (0, 0, -1), 3), f'foot.{sd}', (0.1, 0.08, 0.07), 'horn')
+    if P.get('wings') and MJ:
+        for sd, x in (('L', 1), ('R', -1)): bat_wing(c, P, sd, x, c.wingj[sd])
+    elif P.get('wings'):
         for sd, x in (('L', 1), ('R', -1)):
             bm = bmesh.new(); pts = [(0.16 * x, 0.12, 1.62), (0.55 * x, 0.35, 1.95), (1.05 * x, 0.42, 2.05), (0.95 * x, 0.5, 1.25), (0.7 * x, 0.45, 1.05), (0.45 * x, 0.35, 1.15), (0.25 * x, 0.2, 1.3)]
             vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs); me = bpy.data.meshes.new('w'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('w', me); c.scn.collection.objects.link(o)
@@ -589,34 +748,49 @@ def wraith(name, P):
     c.end_bones(); c.rootb = 'root'
     J = {'hem': ((0, 0, 0.25), 0.42), 'robe': ((0, 0, 0.8), 0.33), 'waist': ((0, 0, 1.25), 0.24), 'chest': ((0, 0, 1.55), 0.25), 'hood': ((0, -0.02, 1.88), 0.19)}
     E = [('hem', 'robe'), ('robe', 'waist'), ('waist', 'chest'), ('chest', 'hood')]
+    if P.get('df'):   # the robe is sculpted separately; the body is only the torso, hood and sleeves
+        J = {'waist': ((0, 0, 1.2), 0.2), 'chest': ((0, 0, 1.52), 0.24), 'hood': ((0, -0.02, 1.88), 0.17)}; E = [('waist', 'chest'), ('chest', 'hood')]
     for sd, x in (('L', 1), ('R', -1)):
-        J.update({f's{sd}': ((0.28 * x, 0, 1.6), 0.11), f'e{sd}': ((0.5 * x, -0.12, 1.35), 0.09), f'w{sd}': ((0.62 * x, -0.4, 1.15), 0.075)})
+        J.update({f's{sd}': ((0.28 * x, 0, 1.6), 0.11), f'e{sd}': ((0.5 * x, -0.12, 1.35), 0.09), f'w{sd}': ((0.62 * x, -0.4, 1.15), 0.115 if P.get('df') else 0.075)})   # wide hanging sleeves on the sand-wraith
         E += [('chest', f's{sd}'), (f's{sd}', f'e{sd}'), (f'e{sd}', f'w{sd}')]
-    o = c.skin_body(J, E, lambda co: tuple(v * (0.6 + 0.4 * min(1, co.z)) for v in P['cloth']), 'cloth', flat={'hem': 0.9})
+    o = c.skin_body(J, E, lambda co: tuple(v * (0.6 + 0.4 * min(1, co.z)) for v in P['cloth']), 'cloth', flat={'hem': 0.9}, bumps=0.0 if P.get('df') else 1.0)
+    if P.get('df'):
+        robe(c, P)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=18, radius=0.225, location=(0, -0.01, 1.9)); hd = act(); hd.scale = (1.0, 1.1, 1.12); apply_tf(hd, True)
+        bm = bmesh.new(); bm.from_mesh(hd.data)   # a deep cowl: an opening at the front, its rim pulled forward to a peak
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -0.04 and (v.co.x / 0.13) ** 2 + ((v.co.z - 1.85) / 0.17) ** 2 < 1], context='VERTS')
+        for v in bm.verts:
+            if v.co.y < 0: v.co.y *= 1.4
+            if v.co.y < -0.1 and v.co.z > 1.93: v.co.z += 0.07 * (-v.co.y - 0.1) / 0.2; v.co.y -= 0.03 * (v.co.z - 1.93) / 0.1
+            if v.co.z < 1.7: v.co.x *= 1.12
+        bm.to_mesh(hd.data); bm.free()
+        c.part(hd, 'head', lambda co: tuple(v * (0.35 if co.y < -0.12 else 0.75) for v in P['cloth']), 'cloth', mods=[('SOLIDIFY', dict(thickness=0.016))])
     bm = bmesh.new(); bm.from_mesh(o.data)   # a ragged hem and a dark hollow face under the hood
     for v in bm.verts:
         if v.co.z < 0.45: v.co.z -= 0.18 * (0.5 + 0.5 * math.sin(math.atan2(v.co.y, v.co.x) * 7)) * (0.45 - v.co.z) / 0.45 * 2
     bm.to_mesh(o.data); bm.free()
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.13, location=(0, -0.1, 1.84)); f_ = act(); f_.scale = (1, 0.6, 1.1); apply_tf(f_); c.part(f_, 'head', (0.01, 0.01, 0.015), 'cloth')
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.13, location=(0, -0.1, 1.84)); f_ = act(); f_.scale = (1, 0.6, 1.1); apply_tf(f_); c.part(f_, 'head', (0.004, 0.004, 0.006), 'cloth')
     for x in (1, -1):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.026, location=(0.05 * x, -0.2, 1.86)); c.part(act(), 'head', P.get('eye', (0.5, 0.9, 1)), 'glow')
+        if P.get('df'):
+            crooked_hand(c, 'L' if x > 0 else 'R', x, Vector((0.62 * x, -0.4, 1.15)), Vector((0.66 * x, -0.62, 1.05)), random.Random(5 + x)); continue
         for k in range(4):
             hx = 0.66 * x; c.part(seg_cone((hx + (k - 1.5) * 0.03, -0.6, 1.07), (hx + (k - 1.5) * 0.05, -0.85, 0.95 - k * 0.02), 0.016, 0.001, 5), f'hand.{"L" if x > 0 else "R"}', (0.75, 0.78, 0.8), 'horn')
     if P.get('df'):   # the sand-wraith: a cracked bone mask over the hollow face, a bone ribcage over the wrappings, glowing veins
         c.df = True
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.12, location=(0, -0.15, 1.85)); mk = act(); mk.scale = (0.95, 0.5, 1.15)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.12, location=(0, -0.13, 1.85)); mk = act(); mk.scale = (0.95, 0.5, 1.15)
         bm = bmesh.new(); bm.from_mesh(mk.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > 0.02], context='VERTS')
         for v in bm.verts:   # eye holes and a jagged lower edge
             for ex in (0.045, -0.045):
                 if math.hypot(v.co.x - ex, v.co.z - 0.01) < 0.03: v.co.y += 0.03
             if v.co.z < -0.07: v.co.z -= 0.02 * abs(math.sin(v.co.x * 60))
-        bm.to_mesh(mk.data); bm.free(); c.part(mk, 'head', P.get('bonecol', (0.66, 0.6, 0.48)), 'horn', smooth=False, mods=[('SOLIDIFY', dict(thickness=0.012))])
+        bm.to_mesh(mk.data); bm.free(); c.part(mk, 'head', P.get('maskcol', (0.34, 0.31, 0.25)), 'horn', smooth=False, mods=[('SOLIDIFY', dict(thickness=0.012))])
         for k in range(5):   # ribs across the chest
             z = 1.62 - k * 0.075; r = 0.21 - abs(k - 1.5) * 0.012
             bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.011, major_segments=18, minor_segments=5, location=(0, -0.03, z)); rb = act(); rb.scale = (1.1, 0.95, 1)
             bm = bmesh.new(); bm.from_mesh(rb.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > 0.05], context='VERTS'); bm.to_mesh(rb.data); bm.free()
             c.part(rb, 'chest', P.get('bonecol', (0.66, 0.6, 0.48)), 'horn')
-        c.dark_fantasy(P, 0.85, chest=(0, -0.02, 1.5), spine_y=0.2, zs=(1.2, 1.8))
+        c.dark_fantasy(P, 0.85, chest=(0, -0.02, 1.5), spine_y=0.2, zs=(1.2, 1.8), arms=False)
     idle = {f: {'root': (0.03 * math.sin(f / 60 * T), 0, 0), 'chest': (0.06 * math.sin(f / 60 * T + 1), 0, 0), 'uarm.L': (0.3 + 0.1 * math.sin(f / 60 * T), 0, 0.2), 'uarm.R': (0.3 + 0.1 * math.sin(f / 60 * T + 1), 0, -0.2),
                 'loc': (0, 0, 0.12 + 0.08 * math.sin(f / 60 * T))} for f in range(0, 121, 15)}
     walk = {f: {'root': (0.25, 0, 0.05 * math.sin(f / 24 * T)), 'uarm.L': (0.6, 0, 0.3), 'uarm.R': (0.6, 0, -0.3), 'loc': (0, 0, 0.18 + 0.05 * math.sin(f / 24 * T * 2))} for f in range(0, 25, 6)}
@@ -701,7 +875,7 @@ CREATURES = {
     'serpent': (serpent, dict(skin=(0.12, 0.3, 0.17), belly=(0.55, 0.5, 0.3), hood=(0.18, 0.36, 0.2), eye=(1, 0.85, 0.15), height=2.2)),
     'wraith': (wraith, dict(cloth=(0.13, 0.15, 0.2), eye=(0.45, 0.85, 1), height=2.4)),
     # PR 4 previews: the dark-fantasy pass on a biped and the wraith (shown to Paras before they replace the originals)
-    'demon_df': (biped, dict(skin=(0.3, 0.07, 0.05), horns=True, wings=True, tail=True, eye=(1, 0.5, 0.08), bulk=1.08, height=2.7, df=True, mpfb=True)),
+    'demon_df': (biped, dict(skin=(0.3, 0.07, 0.05), horns=True, wings=True, tail=True, eye=(1, 0.5, 0.08), bulk=1.08, height=2.7, df=True, mpfb=True, beast_legs=True, faces=5200)),
     'sandwraith': (wraith, dict(cloth=(0.42, 0.33, 0.22), eye=(0.35, 0.9, 1.0), height=2.5, df=True)),
     'swarm': (swarm, dict(skin=(0.14, 0.18, 0.08), core=(1, 0.55, 0.15), eye=(1, 0.3, 0.1), height=2.1)),
 }

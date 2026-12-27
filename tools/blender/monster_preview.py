@@ -38,6 +38,25 @@ for i, name in enumerate(NAMES):
             r, met = SURF.get(kind, (0.6, 0)); p.inputs['Roughness'].default_value = r; p.inputs['Metallic'].default_value = met
             if kind == 'glow': nt.links.new(ta.outputs[0], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = 25
             if kind == 'skin' and 'Subsurface Weight' in p.inputs: p.inputs['Subsurface Weight'].default_value = 0.08
+            if kind == 'membrane':   # leather lit from behind: a little of its own red glows through
+                nt.links.new(ta.outputs[0], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = 0.3
+            if kind == 'wisp':   # the tattered hem, cut the way the game's shader cuts it: long tongues and holes, more toward the bottom
+                L = nt.links.new; Nn = nt.nodes.new; at = Nn('ShaderNodeAttribute'); at.attribute_name = 'Color'
+                tc = Nn('ShaderNodeTexCoord'); gr = Nn('ShaderNodeTexGradient'); gr.gradient_type = 'RADIAL'; L(tc.outputs['Object'], gr.inputs[0])
+                def M(op, a, b=None, v=None):
+                    n = Nn('ShaderNodeMath'); n.operation = op
+                    (L(a, n.inputs[0]) if not isinstance(a, float) else n.inputs[0].__setattr__('default_value', a))
+                    if b is not None: (L(b, n.inputs[1]) if not isinstance(b, float) else n.inputs[1].__setattr__('default_value', b))
+                    return n.outputs[0]
+                st = M('MULTIPLY', gr.outputs['Fac'], 22.0); sid = M('FLOOR', st); fr = M('FRACT', st)
+                wn = Nn('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '1D'; L(sid, wn.inputs['W'])
+                Lg = M('ADD', M('MULTIPLY', wn.outputs['Value'], 0.6), 0.35)                       # each strip's length
+                ed = M('POWER', M('ABSOLUTE', M('SUBTRACT', M('MULTIPLY', fr, 2.0), 1.0)), 2.0)       # pointed tongue ends
+                lim = M('MULTIPLY', Lg, M('SUBTRACT', 1.0, M('MULTIPLY', ed, 0.7)))
+                keep1 = M('LESS_THAN', at.outputs['Alpha'], lim)
+                nz = Nn('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 9.0; L(tc.outputs['Object'], nz.inputs['Vector'])
+                keep2 = M('LESS_THAN', nz.outputs['Fac'], M('SUBTRACT', 1.05, M('MULTIPLY', at.outputs['Alpha'], 0.45)))
+                mix = Nn('ShaderNodeMixShader'); tr = Nn('ShaderNodeBsdfTransparent'); L(M('MULTIPLY', keep1, keep2), mix.inputs[0]); L(tr.outputs[0], mix.inputs[1]); L(p.outputs[0], mix.inputs[2]); L(mix.outputs[0], out.inputs[0])
 cam = bpy.data.objects.new('C', bpy.data.cameras.new('C')); scn.collection.objects.link(cam); scn.camera = cam; cam.data.lens = 40
 cam.location = (0.6, -7.2, 1.7); cam.rotation_euler = (-(cam.location - Vector((0, 0, 1.35))).to_track_quat('Z', 'Y').to_euler().x * 0 + math.radians(88), 0, math.radians(4))
 scn.render.filepath = OUT; bpy.ops.render.render(write_still=True); print('PREVIEW', OUT)
