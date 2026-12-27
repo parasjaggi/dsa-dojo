@@ -254,7 +254,8 @@ if MODE == 'wasp':
     wing = {}
     for i in range(len(mats)):
         pts = V[vm == i]
-        if len(pts) and (pts[:, 2].max() - pts[:, 2].min()) < 0.15 * (pts[:, 0].max() - pts[:, 0].min() + 1e-6): wing[i] = 'wingL' if pts[:, 0].mean() > 0 else 'wingR'
+        # a wing is a small part (a few percent of the mesh) that sits well off to one side of the body's midline
+        if len(pts) and len(pts) < 0.15 * len(V) and abs(pts[:, 0].mean()) > 0.08 * (V[:, 0].max() - V[:, 0].min()): wing[i] = 'wingL' if pts[:, 0].mean() > 0 else 'wingR'
     body = V[~np.isin(vm, list(wing))]; ymin, ymax = body[:, 1].min(), body[:, 1].max(); Ln = ymax - ymin
     wl = V[np.isin(vm, list(wing))]; th = Vector((0, float(np.median(wl[:, 1])) if len(wl) else ymin + 0.4 * Ln, float(np.median(body[:, 2]))))
     tip = Vector((0, ymax, th.z - 0.05 * Ln))
