@@ -42,7 +42,7 @@ const newJ = ['scarf1L', 'scarf2L', 'scarf3L', 'scarf4L'], base = joints.length,
 const vert = (p, u, v, js, ws) => { const b = p.clone().applyMatrix4(Dinv); pos.push(b.x, b.y, b.z); uv.push(u, v); jnt.push(...js); wts.push(...ws); return pos.length / 3 - 1; };
 
 // ---- the wrap: a thick folded band, a little loose at the front where it gathers ----
-const SEG = 48, RING = 9, wrapStart = 0;
+const SEG = 36, RING = 8, wrapStart = 0;
 for (let r = 0; r < RING; r++) {
   const v = r / (RING - 1), y = yLo + (yHi - yLo) * v;
   for (let s = 0; s <= SEG; s++) {
@@ -67,7 +67,7 @@ for (const [r0, dir] of [[0, -1], [RING - 1, 1]]) {
 
 // ---- the tail: from the front-left of the wrap down the chest, tapering, with a frayed end ----
 const th0 = 0.55, r0t = Math.min(rAt(th0), 0.148) + 0.02, top = V(neckP.x + Math.sin(th0) * r0t, yLo + 0.01, neckP.z + Math.cos(th0) * r0t);
-const LEN = 0.56, ROWS = 14, COLS = 6, cx = top.x + 0.02, spine = [];
+const LEN = 0.56, ROWS = 10, COLS = 4, cx = top.x + 0.02, spine = [];
 for (let r = 0; r <= ROWS; r++) {
   const u = r / ROWS, y = top.y - LEN * u, x = cx + 0.025 * u;
   const z = u < 0.05 ? top.z : Math.max(frontAt(x, y) + 0.022, spine.length ? spine[spine.length - 1].z - 0.08 : top.z);
@@ -91,7 +91,7 @@ const bw = u => { const f = u * ROWS, b = [0, 0.27, 0.54, 0.8].map(x => x * ROWS
   const t = (f - b[k]) / (b[k + 1] - b[k]); return k === 0 && t < 0.4 ? [[CI, base, base + 1, 0], [0.4 - t, 0.6, t, 0]] : [[base + k, base + k + 1, 0, 0], [1 - t, t, 0, 0]]; };
 const tailStart = pos.length / 3;
 for (let side = 0; side < 2; side++) for (let r = 0; r <= ROWS; r++) {
-  const u = r / ROWS, w = 0.135 - 0.03 * u, p = spine[r], fray = r === ROWS;
+  const u = r / ROWS, w = 0.105 - 0.03 * u, p = spine[r], fray = r === ROWS;
   for (let c = 0; c <= COLS; c++) {
     const k = c / COLS - 0.5, twist = 0.25 * u;
     const q = V(p.x + k * w * Math.cos(twist), p.y - (fray ? 0.012 * Math.sin(c * 2.7) + 0.012 : 0) - k * 0.015, p.z + k * w * Math.sin(twist) + (side ? -0.006 : 0.006) + 0.01 * Math.sin(Math.PI * (k + 0.5)) * (side ? 0 : 1));
