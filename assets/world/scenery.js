@@ -126,14 +126,22 @@ export function makePagoda() {
 
 // ---------- post: depth of field, grading, NaN guard ----------
 export const DOFShader = {
-  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: 0.1 }, uFar: { value: 1500 }, uFocus: { value: 8 }, uRange: { value: 45 }, uMax: { value: 5 }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) } },
+  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uNear: { value: 0.1 }, uFar: { value: 1500 }, uFocus: { value: 8 }, uRange: { value: 45 }, uMax: { value: 5 }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) }, uTime: { value: 0 }, uHaze: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform float uNear, uFar, uFocus, uRange, uMax; uniform vec2 uTexel; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform float uNear, uFar, uFocus, uRange, uMax, uTime, uHaze; uniform vec2 uTexel; varying vec2 vUv;
     float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
     float coc(float d){ return clamp((d - uFocus - 3.0) / uRange, 0.0, 1.0) * uMax; }
     vec4 safe(vec4 c){ return (any(isnan(c)) || any(isinf(c))) ? vec4(0.0, 0.0, 0.0, 1.0) : c; }
     void main(){
-      vec4 c = safe(texture2D(tDiffuse, vUv)); float d = lin(texture2D(tDepth, vUv).x), r = coc(d);
+      float d = lin(texture2D(tDepth, vUv).x);
+      // heat haze: a faint shimmer over the distance, strongest in a band round the horizon; near things stay sharp
+      vec2 uv0 = vUv;
+      if (uHaze > 0.0) {
+        float k = smoothstep(35.0, 120.0, d) * (1.0 - smoothstep(700.0, 1300.0, d)) * smoothstep(0.15, 0.45, vUv.y) * (1.0 - smoothstep(0.55, 0.75, vUv.y)) * uHaze;
+        vec2 off = vec2(sin(vUv.y * 160.0 + uTime * 5.0) * 0.6 + sin(vUv.x * 90.0 - uTime * 3.1) * 0.4, sin(vUv.x * 120.0 + uTime * 4.3)) * 0.0011 * k;
+        if (lin(texture2D(tDepth, vUv + off).x) > 30.0) uv0 = vUv + off;
+      }
+      vec4 c = safe(texture2D(tDiffuse, uv0)); float r = coc(d);
       if (r < 0.4) { gl_FragColor = c; return; }
       vec4 acc = c; float wsum = 1.0;
       for (int i = 0; i < 16; i++) {

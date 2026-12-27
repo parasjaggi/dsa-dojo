@@ -1,12 +1,13 @@
 // Live browser capture and FPS check for Dojo World (the QA gate in CLAUDE.md).
 //
 // Serves the site locally, opens the world in headless Chromium at 1440x900, measures the frame rate over 3 seconds of
-// running, and saves four screenshots to .qa-renders/:
+// running, and saves six screenshots to .qa-renders/:
 //   live-idle-closeup.png   the hero's face, hair, mask and armour lighting
 //   live-draw.png           the over-the-shoulder sword draw mid-pull, with its energy ribbon
 //   live-sprint.png         a side shot mid-sprint: coat tails, leg clearance, foot contact
 //   live-combat.png         just after an attack: the sword in hand and the scabbard on the back
 //   live-environment.png    a wide shot of the land, light and shadows
+//   live-architecture.png   the nearest sandstone pavilion past the hero: stone, jaali, banners, braziers, golden light
 // It also writes .qa-renders/report.json (FPS, frame time, hero triangles and texture size) and exits with code 1 when the
 // average FPS is under QA_FPS_MIN (default 50).
 //
@@ -118,6 +119,13 @@ try {
     await page.evaluate(() => { world._t.player.fightT = 4; });
   }, 6);
   await shot('live-environment.png', { dist: -11, side: 5, h: 5.5, look: 2.0 });
+  // the sandstone architecture at golden hour: walk up to the nearest pavilion and look at it past the hero
+  await shot('live-architecture.png', { dist: -4.5, side: 3, h: 2.4, look: 2.2 }, async () => {
+    await page.evaluate(() => { const t = world._t, p = t.player, hs = t.ARCH.filter(a => a.kind === 'house'); if (!hs.length) return;
+      const a = hs.reduce((b, c) => (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < Math.hypot(b.x - p.pos.x, b.z - p.pos.z) ? c : b));
+      const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); p.pos.set(a.x + fx * 10, p.pos.y, a.z + fz * 10); p.faceDir.set(-fx, -fz); });
+    await frames(4);
+  }, 8);
   await page.evaluate(() => world._t.qaCam(null));
 
   // what the hero costs: triangles in its meshes and the size of its textures

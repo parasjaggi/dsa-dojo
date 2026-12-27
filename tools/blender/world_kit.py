@@ -1,8 +1,8 @@
 # Dojo World's realistic scenery kit, modelled in Blender and exported as one GLB of named meshes:
 #   trees  - broadleaf, pine and dead trees grown from a branching skeleton (Skin modifier gives one continuous
 #            trunk and branches that taper), with leaf cards clustered at the branch tips (UVs into a leaf atlas)
-#   stone  - a ruined wall of uneven bevelled blocks, an arch of wedge stones, a stair, a watchtower with
-#            battlements and a timber roof, and a village house with a door, windows and a tiled roof
+#   stone  - the sandstone architecture (sandstone_kit.py): a haveli pavilion, a gate tower, a broken arcade screen,
+#            a grand scalloped horseshoe gateway and a stepwell flight, with jaali windows, banners and brass braziers
 # The game wraps bark, stone and wood in its triplanar PBR sets, so only the leaf cards need UVs.
 # Usage: blender python world_kit.py -- out.glb
 import bpy, bmesh, math, random, sys, os
@@ -110,61 +110,7 @@ def wall_blocks(x0, x1, z0, z1, thick, R, ruin=0.0, y=0.0, gaps=()):
             x += w
         z += h; row += 1
     return out
-R = random.Random(21)
-join(wall_blocks(-3, 3, 0, 3.0, 0.7, R, ruin=0.6) + [block((0, 0, -0.15), (6.4, 0.95, 0.4), 0, 0.06)], 'ruin_wall', 'stone')
-arch = []
-for sx in (-1, 1): arch += wall_blocks(sx * 4.6 - 0.6, sx * 4.6 + 0.6, 0, 3.6, 1.0, R, y=0) if False else [block((sx * 4.6, 0, 0.3 + k * 0.6), (1.2 + (0.15 if k == 0 else 0), 1.1 + (0.15 if k == 0 else 0), 0.58), 0, 0.05, 0.01, R) for k in range(7)]
-N = 15
-for k in range(N):   # wedge stones of the round arch
-    a0, a1 = math.pi * k / N, math.pi * (k + 1) / N; am = (a0 + a1) / 2; rr = 4.6
-    c = (math.cos(am) * rr, 0, 4.2 + math.sin(am) * rr * 0.75)
-    b = block(c, (0.62, 1.1, 1.0), 0, 0.05); b.rotation_euler = (0, -(am - math.pi / 2) * 0.9, 0); arch.append(b)
-arch.append(block((0, 0, 4.2 + 4.6 * 0.75 + 0.45), (1.2, 1.2, 0.6), 0, 0.06))   # keystone
-join(arch, 'ruin_arch', 'stone')
-st = []
-for k in range(7): st.append(block((0, -k * 0.45, 0.11 + k * 0.22), (3.2, 0.48, 0.24 + k * 0.0), 0, 0.03, 0.01, R))
-for sx in (-1, 1): st.append(block((sx * 1.85, -1.4, 0.8), (0.5, 3.4, 1.6), 0, 0.05))
-for k in range(7): st.append(block((0, -k * 0.45, (0.11 + k * 0.22) / 2), (3.2, 0.46, 0.11 + k * 0.22), 0, 0.01))
-join(st, 'stairs', 'stone')
-tw = []
-for side, (cx, cy, rot, ln) in enumerate(((0, -1.6, 0, 3.6), (0, 1.6, 0, 3.6), (-1.6, 0, math.pi / 2, 2.6), (1.6, 0, math.pi / 2, 2.6))):
-    blocks = wall_blocks(-ln / 2, ln / 2, 0, 7.2, 0.5, R, gaps=((-0.4, 0.4, 0, 2.1),) if side == 0 else ((-0.3, 0.3, 4.6, 5.6),))
-    for b in blocks:
-        p = Vector(b.location); b.location = (cx + p.x * math.cos(rot) - p.y * math.sin(rot), cy + p.x * math.sin(rot) + p.y * math.cos(rot), p.z); b.rotation_euler.z += rot
-    tw += blocks
-for bx, by in ((-1.75, -1.75), (0, -1.75), (1.75, -1.75), (1.75, 0), (1.75, 1.75), (0, 1.75), (-1.75, 1.75), (-1.75, 0)):   # battlements
-    tw.append(block((bx, by, 7.5), (0.55, 0.55, 0.6), 0, 0.04))
-tw.append(block((0, 0, 7.05), (4.0, 4.0, 0.3), 0, 0.05))
-join(tw, 'tower', 'stone')
-bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=3.2, radius2=0.05, depth=2.4, location=(0, 0, 9.4)); roof = act(); roof.rotation_euler = (0, 0, math.pi / 4)
-for k in range(4):
-    a = k / 4 * math.tau + math.pi / 4; post = block((math.cos(a) * 1.6, math.sin(a) * 1.6, 7.6), (0.18, 0.18, 1.6), 0, 0.02); post.rotation_euler = (0, 0, 0)
-    bpy.context.view_layer.objects.active = post
-join([roof], 'tower_roof', 'tile')
-posts = [block((math.cos(k / 4 * math.tau + math.pi / 4) * 1.55, math.sin(k / 4 * math.tau + math.pi / 4) * 1.55, 7.85), (0.2, 0.2, 1.3), 0, 0.02) for k in range(4)]
-join(posts, 'tower_posts', 'wood')
-for o in list(scn.objects):
-    if o.name.startswith('Cube') and o.type == 'MESH': bpy.data.objects.remove(o)
-hs = []
-for side, (cx, cy, rot, ln) in enumerate(((0, -2.0, 0, 5.4), (0, 2.0, 0, 5.4), (-2.7, 0, math.pi / 2, 3.6), (2.7, 0, math.pi / 2, 3.6))):
-    gaps = ((-0.5, 0.5, 0, 2.0), (-2.0, -1.2, 1.0, 1.9), (1.2, 2.0, 1.0, 1.9)) if side == 0 else ((-0.4, 0.4, 1.0, 1.9),) if side > 1 else ((-1.8, -1.0, 1.0, 1.9),)
-    blocks = wall_blocks(-ln / 2, ln / 2, 0, 2.9, 0.45, R, gaps=gaps)
-    for b in blocks:
-        p = Vector(b.location); b.location = (cx + p.x * math.cos(rot) - p.y * math.sin(rot), cy + p.x * math.sin(rot) + p.y * math.cos(rot), p.z); b.rotation_euler.z += rot
-    hs += blocks
-for sx in (-1, 1):   # gable ends
-    bm = bmesh.new(); pts = [(sx * 2.7, -2.2, 2.9), (sx * 2.7, 2.2, 2.9), (sx * 2.7, 0, 4.4)]; vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs)
-    me = bpy.data.meshes.new('g'); bm.to_mesh(me); bm.free(); g = bpy.data.objects.new('g', me); scn.collection.objects.link(g)
-    sd = g.modifiers.new('s', 'SOLIDIFY'); sd.thickness = 0.4; sd.offset = 0; hs.append(g)
-join(hs, 'house', 'stone')
-rf = []
-for sy in (-1, 1):
-    for k in range(9):   # rows of overlapping roof tiles
-        b = block((0, sy * (2.45 - k * 0.27), 2.75 + k * 0.19), (6.4, 0.42, 0.07), 0, 0.02); b.rotation_euler = (sy * -0.6, 0, 0); rf.append(b)
-rf.append(block((0, 0, 4.48), (6.5, 0.3, 0.18), 0, 0.04))
-join(rf, 'house_roof', 'tile')
-beams = [block((0, sy * 2.05, 2.95), (5.8, 0.2, 0.2), 0, 0.02) for sy in (-1, 1)] + [block((0, -2.3, 1.0), (1.05, 0.1, 2.05), 0, 0.01)]
-join(beams, 'house_wood', 'wood')
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sandstone_kit.py')).read())   # ruins, arches, stairs, towers, houses, banners, braziers
 # ---------- land trees: bamboo, saguaro cactus, crystal clusters ----------
 def cyl(a, b, r1, r2, verts=10):
     a, b = Vector(a), Vector(b); d = b - a

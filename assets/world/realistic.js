@@ -98,6 +98,81 @@ export function triplanarPBR(mat, set, scale = 0.25, normalK = 1.0, tint = null)
   return mat;
 }
 
+// ---------- the sandstone world ----------
+// Weathered red-and-gold sandstone: the stone set, tinted per block between a deep red and a pale gold (from a hash of
+// the block's own world cell, so neighbouring blocks differ like quarried stone), with
+// moss growing in the mortar and cracks (where the set's AO is low) and on surfaces that face up.
+export function sandstonePBR(mat, scale = 0.45, normalK = 1.3, light = 0) {
+  triplanarPBR(mat, 'stone', scale, normalK);
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev && prev(sh, r);
+    sh.uniforms.uLight = { value: light };
+    sh.fragmentShader = 'uniform float uLight;\n' + sh.fragmentShader.replace('diffuseColor.rgb *= triTex(tA, tp, tw3).rgb;', `diffuseColor.rgb *= triTex(tA, tp, tw3).rgb;
+      { vec3 cell = floor(vTW * vec3(1.6, 2.0, 1.6)); float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float big = triTex(tA, vTW * 0.03, tw3).r;                                          // broad colour drift across a wall
+        vec3 red = vec3(1.12, 0.68, 0.5), gold = vec3(1.26, 1.02, 0.7);
+        diffuseColor.rgb *= mix(red, gold, clamp(h * 0.7 + big * 0.6 - 0.1 + uLight, 0.0, 1.0));
+        float crevice = smoothstep(0.62, 0.32, orm.r), up = smoothstep(0.35, 0.9, normalize(vTN).y);
+        float patchy = smoothstep(0.45, 0.75, triTex(tA, vTW * 0.21 + 3.1, tw3).g);
+        float moss = clamp(crevice * 0.9 + up * patchy * 0.55, 0.0, 1.0) * patchy;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.2, 0.07) * (0.7 + 0.6 * h), moss * 0.85); }`);
+  };
+  keyed(mat, 'sandstone' + light);
+  return mat;
+}
+// a carved jaali screen: sandstone with the lattice cut out of it (alpha-tested, so it casts lattice shadows too)
+let jaaliTex = null;
+export function jaaliMat() {
+  if (!jaaliTex) { jaaliTex = new THREE.TextureLoader().load(BASE + 'jaali.png'); jaaliTex.wrapS = jaaliTex.wrapT = THREE.RepeatWrapping; jaaliTex.anisotropy = 4; }
+  const m = sandstonePBR(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, alphaMap: jaaliTex, alphaTest: 0.5, side: THREE.DoubleSide }), 0.6, 1.0, 0.12);
+  m.shadowSide = THREE.DoubleSide; return m;
+}
+// crimson and indigo banners that sway in the wind, more the further they hang (uv.y runs 0 at the top to 1 at the tip)
+export function bannerMat(color, timeU) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.85, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTime = timeU;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23;
+      #else
+        float ph = 0.0;
+      #endif
+      float hang = pow(clamp(uv.y, 0.0, 1.0), 1.4), gust = 0.65 + 0.35 * sin(uTime * 0.5 + ph);
+      ph += position.x * 1.7;
+      transformed.z += (sin(uTime * 2.1 + ph + uv.y * 3.0) * 0.22 + sin(uTime * 3.7 + ph * 1.3 + uv.y * 5.0) * 0.07) * hang * gust;
+      transformed.x += sin(uTime * 1.3 + ph) * 0.05 * hang * gust;`);
+  };
+  keyed(m, 'banner'); return m;
+}
+// brass for the braziers: the metal set, tinted warm, polished at the rim and dull in the hollows
+export function brassMat() { return triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xd8a24a, roughness: 0.55, metalness: 1 }), 'metal', 1.2, 0.8); }
+// the brazier's fire: soft additive flames, white-gold at the root fading to red and nothing at the tips, that lick and
+// flicker with each brazier out of step with the others (the bloom pass turns them into a glow)
+export function fireMat(timeU) {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTime = timeU;
+    sh.vertexShader = 'uniform float uTime; varying float vH, vFl;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        float ph = instanceMatrix[3].x * 1.3 + instanceMatrix[3].z * 0.7;
+      #else
+        float ph = 0.0;
+      #endif
+      float up = max(position.y - 0.95, 0.0);
+      transformed.y = 0.95 + up * (1.0 + 0.25 * sin(uTime * 11.0 + ph) + 0.12 * sin(uTime * 23.0 + ph * 2.0));
+      transformed.xz += vec2(sin(uTime * 7.0 + ph + position.y * 6.0), cos(uTime * 6.0 + ph + position.y * 5.0)) * 0.07 * up;
+      vH = up / 0.75; vFl = 0.85 + 0.15 * sin(uTime * 17.0 + ph) * sin(uTime * 5.3 + ph * 0.5);`);
+    sh.fragmentShader = 'varying float vH, vFl;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float t = clamp(vH, 0.0, 1.0);
+      vec3 fire = mix(vec3(2.6, 1.9, 0.9), vec3(2.2, 0.55, 0.12), smoothstep(0.05, 0.6, t));
+      fire = mix(fire, vec3(1.6, 0.5, 0.12), step(vH, 0.001));                     // the coals
+      diffuseColor = vec4(fire * vFl * (1.0 - smoothstep(0.45, 1.0, t)) * 0.55, 1.0);`);
+  };
+  keyed(m, 'fire'); m.userData.noAO = true; return m;
+}
+
 // terrain: sand on flat ground, rock on slopes and cliffs, tinted by each land's own colours,
 // with a second, larger sand layer so the repeat pattern does not show at a distance
 export function terrainPBR(mat) {

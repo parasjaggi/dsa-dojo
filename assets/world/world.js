@@ -13,7 +13,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { loadCreature, makeCreature } from './creatures.js';
-import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, treeKit, addWind, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim } from './gfx.js';
+import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, treeKit, addWind, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim, sunMotes } from './gfx.js';
 import { makeHero } from './hero.js';
 import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial, loadHeroMaps, INK } from './anime.js';
 import { makeAnimeSky, makeMountains, addCel, makeTorii, makeLantern, makePagoda, DOFShader, SanitizeShader, GradeShader } from './scenery.js';
@@ -138,7 +138,7 @@ export function create(root, api) {
   // ---------------- renderer, scene, post ----------------
   const canvas = document.createElement('canvas'); canvas.className = 'w-canvas'; root.appendChild(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.localClippingEnabled = true;   // the sword's scabbard-mouth clip
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = REAL ? 0.78 : 1.0;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = REAL ? 0.9 : 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   let pixBase = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(pixBase);
   const scene = new THREE.Scene();
@@ -147,24 +147,25 @@ export function create(root, api) {
   const sky = makeAnimeSky(); scene.add(sky); sky.visible = !REAL;
   const mountains = makeMountains(REAL ? DUSTY_MOUNTAINS : undefined); scene.add(mountains);
   if (REAL && REALS.sky) { scene.background = REALS.sky; scene.backgroundIntensity = 1; }
-  const FOG0 = REAL ? 0xd9c4a0 : 0xcfe3f2, fogColor = new THREE.Color(FOG0); scene.fog = new THREE.FogExp2(fogColor, REAL ? 0.0034 : 0.0058);
-  const fogOf = b => REAL ? tmpFog.set(b.fog).lerp(tmpFog2.set(0xd9c4a0), 0.6).getHex() : b.fog; const tmpFog = new THREE.Color(), tmpFog2 = new THREE.Color();
+  const FOG0 = REAL ? 0xd6a476 : 0xcfe3f2, fogColor = new THREE.Color(FOG0); scene.fog = new THREE.FogExp2(fogColor, REAL ? 0.0042 : 0.0058);   // golden hour: a warm dusty haze
+  const fogOf = b => REAL ? tmpFog.set(b.fog).lerp(tmpFog2.set(0xd6a476), 0.75).getHex() : b.fog; const tmpFog = new THREE.Color(), tmpFog2 = new THREE.Color();
   // Image-based lighting: the sky is rendered into a prefiltered environment map that lights every PBR surface.
   const pmrem = new THREE.PMREMGenerator(renderer);
-  if (REAL && REALS.sky) { scene.environment = pmrem.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.55; }
+  if (REAL && REALS.sky) { scene.environment = pmrem.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.45; }
   else { const s2 = new THREE.Scene(); const sc = sky.clone(); sc.visible = true; s2.add(sc); scene.environment = pmrem.fromScene(s2, 0.02).texture; scene.environmentIntensity = 0.55; }
   const SUN_DIR = REAL ? REALS.sunDir.clone() : new THREE.Vector3(0.45, 0.62, -0.65).normalize(); sky.material.uniforms.uSunDir.value.copy(SUN_DIR);
-  const sun = new THREE.DirectionalLight(REAL ? 0xffe2b8 : 0xfff0dc, REAL ? 3.2 : 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const sun = new THREE.DirectionalLight(REAL ? 0xffad62 : 0xfff0dc, REAL ? 3.6 : 3.1);   // golden hour: a low amber sun sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   // bounce light: sky from above, warm ground bounce from below (a cheap stand-in for global illumination, together with the IBL)
-  const hemi = REAL ? new THREE.HemisphereLight(0x9fb8d8, 0xb08a60, 0.4) : new THREE.HemisphereLight(0xbcd8ff, 0x7a6a4a, 0.85); scene.add(hemi);
+  const hemi = REAL ? new THREE.HemisphereLight(0x4a5aa8, 0xa87440, 0.55)   // cool indigo fill in the shadows, warm bounce off the sand
+    : new THREE.HemisphereLight(0xbcd8ff, 0x7a6a4a, 0.85); scene.add(hemi);
   // cascaded shadow maps (realistic look): three shadow maps, sharp near the hero and wider further out
   let csm = null, csmOn = false;
   const csmMats = new Set();
   if (REAL) {
-    csm = new CSM({ maxFar: 220, cascades: 3, mode: 'practical', parent: scene, shadowMapSize: 2048, lightDirection: SUN_DIR.clone().negate(), camera, lightIntensity: 3.2, lightNear: 1, lightFar: 420, lightMargin: 90, shadowBias: -0.0002 });
-    csm.fade = true; csm.lights.forEach(l => { l.color.set(0xffe2b8); l.shadow.normalBias = 0.02; }); csmOn = true; sun.visible = false;
+    csm = new CSM({ maxFar: 220, cascades: 3, mode: 'practical', parent: scene, shadowMapSize: 2048, lightDirection: SUN_DIR.clone().negate(), camera, lightIntensity: 3.6, lightNear: 1, lightFar: 420, lightMargin: 90, shadowBias: -0.0002 });
+    csm.fade = true; csm.lights.forEach(l => { l.color.set(0xffad62); l.shadow.normalBias = 0.02; }); csmOn = true; sun.visible = false;
   }
   const LIT = m => m && (m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial || m.isMeshToonMaterial);
   function csmSetup(m) {
@@ -183,7 +184,7 @@ export function create(root, api) {
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
   // depth of field: the scene's depth buffer is kept so the background can be softened while the hero stays sharp
   for (const rt of [composer.renderTarget1, composer.renderTarget2]) { rt.depthTexture = new THREE.DepthTexture(); rt.depthTexture.type = THREE.UnsignedIntType; }
-  const dof = new ShaderPass(DOFShader); dof.uniforms.uFar.value = camera.far; dof.uniforms.uNear.value = camera.near;
+  const dof = new ShaderPass(DOFShader); dof.uniforms.uFar.value = camera.far; dof.uniforms.uNear.value = camera.near; dof.uniforms.uHaze.value = REAL ? 1 : 0;   // it also lays the heat haze over the distance
   const dofRender = dof.render.bind(dof); dof.render = (r, w, rb, dt, mask) => { dof.uniforms.tDepth.value = rb.depthTexture; dofRender(r, w, rb, dt, mask); };
   composer.addPass(dof);
   // ambient occlusion: darkens creases, tree bases and corners where light cannot reach
@@ -230,6 +231,7 @@ export function create(root, api) {
   // Pieces come from the Blender kit (tools/blender/world_kit.py). They are planned here, before the forests, so no tree
   // grows through a wall; they are built after the landmarks, where they also become solid so the hero walks around them.
   const ARCH = [];   // { kind, x, z, yaw }
+  const BRAZIERS = [];   // { x, y, z } of every brass brazier; the two nearest the hero cast flickering firelight
   const FOOT = { house: [[-1.4, 0, 2.3], [1.4, 0, 2.3]], tower: [[0, 0, 2.4]], ruin_wall: [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map(x => [x, 0, 0.62]), ruin_arch: [[-4.6, 0, 0.85], [4.6, 0, 0.85]], stairs: [[0, 1.4, 2.0]] };
   const footR = { house: 4, tower: 3, ruin_wall: 3.4, ruin_arch: 5.4, stairs: 2.2 };
   function archFree(x, z, r) { for (const a of ARCH) if (Math.hypot(a.x - x, a.z - z) < r + footR[a.kind] + 1.5) return false; return true; }
@@ -360,7 +362,7 @@ export function create(root, api) {
   function outlineInstances(group, width, windy) {
     if (!INK) return;   // no ink lines in the detailed look
     for (const im of [...group.children]) {
-      if (!im.isInstancedMesh) continue;
+      if (!im.isInstancedMesh || im.userData.noInk) continue;
       let g = smoothGeo.get(im.geometry);
       if (!g) { g = im.geometry.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); g = mergeVertices(g, 1e-3); g.computeVertexNormals(); smoothGeo.set(im.geometry, g); }
       const ol = new THREE.InstancedMesh(g, windy ? outlineMats.windy : outlineMats.still, im.count); ol.instanceMatrix = im.instanceMatrix; ol.boundingSphere = im.boundingSphere; ol.userData.noAO = true; group.add(ol);
@@ -441,9 +443,14 @@ export function create(root, api) {
   // build the planned architecture as instanced meshes (one draw call per piece) and make every footprint solid
   if (ARCH.length) {
     const tint = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
-    const AM = { stone: REALS.triplanarPBR(tint(0xe4dccf), 'stone', 0.45, 1.3), wood: REALS.triplanarPBR(tint(0xb08a6a), 'wood', 0.5, 1.1), tile: REALS.triplanarPBR(tint(0xb4664a), 'stone', 0.9, 1.4) };
+    // the sandstone world (tools/blender/sandstone_kit.py): red-and-gold stone with moss in the cracks, carved jaali,
+    // crimson and indigo banners in the wind, a carved wooden door, and plaster-pale domes
+    const AM = { stone: REALS.sandstonePBR(tint(0xe8d2bc), 0.45, 1.3), wood: REALS.triplanarPBR(tint(0x8a5a3a), 'wood', 0.5, 1.1), tile: REALS.sandstonePBR(tint(0xf0dcc4), 0.6, 1.0, 0.25),
+      jaali: REALS.jaaliMat(), red: REALS.bannerMat(0x8e1a1a, WIND.uTime), indigo: REALS.bannerMat(0x2e3c9e, WIND.uTime) };
     Object.values(AM).forEach(addOccluderFade);
-    const PIECES = { house: [['house', 'stone'], ['house_roof', 'tile'], ['house_wood', 'wood']], tower: [['tower', 'stone'], ['tower_roof', 'tile'], ['tower_posts', 'wood']], ruin_wall: [['ruin_wall', 'stone']], ruin_arch: [['ruin_arch', 'stone']], stairs: [['stairs', 'stone']] };
+    const ban = k => [[`${k}_banner_red`, 'red'], [`${k}_banner_indigo`, 'indigo']];
+    const PIECES = { house: [['house', 'stone'], ['house_roof', 'tile'], ['house_wood', 'wood'], ['house_jaali', 'jaali'], ...ban('house')], tower: [['tower', 'stone'], ['tower_roof', 'tile'], ['tower_posts', 'stone'], ['tower_jaali', 'jaali'], ...ban('tower')],
+      ruin_wall: [['ruin_wall', 'stone'], ['ruin_wall_jaali', 'jaali']], ruin_arch: [['ruin_arch', 'stone'], ...ban('ruin_arch')], stairs: [['stairs', 'stone']] };
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
     const archG = new THREE.Group(); landmarks.add(archG);
     for (const kind in PIECES) {
@@ -455,7 +462,8 @@ export function create(root, api) {
           let gy = 1e9; for (const [ox, oz] of [[-2, -2], [2, -2], [-2, 2], [2, 2], [0, 0]]) gy = Math.min(gy, height(a.x + ox, a.z + oz));
           q.setFromAxisAngle(up, a.yaw); m4.compose(pv.set(a.x, gy - 0.15, a.z), q, one); im.setMatrixAt(i, m4);
         });
-        im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); archG.add(im);
+        im.castShadow = mk !== 'red' && mk !== 'indigo'; im.receiveShadow = true; im.userData.noInk = mk === 'jaali' || mk === 'red' || mk === 'indigo';   // banners move, so they cast no fixed shadow
+        im.computeBoundingSphere(); archG.add(im);
       }
       // solid boxes from the real model: walls, towers and houses use their outline; an arch keeps its gateway open
       const g0 = REALS.KIT[PIECES[kind][0][0]];
@@ -466,7 +474,7 @@ export function create(root, api) {
         addBox(a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, a.yaw, (bb.max.x - bb.min.x) / 2, (bb.max.z - bb.min.z) / 2);
       }
     }
-    // around each house: stone lanterns by the door, clay pots against the walls and a bit of fence
+    // around each house: braziers by the door, clay pots against the walls and a bit of fence
     outlineInstances(archG, 0.05, false);   // ink lines round walls, towers and houses for the anime look
     if (REALS.KIT.prop_lantern) {
       const lan = [], pots = [], fen = [];
@@ -479,7 +487,9 @@ export function create(root, api) {
       }
       const potMat = REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xc87850, roughness: 1 }), 'sand', 1.4, 0.8);
       const glowMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb050, emissiveIntensity: 2.6 }); glowMat.userData.noAO = true;
-      if (lan.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_lantern, AM.stone], [REALS.KIT.prop_lantern_glow, glowMat]] }, lan));
+      // brass braziers flank each door (stone lanterns only if the kit has no braziers); their fire flickers out of step
+      if (lan.length && REALS.KIT.prop_brazier) { const g = scatterInstanced({ parts: [[REALS.KIT.prop_brazier, REALS.brassMat()], [REALS.KIT.prop_brazier_fire, REALS.fireMat(WIND.uTime)]] }, lan); g.children[1].castShadow = false; g.children[1].userData.noAO = true; landmarks.add(g); BRAZIERS.push(...lan); }
+      else if (lan.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_lantern, AM.stone], [REALS.KIT.prop_lantern_glow, glowMat]] }, lan));
       if (pots.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_pot, potMat]] }, pots));
       if (fen.length) landmarks.add(scatterInstanced({ parts: [[REALS.KIT.prop_fence, AM.wood]] }, fen));
     }
@@ -564,6 +574,8 @@ export function create(root, api) {
 
   // ---------------- particles ----------------
   const ambient = ambientParticles(1600); ambient.userData.noAO = true; scene.add(ambient);
+  const fireLights = REAL && BRAZIERS.length ? [0, 1].map(() => { const l = new THREE.PointLight(0xff8a3a, 7, 8, 2); scene.add(l); return l; }) : [];
+  const motes = REAL ? sunMotes(900) : null; if (motes) { motes.material.uniforms.uSunDir.value.copy(SUN_DIR); scene.add(motes); }   // golden dust in the sunbeams
   const bursts = burstPool(8, 160); scene.add(bursts.group);
   // Blender-simulated fire, flame and smoke flipbooks on every burst (hits, kills, Ki blast impacts) in the realistic look
   const vfx = REAL ? makeVFX(scene) : null;
@@ -1275,7 +1287,13 @@ export function create(root, api) {
     godrays.uniforms.uSun.value.set((v3.x + 1) / 2, (v3.y + 1) / 2); godrays.uniforms.uStrength.value = godrays.enabled ? onScreen * 1.1 : 0;
     slashes.update(dt);
     { const cb = $('.w-combo'); const on = player.hits >= 2 && player.hitsT > 0; cb.classList.toggle('show', on); if (on && cb.firstChild.textContent !== String(player.hits)) { cb.firstChild.textContent = player.hits; cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop'); } }
-    ambient.material.uniforms.uTime.value = time; ambient.material.uniforms.uCenter.value.copy(player.pos);
+    ambient.material.uniforms.uTime.value = time; ambient.material.uniforms.uCenter.value.copy(player.pos); dof.uniforms.uTime.value = time;
+    if (fireLights.length) {   // firelight: the two lights sit in the braziers nearest the hero and flicker
+      const near = BRAZIERS.map(b => [b, (b.x - player.pos.x) ** 2 + (b.z - player.pos.z) ** 2]).sort((a, b) => a[1] - b[1]);
+      fireLights.forEach((l, i) => { const b = near[i] && near[i][0]; l.visible = !!b && near[i][1] < 900; if (!b) return; l.position.set(b.x, b.y + 1.35, b.z);
+        l.intensity = 7 * (0.82 + 0.1 * Math.sin(time * 17 + i * 3) + 0.08 * Math.sin(time * 7.3 + i)); });
+    }
+    if (motes) { motes.material.uniforms.uTime.value = time; motes.material.uniforms.uCenter.value.copy(player.pos); motes.material.uniforms.uPix.value = renderer.getPixelRatio() * (canvas.clientHeight / 500); }
     const pix = renderer.getPixelRatio() * (canvas.clientHeight / 500); ambient.material.uniforms.uPix.value = pix; bursts.update(dt, pix);
     patches.forEach(p => p.mesh.visible = Math.abs(p.c.x - player.pos.x) < 150);
     propGroups.forEach(g => g.visible = Math.abs(g.userData.cx - player.pos.x) < 130);
@@ -1285,7 +1303,7 @@ export function create(root, api) {
 
   // ---------------- loop with auto quality ----------------
   let slow = 0, quality = LOWSPEC ? 0 : 2, hudT = 0, fAvg = 0.016, resT = 0, resScale = 1;
-  function applyQuality() { setCSM(quality > 0); REALS.setTextureRes(quality === 0); smaa.enabled = quality > 0; renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.visible = quality > 0; gtao.enabled = quality > 1; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (csm) csm.updateFrustums(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
+  function applyQuality() { setCSM(quality > 0); REALS.setTextureRes(quality === 0); smaa.enabled = quality > 0; renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.visible = quality > 0; gtao.enabled = quality > 0; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (csm) csm.updateFrustums(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
   function resize() { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); if (csm) csm.updateFrustums(); }
   const ro = new ResizeObserver(resize); ro.observe(root); if (quality < 2) applyQuality();
   function frame(now) {
