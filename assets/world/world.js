@@ -377,7 +377,7 @@ export function create(root, api) {
 
   // Lake by the village with a planar reflection and a tinted water surface.
   const lakeGeo = new THREE.CircleGeometry(11, 48);
-  const mirror = new Reflector(lakeGeo, { textureWidth: 512, textureHeight: 512, color: 0x7a8a9a, clipBias: 0.003 });
+  const mirror = new Reflector(lakeGeo, { textureWidth: 512, textureHeight: 512, color: REAL ? 0x4e524c : 0x7a8a9a, clipBias: 0.003 });
   const waterY = height(L.lake.x + 10.5, L.lake.y) - 0.25;
   mirror.rotation.x = -Math.PI / 2; mirror.position.set(L.lake.x, waterY, L.lake.y); scene.add(mirror);
   // the mirror becomes real water: ripples bend the reflection, and fresnel lets you see the lake bed when looking down
@@ -385,10 +385,10 @@ export function create(root, api) {
     m.vertexShader = m.vertexShader.replace('void main() {', 'varying vec3 vWP;\nvoid main() {\n vWP = (modelMatrix * vec4(position, 1.0)).xyz;');
     m.fragmentShader = m.fragmentShader.replace('void main() {', 'uniform float uTime; varying vec3 vWP;\nvoid main() {')
       .replace('vec4 base = texture2DProj( tDiffuse, vUv );', 'vec4 uvr = vUv; uvr.xy += vec2(sin(vWP.x * 1.7 + uTime * 1.3) + sin(vWP.z * 2.3 - uTime * 1.1), cos(vWP.z * 1.9 + uTime) + sin(vWP.x * 2.9 + uTime * 0.7)) * 0.01 * uvr.w;\n vec4 base = texture2DProj( tDiffuse, uvr );')
-      .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );', 'float fr = pow(1.0 - abs(normalize(cameraPosition - vWP).y), 3.0);\n gl_FragColor = vec4( blendOverlay( base.rgb, color ), mix(0.5, 0.96, fr) );');
+      .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );', 'float fr = pow(1.0 - abs(normalize(cameraPosition - vWP).y), 3.0);\n vec3 wc = blendOverlay( base.rgb, color );' + (REAL ? '\n wc = min(mix(wc, vec3(0.15, 0.18, 0.17), 0.42), vec3(0.4, 0.42, 0.4));   // calm, murky water: no hard sky patches at the far bank' : '') + '\n gl_FragColor = vec4( wc, mix(0.5, ' + (REAL ? '0.78' : '0.96') + ', fr) );');
     m.needsUpdate = true; }
   const caustics = makeCaustics(10.5, WIND.uTime); caustics.position.set(L.lake.x, height(L.lake.x, L.lake.y) + 0.12, L.lake.y); scene.add(caustics);
-  const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d5a6e, transparent: true, roughness: 0.04, metalness: 0.1 }); addFresnelAlpha(waterMat, 0.4, 0.04);
+  const waterMat = new THREE.MeshStandardMaterial({ color: REAL ? 0x2a443e : 0x1d5a6e, transparent: true, roughness: 0.04, metalness: 0.1 }); addFresnelAlpha(waterMat, 0.4, 0.04);
   const water = new THREE.Mesh(lakeGeo, waterMat); water.userData.noAO = true; mirror.userData.noAO = true;
   water.rotation.x = -Math.PI / 2; water.position.copy(mirror.position).y += 0.02; scene.add(water);
 
@@ -402,7 +402,7 @@ export function create(root, api) {
     const rune = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x7fe8ff, emissiveMap: runeTex, emissiveIntensity: 2.2, transparent: true, opacity: 0.95 }));
     rune.rotation.x = -Math.PI / 2; rune.position.set(ex, ey + 0.37, ez); rune.userData.noAO = true; scene.add(rune);
     for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4, pil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.2, 0.6), stoneMat); pil.position.set(ex + Math.cos(a) * 3.8, ey + 1.7, ez + Math.sin(a) * 3.8); addBlock(pil.position.x, pil.position.z, 0.42); pil.castShadow = true; scene.add(pil); const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x7fe8ff, emissiveIntensity: 5 })); cap.position.set(pil.position.x, ey + 3.6, pil.position.z); scene.add(cap); }
-    const sp = makeSpirit(0x7fe8ff); addFresnelRim(sp.robe.material, 0x9ff0ff, 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
+    const sp = makeSpirit(REAL ? 0x8a7050 : 0x7fe8ff); addFresnelRim(sp.robe.material, REAL ? 0xcbb894 : 0x9ff0ff, REAL ? 0.8 : 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
     const el = { r, spirit: sp, pos: new THREE.Vector3(ex, ey, ez), rune }; elders.push(el);
     // the elder in person: an old master with a staff, who turns to face you and talks with his hands
     if (CREATURES3D) loadCreature('elder').then(g => { if (!g) return; el.cre = makeCreature(g, { height: 1.95, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC }); el.yaw = 0;
@@ -449,7 +449,7 @@ export function create(root, api) {
     // crimson and indigo banners in the wind, a carved wooden door, and plaster-pale domes
     const AM = { stone: REALS.sandstonePBR(tint(0xe8d2bc), 0.45, 1.3), wood: REALS.triplanarPBR(tint(0x8a5a3a), 'wood', 0.5, 1.1), tile: REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xe6d3b0, roughness: 0.9 }), 'sand', 0.35, 0.15),   // smooth lime-plaster domes
       trim: REALS.sandstonePBR(tint(0xf4e6d4), 0.7, 1.0, 0.4, false),   // the carved arches, string courses and rosettes: a paler, finer stone
-      jaali: REALS.jaaliMat(), red: REALS.bannerMat(0x7a1c1c, WIND.uTime), indigo: REALS.bannerMat(0x2a3480, WIND.uTime) };
+      jaali: REALS.jaaliMat(), red: REALS.bannerMat(0x6e2620, WIND.uTime), indigo: REALS.bannerMat(0x2f3552, WIND.uTime) };   // faded dyes
     Object.values(AM).forEach(addOccluderFade);
     const ban = k => [[`${k}_banner_red`, 'red'], [`${k}_banner_indigo`, 'indigo']];
     const PIECES = { house: [['house', 'stone'], ['house_trim', 'trim'], ['house_roof', 'tile'], ['house_wood', 'wood'], ['house_jaali', 'jaali'], ...ban('house')], tower: [['tower', 'stone'], ['tower_trim', 'trim'], ['tower_roof', 'tile'], ['tower_posts', 'stone'], ['tower_jaali', 'jaali'], ...ban('tower')],
@@ -523,7 +523,7 @@ export function create(root, api) {
     vertexShader: `varying vec3 vN, vV, vP; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform float uTime; varying vec3 vN, vV, vP; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5);
       vec2 h = vec2(atan(vP.z, vP.x) * 6.0, vP.y * 3.0 - uTime * 0.8); vec2 g = abs(fract(h) - 0.5); float hex = smoothstep(0.42, 0.5, max(g.x, g.y));
-      vec3 c = vec3(0.35, 0.8, 1.0); gl_FragColor = vec4(c * (f * 2.2 + hex * 0.35 * (0.3 + f)), 1.0); }` });
+      vec3 c = ${REAL ? 'vec3(0.62, 0.55, 0.44)' : 'vec3(0.35, 0.8, 1.0)'}; gl_FragColor = vec4(c * (f * ${REAL ? '0.9' : '2.2'} + hex * ${REAL ? '0.1' : '0.35'} * (0.3 + f)), 1.0); }` });   // realistic look: a faint dusty heat shimmer, not a neon bubble
   const mobs = [];
   function addMob(r, k, guardian) {
     const art = r.boss.art, base = r.boss.rot || 0, hue = guardian ? base : base + [12, -14, 24][k % 3];
@@ -917,22 +917,16 @@ export function create(root, api) {
     return { r, x: r.guardPos.x, z: r.guardPos.y, kind: 'boss', title: r.title, text: `Defeat ${r.boss.name} at the gate to open the way on` };
   }
   let G = null, route = [], routeT = 0;
-  // the way on: faint streaks of golden dust drifting low along the route, as if a wind were blowing toward the next
-  // shrine. Each streak is a soft ribbon a metre long, turned to face the camera about its own length, fading in and out.
-  const DUST = 14, dustPos = new Float32Array(DUST * 4 * 3), dustInfo = new Float32Array(DUST * 4 * 2), dustIdx = [];
-  for (let i = 0; i < DUST; i++) { const a = i * 4; dustIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); for (let k = 0; k < 4; k++) dustInfo.set([k >> 1, k & 1], (a + k) * 2); }
-  const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3)); dustGeo.setAttribute('uvl', new THREE.BufferAttribute(dustInfo, 2)); dustGeo.setIndex(dustIdx);
-  const dustAlpha = new Float32Array(DUST * 4); dustGeo.setAttribute('alpha', new THREE.BufferAttribute(dustAlpha, 1));
-  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: `attribute vec2 uvl; attribute float alpha; varying vec2 vU; varying float vA; void main(){ vU = uvl; vA = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float uTime; varying vec2 vU; varying float vA;
-      void main(){ float along = vU.x, across = abs(vU.y * 2.0 - 1.0);
-        float body = smoothstep(0.0, 0.25, along) * (1.0 - smoothstep(0.55, 1.0, along)) * (1.0 - across * across);
-        float grain = 0.55 + 0.45 * sin(along * 40.0 - uTime * 9.0 + vU.y * 7.0) * sin(along * 13.0 + uTime * 3.0);
-        gl_FragColor = vec4(vec3(1.0, 0.78, 0.45) * body * grain * vA * 0.55, 1.0); }` });
-  const dust = new THREE.Mesh(dustGeo, dustMat); dust.frustumCulled = false; dust.userData.noAO = true; dust.renderOrder = 4; scene.add(dust);
-  const streaks = Array.from({ length: DUST }, (_, i) => ({ s: 2 + i * 1.6, off: (Math.random() - 0.5) * 1.6, h: 0.15 + Math.random() * 0.5, len: 0.7 + Math.random() * 0.8, sp: 2.6 + Math.random() * 1.4 }));
+  // the way on: golden dust drifting low along the route, as if a warm wind were blowing toward the next shrine.
+  // Soft motes in loose drifting clumps, a metre or less off the ground, from a few metres ahead of you to about 25 m.
+  const DUST = 90, dustPos = new Float32Array(DUST * 3), dustA = new Float32Array(DUST);
+  const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3)); dustGeo.setAttribute('alpha', new THREE.BufferAttribute(dustA, 1));
+  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float alpha; varying float vA; void main(){ vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = clamp(90.0 / -mv.z, 2.0, 9.0); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5 || vA <= 0.0) discard;
+      gl_FragColor = vec4(vec3(1.0, 0.72, 0.32) * smoothstep(0.5, 0.0, d) * vA * 0.9, 1.0); }` });
+  const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; dust.userData.noAO = true; dust.renderOrder = 4; scene.add(dust);
+  const dustM = Array.from({ length: DUST }, (_, i) => ({ s: 3 + (i / DUST) * 22, off: (Math.random() - 0.5) * 1.4, h: 0.08 + Math.random() * 0.7, sp: 2.2 + Math.random() * 1.2, ph: Math.random() * 6.28 }));
   const routeAt = (d, out) => {   // the point d metres along the route from the player, and the way it runs there
     let px = player.pos.x, pz = player.pos.z;
     for (let i = 1; i < route.length; i++) {
@@ -942,20 +936,16 @@ export function create(root, api) {
     }
     out.x = px; out.z = pz; out.dx = 0; out.dz = 1; out.end = true; return out;
   };
-  const RA = {}, dA = new THREE.Vector3(), dB = new THREE.Vector3(), dSide = new THREE.Vector3(), dCam = new THREE.Vector3();
+  const RA = {};
   function updateDust(dt, show) {
-    dustMat.uniforms.uTime.value = time; dust.visible = show;
-    if (!show) return;
+    dust.visible = show; if (!show) return;
     for (let i = 0; i < DUST; i++) {
-      const st = streaks[i]; st.s += st.sp * dt;
-      if (st.s > 22) { st.s = 1.5 + Math.random() * 2; st.off = (Math.random() - 0.5) * 1.6; st.h = 0.15 + Math.random() * 0.5; st.len = 0.7 + Math.random() * 0.8; }
-      const fade = Math.min(1, (st.s - 1.5) / 3) * Math.min(1, (22 - st.s) / 5);
-      routeAt(st.s, RA); const sx = RA.x - RA.dz * st.off, sz = RA.z + RA.dx * st.off, sy = height(sx, sz) + st.h + Math.sin(time * 1.7 + i) * 0.08;
-      dA.set(sx, sy, sz); dB.set(sx + RA.dx * st.len, sy + 0.05, sz + RA.dz * st.len);
-      dCam.copy(camera.position).sub(dA); dSide.set(RA.dx, 0.05, RA.dz).cross(dCam).normalize().multiplyScalar(0.035 + 0.02 * Math.sin(i));
-      const a = i * 4, al = RA.end ? 0 : fade;
-      dustPos.set([dA.x - dSide.x, dA.y - dSide.y, dA.z - dSide.z, dA.x + dSide.x, dA.y + dSide.y, dA.z + dSide.z, dB.x - dSide.x, dB.y - dSide.y, dB.z - dSide.z, dB.x + dSide.x, dB.y + dSide.y, dB.z + dSide.z], a * 3);
-      dustAlpha.fill(al, a, a + 4);
+      const m = dustM[i]; m.s += m.sp * dt;
+      if (m.s > 26) { m.s = 3 + Math.random() * 2; m.off = (Math.random() - 0.5) * 1.4; m.h = 0.08 + Math.random() * 0.7; }
+      const fade = Math.min(1, (m.s - 3) / 3) * Math.min(1, (26 - m.s) / 6);
+      routeAt(m.s, RA); const sw = Math.sin(time * 1.3 + m.ph) * 0.35, x = RA.x - RA.dz * (m.off + sw), z = RA.z + RA.dx * (m.off + sw);
+      dustPos.set([x, height(x, z) + m.h + Math.sin(time * 2.1 + m.ph) * 0.12, z], i * 3);
+      dustA[i] = RA.end ? 0 : fade * (0.55 + 0.45 * Math.sin(time * 3 + m.ph * 3));
     }
     dustGeo.attributes.position.needsUpdate = true; dustGeo.attributes.alpha.needsUpdate = true;
   }

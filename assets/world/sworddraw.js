@@ -43,7 +43,7 @@ function solveArm(upper, fore, hand, target, w, hint = null, hw = 0) {
 }
 
 // ---------- the wind-slash along the blade edge: a thin smear of displaced air and steel glint, not an energy ribbon ----------
-const N = 16, SUB = 4, M = (N - 1) * SUB + 1, LIFE = 0.24;   // samples kept (up to LIFE seconds of the blade's path), drawn as a smooth curve with SUB points per sample
+const N = 16, SUB = 4, M = (N - 1) * SUB + 1, LIFE = 0.15;   // samples kept (up to LIFE seconds of the blade's path), drawn as a smooth curve with SUB points per sample
 function makeTrail(parent) {
   const pos = new Float32Array(M * 2 * 3), info = new Float32Array(M * 2 * 2), idx = [];
   for (let i = 0; i < M - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -57,7 +57,7 @@ function makeTrail(parent) {
     fragmentShader: `uniform vec3 uCore, uEdge; varying vec2 vI;
       void main(){ float age = clamp(vI.x, 0.0, 1.0), s = vI.y;
         float fade = (1.0 - smoothstep(0.45, 1.0, age)) * smoothstep(0.1, 0.5, s), edge = smoothstep(0.7, 0.98, s);
-        float streak = 0.55 + 0.45 * sin(s * 46.0 + age * 9.0);   // fine lines of moving air along the arc
+        float streak = 0.85 + 0.15 * sin(s * 30.0 + age * 6.0);   // fine lines of moving air along the arc
         vec3 c = mix(uCore, uEdge, edge);
         gl_FragColor = vec4(c, fade * mix(0.07, 0.38, edge) * streak); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.userData.noAO = true; parent.add(mesh);   // in the hero's own space: running never smears it
@@ -90,17 +90,17 @@ function makeTrail(parent) {
 }
 
 // ---------- a few small sparks where the steel scrapes the scabbard mouth ----------
-const EM = 14;
+const EM = 20;
 function makeEmbers(scene) {
   const pos = new Float32Array(EM * 3), life = new Float32Array(EM), vel = []; for (let i = 0; i < EM; i++) vel.push(new THREE.Vector3());
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('life', new THREE.BufferAttribute(life, 1));
   // tiny, short-lived and warm, like real sparks off steel: no halo, only just bright enough to catch the eye
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute float life; varying float vL; void main(){ vL = life; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(2.0, (1.5 + 2.5 * life) * (4.0 / -mv.z)); gl_Position = projectionMatrix * mv; }`,
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.NormalBlending,   // not additive: over a bright sky additive sparks wash out to white
+    vertexShader: `attribute float life; varying float vL; void main(){ vL = life; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(3.0, (2.5 + 3.5 * life) * (4.0 / -mv.z)); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying float vL; void main(){ vec2 p = gl_PointCoord - 0.5; float d = length(p); if (vL <= 0.0 || d > 0.5) discard;
       float core = smoothstep(0.5, 0.0, d); float fade = min(1.0, vL * 2.0);
-      vec3 c = vec3(1.0, 0.72, 0.38) * core * (0.5 + 0.7 * vL);
-      gl_FragColor = vec4(c * fade, 1.0); }` });
+      vec3 c = mix(vec3(0.62, 0.17, 0.04), vec3(1.0, 0.58, 0.2), vL);   // orange-hot when new, cooling to dull red
+      gl_FragColor = vec4(c, core * fade); }` });
   const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.userData.noAO = true; scene.add(pts);
   return {
     burst(at, dir, along) {   // along: optional second point, so they spray off the whole blade length between the two

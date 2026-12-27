@@ -343,7 +343,7 @@ export function hueMatrix(deg) {
 }
 
 // The elder spirit: a translucent robed figure with glowing eyes and a halo of light, built from primitives.
-export function makeSpirit(color = 0x7fe8ff) {
+export function makeSpirit(color = 0x7fe8ff) {   // (the realistic world passes a warm, dim colour)
   const g = new THREE.Group();
   const robe = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.6, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xdfe8ff, emissive: color, emissiveIntensity: 0.35, transparent: true, opacity: 0.85, roughness: 0.4, side: THREE.DoubleSide }));
   robe.position.y = 1.4; robe.castShadow = true; g.add(robe);

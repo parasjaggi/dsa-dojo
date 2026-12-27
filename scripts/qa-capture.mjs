@@ -1,12 +1,13 @@
 // Live browser capture and FPS check for Dojo World (the QA gate in CLAUDE.md).
 //
 // Serves the site locally, opens the world in headless Chromium at 1440x900, measures the frame rate over 3 seconds of
-// running, and saves seven screenshots to .qa-renders/:
+// running, and saves eight screenshots to .qa-renders/:
 //   live-idle-closeup.png   the hero's face, hair, mask and armour lighting
-//   live-draw.png           the over-the-shoulder sword draw mid-pull, with its energy ribbon
+//   live-draw.png           the over-the-shoulder sword draw mid-pull, with its wind-slash and sparks
 //   live-sprint.png         a side shot mid-sprint: coat tails, leg clearance, foot contact
 //   live-combat.png         just after an attack: the sword in hand and the scabbard on the back
 //   live-environment.png    a wide shot of the land, light and shadows
+//   live-route.png          facing the next goal: the golden dust drifting along the route and the compass bar
 //   live-architecture.png   the nearest sandstone pavilion past the hero: stone, jaali, banners, braziers, golden light
 //   live-courtyard.png      the nearest gate tower or grand gateway across the low sun, with its long shadow
 // It also writes .qa-renders/report.json (FPS, frame time, hero triangles and texture size) and exits with code 1 when the
@@ -122,6 +123,11 @@ try {
     await page.evaluate(() => { world._t.player.fightT = 4; });
   }, 6);
   await shot('live-environment.png', { dist: -11, side: 5, h: 5.5, look: 2.0 });
+  // the way on: facing the next goal, the golden dust drifting along the route ahead (realism PR A)
+  await shot('live-route.png', { dist: -4.2, side: 0.8, h: 2.3, look: 1.0 }, async () => {
+    await page.evaluate(() => { const t = world._t, p = t.player, g = t.goal(); if (!g) return; const dx = g.x - p.pos.x, dz = g.z - p.pos.z, L = Math.hypot(dx, dz) || 1; p.faceDir.set(dx / L, dz / L); });
+    await sleep(900);
+  }, 8);
   // the sandstone architecture at golden hour: walk up to the nearest pavilion and look at it past the hero
   await shot('live-architecture.png', { dist: -4.5, side: 3, h: 2.4, look: 2.2 }, async () => {
     await page.evaluate(() => { const t = world._t, p = t.player, hs = t.ARCH.filter(a => a.kind === 'house'); if (!hs.length) return;
