@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { gltfLoader, LOAD } from './gltf.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
+import { makeSwordDraw } from './sworddraw.js';
 
 const cache = {};
 export function loadNinja(kind) {
@@ -33,9 +34,9 @@ export function loadHeroMaps(low = false) {
 // surface by surface: cloth has a soft sheen, leather a thin clear coat, metal a stretched (anisotropic) brushed highlight
 const SURF = {
   cloth: { detail: 'weave', scale: 38, k: 0.8, phys: m => { m.sheen = 1; m.sheenColor = new THREE.Color(0x58688c); m.sheenRoughness = 0.55; } },
-  strand: { detail: null, phys: m => { m.sheen = 0.25; m.sheenColor = new THREE.Color(0x3a3448); m.sheenRoughness = 0.5; m.specularIntensity = 0.2; m.envMapIntensity = 0.4; } },
+  strand: { detail: null, phys: m => { m.sheen = 0.1; m.sheenColor = new THREE.Color(0x2a2420); m.sheenRoughness = 0.5; m.specularIntensity = 0.2; m.envMapIntensity = 0.4; } },
   spark: { detail: null, phys: () => {} },
-  hair: { detail: 'weave', scale: 6, k: 0.2, phys: m => { m.sheen = 0.25; m.sheenColor = new THREE.Color(0x3a3448); m.sheenRoughness = 0.5; m.specularIntensity = 0.2; m.envMapIntensity = 0.4; } },
+  hair: { detail: 'weave', scale: 6, k: 0.2, phys: m => { m.sheen = 0.1; m.sheenColor = new THREE.Color(0x2a2420); m.sheenRoughness = 0.5; m.specularIntensity = 0.2; m.envMapIntensity = 0.4; } },
   leather: { detail: 'grain', scale: 30, k: 0.8, phys: m => { m.clearcoat = 0.35; m.clearcoatRoughness = 0.38; } },
   armor: { detail: 'brushed', scale: 22, k: 0.35, phys: m => { m.anisotropy = 0.45; m.anisotropyRotation = Math.PI / 2; } },
   blade: { detail: 'brushed', scale: 40, k: 0.25, phys: m => { m.anisotropy = 0.8; } },
@@ -211,6 +212,9 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     drawFlash = 1;
   }
   let drawFlash = 0;
+  // the over-the-shoulder draw and sheathe (sworddraw.js): the hero starts with the katana in its scabbard
+  const sd = swordRest ? makeSwordDraw({ bones, scene, place: on => setArmed(on), isArmed: () => armed }) : null;
+  if (sd) setArmed(false);
   const lookQ = new THREE.Quaternion(), lookE = new THREE.Euler(), lookV = new THREE.Vector3(); let lookYaw = 0, lookPitch = 0;
   // soft contact shadow under the feet so the hero never looks like it floats
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
@@ -288,7 +292,13 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
       if (!s.dead) { rag.ragdollStop(); rag = null; wasDead = false; springs.reset(); }
       else { springs.update(dt); rag.ragdollApply(); U.flash.value = 0; model.visible = true; if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = 0.2; } return; }
     }
-    if (s.armed !== undefined) setArmed(!!s.armed || !!(shot && /slash|heavy|blast|awaken/.test(shot.name)) || !!s.dead);
+    if (s.armed !== undefined) {
+      const urgent = !!(shot && /slash|heavy|blast|awaken/.test(shot.name)) || !!s.dead, want = !!s.armed || urgent;
+      if (!sd) setArmed(want);
+      else if (urgent) { if (!armed) sd.snap(true); }          // an attack is already swinging: the blade comes out at once
+      else if (want && !armed) sd.draw();                       // a fight starts: reach over the shoulder and draw
+      else if (!want && armed && !sd.busy) sd.sheathe();        // the fight is over: slide it home
+    }
     root.position.copy(s.pos);
     const targetYaw = Math.atan2(s.faceX, s.faceZ); let dy = targetYaw - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * 11);
     root.rotation.y = yaw;
@@ -333,6 +343,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     squash *= Math.exp(-dt * 9); const sq = squash > 0 ? squash * 0.16 : squash * 0.12;
     body.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
     body.position.y = (!dash && !shotActive && !s.dead && s.ground && !(s.air > 0)) ? footIK(s.ground) : 0;
+    if (sd) sd.update(dt, root);
     springs.update(dt);
     // ghosts
     if (dash && (ghostT -= dt) <= 0) { ghostT = 0.045; spawnGhost(); }
@@ -346,5 +357,5 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     model.visible = !s.blink;
     if (s.ground) { blob.position.set(s.pos.x, s.ground(s.pos.x, s.pos.z) + 0.04, s.pos.z); blob.material.opacity = s.dead ? 0.2 : 0.35; blob.visible = root.visible; }
   }
-  return { root, update, setVisible, play, setArmed, get armed() { return armed; }, ragdoll, has: n => !!A[n], aura: auraMat, bones, mixer, springs, _ghosts: ghosts, mats };
+  return { root, update, setVisible, play, setArmed, swordDraw: sd, get armed() { return armed; }, ragdoll, has: n => !!A[n], aura: auraMat, bones, mixer, springs, _ghosts: ghosts, mats };
 }

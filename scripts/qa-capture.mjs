@@ -3,6 +3,7 @@
 // Serves the site locally, opens the world in headless Chromium at 1440x900, measures the frame rate over 3 seconds of
 // running, and saves four screenshots to .qa-renders/:
 //   live-idle-closeup.png   the hero's face, hair, mask and armour lighting
+//   live-draw.png           the over-the-shoulder sword draw mid-pull, with its energy ribbon
 //   live-sprint.png         a side shot mid-sprint: coat tails, leg clearance, foot contact
 //   live-combat.png         just after an attack: the sword in hand and the scabbard on the back
 //   live-environment.png    a wide shot of the land, light and shadows
@@ -110,6 +111,12 @@ try {
     await page.evaluate(() => world._t.qaCam({ dist: 3.0, side: 1.7, h: 1.55, look: 1.15 }));
     await B.key.down('KeyJ'); await sleep(60); await B.key.up('KeyJ'); await sleep(250);
   });
+  // the over-the-shoulder draw, caught mid-pull: a fight starts with the sword sheathed
+  await shot('live-draw.png', { dist: 1.3, side: -1.2, h: 1.7, look: 1.45 }, async () => {
+    await page.evaluate(() => { const p = world._t.player; p.fightT = 0; });
+    await frames(10);   // sheathe first if it was drawn
+    await page.evaluate(() => { world._t.player.fightT = 4; });
+  }, 6);
   await shot('live-environment.png', { dist: -11, side: 5, h: 5.5, look: 2.0 });
   await page.evaluate(() => world._t.qaCam(null));
 
