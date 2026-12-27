@@ -5,7 +5,7 @@
 // the game's spring system already swings any chain named scarf<n>L, so the tail sways with the body and settles
 // under gravity. The wrap is skinned to the neck and chest. Its material starts with 'cc.' so the game keeps it.
 // Usage: node tools/add_scarf.mjs hero.glb scarf_basecolor.png out.glb
-import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, KHRMaterialsSheen } from '@gltf-transform/extensions';
 import { readFileSync } from 'node:fs';
 const T = await import(process.env.THREE || 'three');
 const [, , heroP, texP, outP] = process.argv; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -70,7 +70,7 @@ const th0 = 0.55, r0t = Math.min(rAt(th0), 0.148) + 0.02, top = V(neckP.x + Math
 const LEN = 0.56, ROWS = 10, COLS = 4, cx = top.x + 0.02, spine = [];
 for (let r = 0; r <= ROWS; r++) {
   const u = r / ROWS, y = top.y - LEN * u, x = cx + 0.025 * u;
-  const z = u < 0.05 ? top.z : Math.max(frontAt(x, y) + 0.022, spine.length ? spine[spine.length - 1].z - 0.08 : top.z);
+  const z = u < 0.05 ? top.z : Math.max(frontAt(x, y) + 0.034, spine.length ? spine[spine.length - 1].z - 0.08 : top.z);
   spine.push(V(x, y, z));
 }
 // the bones along the tail: each one's +Y points down the cloth to the next
@@ -122,7 +122,9 @@ ibmA.setArray(newIbm);
 
 const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buf);
 const img = readFileSync(texP), tex = doc.createTexture('scarf').setImage(img).setMimeType('image/png');
-const mat = doc.createMaterial('cc.scarf').setBaseColorTexture(tex).setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(0.93).setMetallicFactor(0).setDoubleSided(true);
+const mat = doc.createMaterial('cc.scarf').setBaseColorTexture(tex).setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(0.88).setMetallicFactor(0).setDoubleSided(true);
+// a soft cloth sheen at grazing angles, so the oxblood dye still reads in shadow instead of crushing to black
+mat.setExtension('KHR_materials_sheen', doc.createExtension(KHRMaterialsSheen).createSheen().setSheenColorFactor([0.32, 0.12, 0.11]).setSheenRoughnessFactor(0.6));
 const prim = doc.createPrimitive().setMaterial(mat).setIndices(acc('SCALAR', new Uint32Array(idx)))
   .setAttribute('POSITION', acc('VEC3', new Float32Array(pos))).setAttribute('NORMAL', acc('VEC3', N)).setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(uv)))
   .setAttribute('JOINTS_0', acc('VEC4', new Uint16Array(jnt))).setAttribute('WEIGHTS_0', acc('VEC4', new Float32Array(wts)));
