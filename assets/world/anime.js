@@ -273,7 +273,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   }
 
   // ---------- foot IK: on uneven ground the body sinks to the lower foot and the other knee bends ----------
-  const wp = new THREE.Vector3(), LEG = 0.83;
+  const wp = new THREE.Vector3(), LEG = 0.83, fwdV = new THREE.Vector3(), rightV = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0), qW = new THREE.Quaternion(), qT = new THREE.Quaternion(), qP = new THREE.Quaternion();
   function footIK(ground) {
     const thL = bones.thighL, thR = bones.thighR, shL = bones.shinL, shR = bones.shinR, fL = bones.footL, fR = bones.footR;
     if (!thL || !fL) return 0;
@@ -282,6 +282,15 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     fR.getWorldPosition(wp); const dR = ground(wp.x, wp.z) - root.position.y;
     const low = clamp(Math.min(dL, dR), -0.35, 0.1), up = (d, th, sh) => { const raise = clamp(d - low, 0, 0.45); if (raise < 0.005) return; const a = Math.acos(clamp(1 - raise / LEG, 0, 1)); th.rotateX(a); sh.rotateX(-2 * a); };
     up(dL, thL, shL); up(dR, thR, shR);
+    // each foot lies along the slope under it (a stair tread stays flat: a step edge between the samples is ignored)
+    root.getWorldDirection(fwdV); fwdV.y = 0; fwdV.normalize(); rightV.crossVectors(UPV, fwdV);
+    for (const f of [fL, fR]) {
+      root.updateMatrixWorld(true); f.getWorldPosition(wp);
+      const a = ground(wp.x + fwdV.x * 0.07, wp.z + fwdV.z * 0.07), b = ground(wp.x - fwdV.x * 0.07, wp.z - fwdV.z * 0.07);
+      if (Math.abs(a - b) > 0.06 || Math.abs(a - b) < 0.004) continue;
+      const ang = clamp(Math.atan2(a - b, 0.14), -0.35, 0.35);
+      f.getWorldQuaternion(qW).premultiply(qT.setFromAxisAngle(rightV, -ang)); f.parent.getWorldQuaternion(qP); f.quaternion.copy(qP.invert().multiply(qW));
+    }
     return low;
   }
 

@@ -9,6 +9,7 @@
 //   live-environment.png    a wide shot of the land, light and shadows
 //   live-route.png          facing the next goal: the golden dust drifting along the route and the compass bar
 //   live-architecture.png   the nearest sandstone pavilion past the hero: stone, jaali, banners, braziers, golden light
+//   live-steps.png          the hero on a house's stone door step, low from the side: feet on the tread (grounding)
 //   live-courtyard.png      the nearest gate tower or grand gateway across the low sun, with its long shadow
 // It also writes .qa-renders/report.json (FPS, frame time, hero triangles and texture size) and exits with code 1 when the
 // average FPS is under QA_FPS_MIN (default 50).
@@ -134,6 +135,16 @@ try {
       const a = hs.reduce((b, c) => (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < Math.hypot(b.x - p.pos.x, b.z - p.pos.z) ? c : b));
       const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); p.pos.set(a.x + fx * 10, p.pos.y, a.z + fz * 10); p.faceDir.set(-fx, -fz); });
     await frames(4);
+  }, 8);
+  // grounding (realism PR D): the hero standing on a house's stone step, seen low from the side, so the feet show
+  // whether they rest on the tread and the ground instead of floating or sinking
+  await shot('live-steps.png', { dist: -0.3, side: 3.2, h: 1.0, look: 0.75 }, async () => {
+    await page.evaluate(() => { const t = world._t, p = t.player, hs = t.ARCH.filter(a => a.kind === 'house'); if (!hs.length || !t.surfaceAt) return;
+      const a = hs.reduce((b, c) => (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < Math.hypot(b.x - p.pos.x, b.z - p.pos.z) ? c : b));
+      const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+      for (let f = 2.5; f < 4.2; f += 0.05) { const x = a.x + fx * f, z = a.z + fz * f;
+        if (t.walkable(x, z) && t.surfaceAt(x, z, t.height(x, z)) > t.height(x, z) + 0.08) { p.pos.set(x, p.pos.y, z); p.faceDir.set(fx, fz); break; } } });
+    await frames(6);
   }, 8);
   // the gate tower or grand gateway across the low sun, with its long shadow: try a few sides and take the first one
   // whose line of sight to the building is clear of trees and rocks (the world's solid circles)
