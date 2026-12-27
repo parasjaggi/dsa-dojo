@@ -36,3 +36,27 @@ Agreed with Paras on Dec 27, 2026. Every change to the Dojo World follows this p
 3. **Indian/Persian modular architecture and lighting pass:** carved sandstone arches, jaali screens, weathered pillars, wooden beams, roof tiles and ruined temple bases on shared tileable Poly Haven textures, lit with the full golden-hour sun, cool rim, SSAO and bloom.
 4. **Dark fantasy monsters (preview first):** grounded but monstrous anatomy (chiselled muscle, bone ridges, weathered scales and armour), baked to low-poly PBR, shown as a turnaround render in the scene lighting before they replace the current ones.
 5. **Foot IK, heavy knockback and impact polish:** boots that plant on temple steps and uneven stone without sliding, hit weight (hitstop, shockwave particles, camera punch, strong knockback), and ragdoll collapse on defeat.
+
+## 4. Exact standards for PRs 2 to 5 (agreed with Paras, Dec 27)
+The anime and game names here describe the mood and the feel only; every design, effect and sound is our own.
+
+### PR 2 · over-the-shoulder sword draw and energy trail
+- **Anime keyframe rhythm, never linear:** a quick reach and grab over the right shoulder, a tiny 2-frame tension hold as the hilt clicks free, then an explosive, snappy pull arc.
+- **Luminous ribbon trail and sparks:** a smooth, velocity-based ribbon trail along the blade edge, deep cobalt-blue core with a bright white-cyan edge (matching his hair streak), driving selective HDR bloom; a burst of fine blue embers as the blade clears the scabbard.
+- **Metallic foley and sheathe:** a crisp steel-ring scrape on the draw, and an audible clack as the guard locks back into the scabbard when combat ends.
+
+### PR 3 · ancient Indian and Persian sandstone world
+- **Architecture:** weathered red-and-gold sandstone inspired by stepwells, temples and Persian courtyards: carved jaali lattice windows, scalloped horseshoe arches, stepped stone plinths, mossy mortar cracks, crimson and indigo fabric banners swaying in the wind, flickering brass braziers. These replace the wood and stone huts.
+- **Golden-hour atmosphere:** a low, warm amber sun with long crisp shadows, cool indigo shadow fill, SSAO contact shadows where walls and pillars meet the ground, golden dust motes in sunbeams, subtle heat haze and distance fog.
+
+### PR 4 · dark-fantasy anime monsters (preview first)
+- **Grounded anatomy, menacing silhouette:** realistic muscle fibres, weathered bone plates, scarred hide and scales, glowing weak-point veins and eyes (cursed-spirit menace meets desert sand-wraith).
+- **Rim-lit presence:** every monster catches a strong rim light on shoulders, horns or claws so it reads instantly against dark ruins.
+- Paras sees a Blender render and an in-scene preview before they replace the current monsters.
+
+### PR 5 · foot IK and combat impact weight
+- **Grounded foot IK and lean:** boots plant on slopes, stairs and uneven temple stones with zero foot sliding; the torso leans subtly into sharp turns and sprints.
+- **Heavy impact on every sword hit:** a 3-frame hitstop at contact, a radial shockwave ring with a dust and spark burst, a subtle camera punch and shake, knockback in proportion to the strike's weight, and a heavy collapse or ragdoll when a monster is defeated.
+
+## 5. QA gate limit
+The visual-realism-critic loop runs at most 2 retries per PR (the first audit plus two fix-and-recapture rounds). After that, Paras gets the screenshots and the critic's open points and decides.

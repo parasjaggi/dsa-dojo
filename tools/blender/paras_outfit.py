@@ -330,10 +330,10 @@ def mask_keep(i, c, d):   # skin well inside the mask is never seen
 for (c, r), sx in zip(EYE, (1, -1)):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=r * 0.97, location=c + Vector((0, 0.0012, 0))); o = act()
     finish(o, 'eye', 'head', region='head', tint=(0.86, 0.84, 0.8))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=r * 0.5, location=c + Vector((0, -r * 0.84 + 0.0012, -0.0012))); o = act()
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=r * 0.58, location=c + Vector((0.0008 * sx, -r * 0.82 + 0.0012, -0.0012))); o = act()
     o.scale = (1, 0.45, 1); activate(o); bpy.ops.object.transform_apply(scale=True)
-    finish(o, 'iris', 'head', region='head', tint=(0.36, 0.19, 0.06))
-    cl = c + Vector((-0.0035, -r * 1.04 + 0.0012, 0.0028)); bpy.ops.mesh.primitive_uv_sphere_add(segments=6, ring_count=4, radius=0.0016, location=cl); o = act()
+    finish(o, 'iris', 'head', region='head', tint=(0.2, 0.1, 0.035))
+    cl = c + Vector((-0.0035 + 0.0008 * sx, -r * 1.04 + 0.0012, 0.0028)); bpy.ops.mesh.primitive_uv_sphere_add(segments=6, ring_count=4, radius=0.0016, location=cl); o = act()
     finish(o, 'spark', 'head', region='head', tint=(1.0, 1.0, 1.0))   # catchlight: shown bright in the game
     up = []   # the upper lid edge: for each column, the highest point where the eyeball shows in front of the skin
     for k in range(9):
@@ -357,7 +357,7 @@ for (c, r), sx in zip(EYE, (1, -1)):
         hit = bvh.ray_cast(Vector((x, -0.4, z)), Vector((0, 1, 0)), 0.6); return hit[0] + hit[1] * lift
     brow = []
     for k in range(9):   # inner end low and close to the nose, rising to a sharp outer tail: a fierce, focused line
-        t = k / 8; x = c.x + sx * (-0.022 + 0.05 * t); z = c.z + r + 0.003 + 0.011 * math.sin(min(1.0, t * 1.25) * math.pi / 2) - 0.003 * max(0.0, t - 0.8) / 0.2
+        t = k / 8; x = c.x + sx * (-0.022 + 0.05 * t); z = c.z + r + 0.0075 + 0.011 * math.sin(min(1.0, t * 1.25) * math.pi / 2) - 0.003 * max(0.0, t - 0.8) / 0.2
         brow.append(front(x, z, 0.0016))
     o = strand('brow', brow, 0.0085, Vector((c.x * 0.5, c.y + 0.07, c.z)), rows=1)
     for v in o.data.vertices: v.co = front(v.co.x, v.co.z, 0.0016)   # every vertex sits just on the skin

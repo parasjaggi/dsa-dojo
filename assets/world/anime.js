@@ -49,6 +49,7 @@ export function heroMaterial(name, M, glow, U) {
   const [reg, type] = (name || 'body.cloth').split('.'), T = M[reg] || M.body, S = SURF[type] || SURF.cloth;
   const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : type === 'strand' ? 3 : type === 'skin' || type === 'eye' || type === 'iris' ? 0 : 2.2 };
   if (type === 'strand' && M.strand) Object.assign(P, { alphaMap: M.strand, alphaTest: 0.42, side: THREE.DoubleSide });   // see-through hair cards: fine strands, soft tips
+  if (type === 'iris') P.color = new THREE.Color(0.28, 0.25, 0.24);   // deep, dark-brown irises for a sharp gaze
   if (type === 'spark') Object.assign(P, { emissive: new THREE.Color(0xffffff), emissiveMap: null, emissiveIntensity: 1.6 });   // the catchlight in each eye
   const m = M.low ? new THREE.MeshStandardMaterial(P) : new THREE.MeshPhysicalMaterial(P);
   if (!M.low) S.phys(m);
