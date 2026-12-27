@@ -511,7 +511,9 @@ export function create(root, api) {
   const playerGroup = new THREE.Group(); scene.add(playerGroup);
   // your ninja walks the System Design road; on the Design Patterns road you take your flame-sword form
   // realistic look: the armoured ninja, with blue-violet energy lines on the System Design road and ember lines on the Patterns road
-  const heroes = REAL && NINJA.armored && NINJA.maps ? { sd: makeAnimeHero('sd', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0x9a8f7a }), dp: makeAnimeHero('dp', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0xb0683a }) }
+  // footfalls kick up a little sand-coloured dust, more at a run (realism PR B)
+  const onStep = (p, k) => { if (vfx) vfx.spawn('smoke', p.setY(p.y - 0.04), 0.35 + 0.4 * k, 0xa8906c, 0.7 + 0.3 * k, 0.18); };
+  const heroes = REAL && NINJA.armored && NINJA.maps ? { sd: makeAnimeHero('sd', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0x9a8f7a, onStep }), dp: makeAnimeHero('dp', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0xb0683a, onStep }) }
     : NINJA.sd && NINJA.dp ? { sd: makeAnimeHero('sd', scene, NINJA.sd, { realistic: REAL }), dp: makeAnimeHero('dp', scene, NINJA.dp, { realistic: REAL }) } : { sd: makeHero('sd', scene), dp: makeHero('dp', scene) };
   playerGroup.add(heroes.sd.root, heroes.dp.root); heroes.dp.setVisible(false);
   player.faceDir = new THREE.Vector2(0, 1); player.atkT = -1; const heroPlay = n => { const h = heroes[player.formKey || 'sd']; return h.play ? h.play(n) : 0; };

@@ -168,8 +168,9 @@ export function addOutlines(obj, width, color) {
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LOOPS = ['idle', 'walk', 'run', 'dash'];
-const SHOTS = { slash1: { speed: 1.25 }, slash2: { speed: 1.25 }, slash3: { speed: 1.15 }, heavy: { speed: 1.1 }, blast: { speed: 1.2 }, hit: { speed: 1.2 }, hitBack: { speed: 1.2 }, awaken: { speed: 1 }, death: { speed: 0.9, hold: true },
-  jump: { speed: 1.15, full: true }, roll: { speed: 1.3, full: true }, skid: { speed: 1.1, full: true } };
+// (the slashes, heavy, hit, death and jump are motion-captured clips, longer than the old hand-keyed ones: played faster to keep combat's pace)
+const SHOTS = { slash1: { speed: 1.7 }, slash2: { speed: 1.7 }, slash3: { speed: 1.75 }, heavy: { speed: 1.6 }, blast: { speed: 1.2 }, hit: { speed: 1.8 }, hitBack: { speed: 1.2 }, awaken: { speed: 1 }, death: { speed: 1.4, hold: true },
+  jump: { speed: 1.0, full: true }, roll: { speed: 1.3, full: true }, skid: { speed: 1.1, full: true } };
 
 export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -184,6 +185,11 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     if (opts.realistic) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
       const M = opts.maps;
+      if (/^cc\./.test(src.name || '')) {   // a modelled part with its own maps (the CC-BY katana and scabbard): keep its material, give steel a crisp polish
+        if (/blade/.test(src.name)) Object.assign(src, { metalness: 1, roughness: 0.16, metalnessMap: null, roughnessMap: null, envMapIntensity: 1.4 });
+        else src.envMapIntensity = 1.0;
+        src.userData.baseGlow = 0; mats.push(src); return;
+      }
       if (M) {  // armoured hero: per-surface physical materials over the three baked texture sets
         const m = heroMaterial(src.name, M, opts.glow || 0x4fb8ff, U); U.rimStr.value = 0.12; o.material = m; mats.push(m);
         if (m.userData.surface === 'glow') { m.emissiveIntensity *= 0.3; m.userData.baseGlow = m.emissiveIntensity; }   // worn inlay that catches the light, not neon
@@ -241,6 +247,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   for (const n of LOOPS) { A[n].play(); A[n].setEffectiveWeight(0); }
   for (const n in SHOTS) if (A[n]) { A[n].setLoop(THREE.LoopOnce, 1); A[n].clampWhenFinished = true; }
   let shot = null, yaw = 0, t = 0, squash = 0, wasDash = false, wasDead = false, lean = 0, bank = 0;
+  const stepH = [0, 0], stepV = [0, 0], stepT = [-1, -1];
   const walkDur = A.walk.getClip().duration, runDur = A.run.getClip().duration;
   function play(name) {
     const a = A[name]; if (!a) return 0;
@@ -333,7 +340,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     // forward lean into speed and a little bank into turns (secondary motion)
     // and the body answers forces: it leans forward as it speeds up, back as it brakes, and banks against turns
     const aF = (s.accX || 0) * Math.sin(yaw) + (s.accZ || 0) * Math.cos(yaw), aL = (s.accX || 0) * Math.cos(yaw) - (s.accZ || 0) * Math.sin(yaw);
-    lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.07 + clamp(aF * 0.006, -0.1, 0.12)) - lean) * Math.min(1, dt * 8);
+    lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.07 + clamp((sp - 6) / 3, 0, 1) * 0.1 + clamp(aF * 0.006, -0.1, 0.12)) - lean) * Math.min(1, dt * 8);   // a sprint leans well into the run
     bank += (clamp(-dy * 0.25, -0.12, 0.12) * clamp(sp / 5, 0, 1) + clamp(aL * 0.006, -0.12, 0.12) - bank) * Math.min(1, dt * 8);
     body.rotation.x = lean; body.rotation.z = bank;
     // hips swing and the shoulders counter-turn with each step, so the walk reads as a body and not a machine
@@ -345,6 +352,13 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     squash *= Math.exp(-dt * 9); const sq = squash > 0 ? squash * 0.16 : squash * 0.12;
     body.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
     body.position.y = (!dash && !shotActive && !s.dead && s.ground && !(s.air > 0)) ? footIK(s.ground) : 0;
+    // footfalls: each foot's lowest point in its stride, on the ground and moving, puffs a little dust (opts.onStep)
+    if (opts.onStep && s.ground && sp > 1.5 && !(s.air > 0) && !s.dead) {
+      for (const [i, f] of [[0, bones.footL], [1, bones.footR]]) { if (!f) continue;
+        f.getWorldPosition(wp); const hgt = wp.y - s.ground(wp.x, wp.z), v = hgt - stepH[i];
+        if (stepV[i] < -0.0005 && v >= 0 && hgt < 0.2 && t - stepT[i] > 0.18) { stepT[i] = t; opts.onStep(wp.clone(), clamp(sp / 8, 0.3, 1)); }
+        stepV[i] = v; stepH[i] = hgt; }
+    }
     if (sd) sd.update(dt);
     springs.update(dt);
     // ghosts
