@@ -191,7 +191,7 @@ export function create(root, api) {
   // ambient occlusion: darkens creases, tree bases and corners where light cannot reach
   const gtao = new GTAOPass(scene, camera, 256, 256, undefined, { radius: 1.5, distanceExponent: 1.4, thickness: 2, scale: 1.35, samples: 12, distanceFallOff: 1 });
   gtao.blendIntensity = 0.9;
-  gtao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.userData.noAO) o.visible = false; }); };
+  gtao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.userData.noAO || (o.material && o.material.alphaTest > 0)) o.visible = false; }); };   // (alpha-tested leaf cards and lattices too: the AO pass would see their whole quads)
   composer.addPass(gtao);
   const godrays = new ShaderPass(GodRaysShader); composer.addPass(godrays);
   composer.addPass(new ShaderPass(SanitizeShader));
@@ -578,7 +578,7 @@ export function create(root, api) {
   grass.material.uniforms.uSunDir.value.copy(SUN_DIR); grass.material.uniforms.uSunCol.value.set(0xffc38a).multiplyScalar(1.1);
 
   // ---------------- particles ----------------
-  const ambient = ambientParticles(1600); ambient.userData.noAO = true; scene.add(ambient);
+  const ambient = ambientParticles(1600); ambient.userData.noAO = true; scene.add(ambient); if (REAL) { ambient.geometry.setDrawRange(0, 400); ambient.material.uniforms.uGlow.value = 1; }   // the detailed look: fewer, dimmer specks
   const fireLights = REAL && BRAZIERS.length ? [0, 1].map(() => { const l = new THREE.PointLight(0xff8a3a, 7, 8, 2); scene.add(l); return l; }) : [];
   const motes = REAL ? sunMotes(900) : null; if (motes) { motes.material.uniforms.uSunDir.value.copy(SUN_DIR); scene.add(motes); }   // golden dust in the sunbeams
   const bursts = burstPool(8, 160); scene.add(bursts.group);
@@ -1116,7 +1116,7 @@ export function create(root, api) {
     // region change
     const r = regionOf(player.pos.x, player.pos.z);
     setForm();
-    if (r !== curRegion) { curRegion = r; if (r) { bannerRich(r.title, r.sub); const fx = FX_MODE[r.biome.fx]; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); ambient.material.uniforms.uGlow.value = fx[2]; } else { banner('Village of Beginnings'); const fx = FX_MODE.fireflies; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); } }
+    if (r !== curRegion) { curRegion = r; if (r) { bannerRich(r.title, r.sub); const fx = FX_MODE[r.biome.fx]; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); ambient.material.uniforms.uGlow.value = fx[2] * (REAL ? 0.4 : 1); } else { banner('Village of Beginnings'); const fx = FX_MODE.fireflies; ambient.material.uniforms.uMode.value = fx[0]; ambient.material.uniforms.uColor.value.set(fx[1]); } }
     fogColor.lerp(tmp3.set(r ? fogOf(r.biome) : FOG0), Math.min(1, dt * 0.8)); scene.fog.color.copy(fogColor); if (!REAL) sky.material.uniforms.uHorizon.value.copy(fogColor);
 
     // monsters

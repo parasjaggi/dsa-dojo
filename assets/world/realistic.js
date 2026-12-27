@@ -120,12 +120,16 @@ export function sandstonePBR(mat, scale = 0.45, normalK = 1.8, light = 0, joints
         vec3 cell = uJoints > 0.5 ? vec3(col, row, floor(dot(vLN, vec3(1.0, 3.0, 5.0)))) : floor(vTW * vec3(1.6, 2.0, 1.6));
         float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
         float big = triTex(tA, vTW * 0.03, tw3).r;                                          // broad colour drift across a wall
-        vec3 red = vec3(0.92, 0.52, 0.38), gold = vec3(1.18, 0.98, 0.66);
+        vec3 red = vec3(0.95, 0.62, 0.48), gold = vec3(1.12, 0.95, 0.72);   // desaturated: ochre-pink to pale gold
         diffuseColor.rgb *= mix(red, gold, clamp(h * 1.0 + big * 0.5 - 0.25 + uLight, 0.0, 1.0));
+        float h2 = fract(h * 7.31 + 0.17);                                                          // some blocks rose, some pale
+        diffuseColor.rgb *= mix(vec3(1.0), h2 < 0.33 ? vec3(1.04, 0.9, 0.88) : h2 > 0.75 ? vec3(1.08, 1.06, 1.02) : vec3(1.0), uJoints);
+        float pit = triTex(tA, vTW * 2.6 + 7.0, tw3).r;                                              // weathered pitting
+        diffuseColor.rgb *= mix(0.8, 1.0, smoothstep(0.22, 0.42, pit));
         float crevice = smoothstep(0.62, 0.32, orm.r), up = smoothstep(0.35, 0.9, normalize(vTN).y);
         float patchy = smoothstep(0.3, 0.6, triTex(tA, vTW * 0.21 + 3.1, tw3).g);
-        float moss = clamp(crevice * 0.9 + up * patchy * 0.55 + smoothstep(0.9, 0.0, vLP.y) * 0.5 * uJoints, 0.0, 1.0) * patchy;   // and in a band along the foot of each wall
-        diffuseColor.rgb *= 1.0 - chamfer * 0.18;                                                   // worn block edges catch less light
+        float moss = clamp(crevice * 0.9 + up * patchy * 0.55 + smoothstep(0.9, 0.0, vLP.y) * 0.5, 0.0, 1.0) * patchy * uJoints;   // and in a band along the foot of each wall
+        diffuseColor.rgb *= 1.0 - chamfer * 0.25;                                                   // worn block edges catch less light
         moss = max(moss, joint * patchy * 0.8);                                                     // and moss creeps along the mortar
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.45, 0.35), joint * 0.6);              // the lime mortar itself
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.2, 0.07) * (0.7 + 0.6 * h), moss * 0.85); }`);

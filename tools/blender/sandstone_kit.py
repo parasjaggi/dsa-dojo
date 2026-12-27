@@ -165,11 +165,11 @@ WIN = [(-2.0, -1.0, 0.9, 2.2), (1.0, 2.0, 0.9, 2.2)]
 for side, (cx, cy, rot, ln) in enumerate(((0, -2.0, 0, 5.85), (0, 2.0, 0, 5.85), (-2.7, 0, math.pi / 2, 3.55), (2.7, 0, math.pi / 2, 3.55))):
     holes = [(-0.75, 0.75, -0.1, 2.0)] + WIN if side == 0 else [(-0.5, 0.5, 0.9, 2.2)] if side > 1 else WIN
     hs.append(slab(-ln / 2, ln / 2, B0, B0 + 2.85, 0.45, [(a, b, c + B0, d + B0) for a, b, c, d in holes], cx, cy, rot))
-hs.append(place(arch_frame(1.5, 1.75, 2.1, 2.85, 0.56, cusps=7, segs=34), 0, -2.0, B0))            # the door's scalloped horseshoe arch
+hs.append(place(arch_frame(1.5, 1.75, 2.1, 2.85, 0.6, cusps=7, cusp=0.13, segs=34), 0, -2.0, B0))            # the door's scalloped horseshoe arch
 JA = []
 def window(x, y, rot, w=1.0, h=1.25):
     """A jaali window: a cusped arch frame with the lattice set in it."""
-    fr = place(arch_frame(w, h - w / 2, w + 0.3, h + 0.24, 0.52, cusps=5, cusp=0.05, shoe=0.15, segs=26), 0, 0, 0)
+    fr = place(arch_frame(w, h - w / 2, w + 0.3, h + 0.24, 0.52, cusps=5, cusp=0.09, shoe=0.2, segs=26), 0, 0, 0)
     hs.append(place(fr, x, y, B0 + 0.86, rot)); JA.append(place(jaali(w, h), x, y, B0 + 0.86, rot))
 window(-1.5, -2.0, 0); window(1.5, -2.0, 0)
 window(-2.7, 0, math.pi / 2, 1.0); window(2.7, 0, math.pi / 2, 1.0); window(-1.5, 2.0, 0); window(1.5, 2.0, 0)
@@ -178,8 +178,23 @@ hs.append(block((0, 0, EAVE + 0.06), (6.2, 4.8, 0.12), 0, 0.03))                
 hs.append(block((0, 0, EAVE - 0.06), (5.7, 4.3, 0.12), 0, 0.02))
 for x in (-2.3, -1.15, 0.0, 1.15, 2.3):
     for sy in (-1, 1): hs.append(block((x, sy * 2.22, EAVE - 0.2), (0.14, 0.34, 0.3), 0, 0))   # its brackets
-hs += merlons(-3.0, 3.0, -2.25, EAVE + 0.12, 0.22, R) + merlons(-3.0, 3.0, 2.25, EAVE + 0.12, 0.22, R)
-hs += turn(merlons(-2.2, 2.2, 0, EAVE + 0.12, 0.22, R), -2.95, 0, math.pi / 2) + turn(merlons(-2.2, 2.2, 0, EAVE + 0.12, 0.22, R), 2.95, 0, math.pi / 2)
+hs += [block((0, 0, EAVE + 0.17), (6.0, 4.6, 0.1), 0, 0), block((0, 0, EAVE + 0.25), (6.1, 4.7, 0.06), 0, 0)]   # a moulded string course under the parapet
+K0 = EAVE + 0.28
+hs += merlons(-3.0, 3.0, -2.25, K0, 0.22, R) + merlons(-3.0, 3.0, 2.25, K0, 0.22, R)
+hs += turn(merlons(-2.2, 2.2, 0, K0, 0.22, R), -2.95, 0, math.pi / 2) + turn(merlons(-2.2, 2.2, 0, K0, 0.22, R), 2.95, 0, math.pi / 2)
+def rosette(x, y, z, rot=0.0):
+    """A carved rosette panel: a square plaque with a raised eight-petal disc."""
+    p = block((0, 0, 0), (0.42, 0.06, 0.42), 0, 0)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.15, depth=0.05, location=(0, -0.04, 0), rotation=(math.pi / 2, 0, 0)); d = act()
+    bm = bmesh.new(); bm.from_mesh(d.data)
+    for v in bm.verts:
+        a = math.atan2(v.co.y, v.co.x); r = math.hypot(v.co.x, v.co.y)
+        if r > 0.05: k = 0.78 + 0.22 * abs(math.cos(4 * a)); v.co.x *= k; v.co.y *= k   # eight petals
+    bm.to_mesh(d.data); bm.free()
+    out = [p, d]
+    for o in out: o.location.x += x; o.location.y += y; o.location.z += z
+    return out
+for x in (-1.5, 1.5): hs += rosette(x, -2.26, B0 + 2.55)
 for x, y in ((-0.75, -0.75), (0.75, -0.75), (0.75, 0.75), (-0.75, 0.75)): hs.append(block((x, y, EAVE + 0.82), (0.17, 0.17, 1.4), 0, 0))   # the kiosk's pillars
 hs.append(block((0, 0, EAVE + 1.58), (1.9, 1.9, 0.14), 0, 0.03))
 join(hs, 'house', 'stone')
@@ -195,10 +210,11 @@ tw = [block((0, 0, 0.18), (4.3, 4.3, 0.36), 0, 0.05)]
 for side, (cx, cy, rot, ln) in enumerate(((0, -1.6, 0, 3.7), (0, 1.6, 0, 3.7), (-1.6, 0, math.pi / 2, 2.7), (1.6, 0, math.pi / 2, 2.7))):
     holes = [(-0.62, 0.62, -0.1, 2.25), (-0.45, 0.45, 4.2, 5.35)] if side < 2 else [(-0.45, 0.45, 4.2, 5.35)]
     tw.append(slab(-ln / 2, ln / 2, 0.36, 6.66, 0.5, [(a, b, c + 0.36, d + 0.36) for a, b, c, d in holes], cx, cy, rot))
+tw.append(block((0, 0, 3.55), (3.95, 3.95, 0.14), 0, 0)); tw.append(block((0, 0, 3.66), (3.85, 3.85, 0.08), 0, 0))   # a string course round the tower
 TJ = []
-for sy in (-1, 1): tw.append(place(arch_frame(1.4, 1.95, 1.9, 3.0, 0.6, cusps=7, segs=34), 0, sy * 1.6, 0.36))   # the passage
+for sy in (-1, 1): tw.append(place(arch_frame(1.4, 1.95, 1.9, 3.0, 0.64, cusps=7, cusp=0.12, segs=34), 0, sy * 1.6, 0.36))   # the passage
 for (x, y, rot) in ((0, -1.6, 0), (0, 1.6, 0), (-1.6, 0, math.pi / 2), (1.6, 0, math.pi / 2)):
-    fr = place(arch_frame(0.9, 0.7, 1.2, 1.36, 0.56, cusps=5, cusp=0.05, shoe=0.15, segs=34), 0, 0, 0); tw.append(place(fr, x, y, 4.5, rot))
+    fr = place(arch_frame(0.9, 0.7, 1.2, 1.36, 0.56, cusps=5, cusp=0.09, shoe=0.2, segs=34), 0, 0, 0); tw.append(place(fr, x, y, 4.5, rot))
     TJ.append(place(jaali(0.9, 1.15), x, y, 4.5, rot))
 TOP = 6.66
 tw.append(block((0, 0, TOP + 0.06), (4.2, 4.2, 0.14), 0, 0.03))
@@ -221,7 +237,7 @@ join([banner_at(0.6, 2.4, x, -2.0, TOP - 0.05, 0) for x in (1.2,)] + [banner_at(
 rw = [block((0, 0, -0.15), (6.6, 1.0, 0.4), 0, 0.06), block((0, 0, 0.12), (6.3, 0.85, 0.16), 0, 0.03)]
 WJ = []
 for i, x in enumerate((-2.1, 0.0, 2.1)):
-    rw.append(place(arch_frame(1.4, 1.55, 2.1, 2.75 if i != 2 else 2.2, 0.55, cusps=7, cusp=0.055, segs=30), x, 0, 0.2))
+    rw.append(place(arch_frame(1.4, 1.55, 2.1, 2.75 if i != 2 else 2.2, 0.55, cusps=7, cusp=0.11, segs=30), x, 0, 0.2))
     WJ.append(place(jaali(1.4, 2.0 if i != 1 else 1.1), x, 0, 0.2 if i != 1 else 1.1))   # the middle bay's lower half has fallen in
 for x in (-3.15, 3.15): rw += [block((x, 0, 1.6), (0.32, 0.7, 2.8), 0, 0.04)]
 rw += [b for b in merlons(-3.2, 1.0, 0, 2.95, 0.5, R)]                        # the cresting, broken off at one end
