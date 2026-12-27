@@ -1,0 +1,33 @@
+<!doctype html><html><head><script type="importmap">{"imports":{"three":"../../assets/vendor/three/three.module.min.js","three/addons/":"../../assets/vendor/three/addons/"}}</script>
+<style>body{margin:0;background:#000}canvas{display:block}</style></head><body><script type="module">
+// Monster preview in the game's own golden-hour light (PR 4): ?k=demon,demon_df shows the creatures side by side,
+// with the game's materials, the golden-hour sky, a sandstone floor and a rim light from behind.
+import * as THREE from 'three';
+import * as REALS from '../../assets/world/realistic.js';
+import { KINDS, loadCreature, makeCreature } from '../../assets/world/creatures.js';
+const q = new URLSearchParams(location.search), kinds = (q.get('k') || 'demon,demon_df').split(','), yaw = +(q.get('yaw') || 0.35), anim = q.get('a') || 'idle';
+for (const k of kinds) if (!KINDS.includes(k)) KINDS.push(k);   // preview models sit beside the originals and are not used by the game
+const PORT = q.get('portrait'); if (PORT) document.body.style.background = 'transparent'; const r = new THREE.WebGLRenderer({ antialias: true, alpha: !!PORT, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.9; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 200);
+await REALS.loadRealistic(false);
+scene.background = PORT ? null : REALS.sky; const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.45;
+const sun = new THREE.DirectionalLight(0xffad62, 3.6); sun.position.copy(REALS.sunDir).multiplyScalar(12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x4656b8, 0x8a5a34, 0.9));
+const rim = new THREE.DirectionalLight(0x9ad8ff, 2.2); rim.position.set(0, 4, -8); scene.add(rim);   // a cool rim from behind, as the game's monsters get
+const g = new THREE.Mesh(new THREE.CircleGeometry(30, 64), REALS.sandstonePBR(new THREE.MeshStandardMaterial({ color: 0xe8d2bc, roughness: 1 }))); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; if (!PORT) scene.add(g);
+const made = [];
+for (let i = 0; i < kinds.length; i++) {
+  const gl = await loadCreature(kinds[i]); if (!gl) continue;
+  const c = makeCreature(gl, { height: +(q.get('h') || 2.6), detail: true }); c.root.position.x = (i - (kinds.length - 1) / 2) * 2.4; c.root.rotation.y = yaw * (i ? -1 : 1); scene.add(c.root);
+  if (anim === 'walk') c.walkSpeed = 1.6; else if (anim !== 'idle') c.act(anim); made.push(c);
+}
+for (let i = 0; i < Math.round(+(q.get('t') || 1.3) * 30); i++) for (const c of made) c.update(1 / 30, c.walkSpeed || 0);
+cam.position.set(0, +(q.get('ch') || 1.5), +(q.get('cz') || 7.5)); cam.lookAt(0, +(q.get('cy') || 1.35), 0);
+if (PORT) {   // a boss portrait
+  const key = new THREE.DirectionalLight(0xffe2c0, 2.2); key.position.set(3, 4, 8); scene.add(key);   // the creature alone, framed tight, on a clear background
+  const bb = new THREE.Box3(); for (const c of made) { c.root.updateMatrixWorld(true); c.root.traverse(o => { if (o.isSkinnedMesh) { o.computeBoundingBox(); const b = o.boundingBox.clone().applyMatrix4(o.matrixWorld); bb.union(b); } else if (o.isMesh) bb.expandByObject(o); }); }
+  const ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), fit = Math.max(sz.y, sz.x * cam.aspect ** -1 * 1.0) * 0.98 / +(q.get('zoom') || 1);
+  const d = fit / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); cam.position.set(ctr.x + d * 0.12, ctr.y + d * 0.06, ctr.z + d); cam.lookAt(ctr);
+}
+r.render(scene, cam); setTimeout(() => { r.render(scene, cam); window.__done = { n: made.length }; }, 800);
+</script></body></html>

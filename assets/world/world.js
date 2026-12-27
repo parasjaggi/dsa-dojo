@@ -301,10 +301,12 @@ export function create(root, api) {
     if (REAL && REALS.KIT.prop_bush) groundDetail(cx, cz, biome, n, grp, rocks);
     const kit = realKind ? realTreeKit(realKind, biome) : treeKit(biome.tree, biome.leaf); if (!REAL) kit.parts.forEach(([, m]) => { if (!m.userData.cel) { m.userData.cel = true; addCel(m); } });
     const tg = scatterInstanced(kit, trees); grp.add(tg); if (!REAL) outlineInstances(tg, 0.045, biome.tree !== 'crystal');
-    const rockMat = REAL ? REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: new THREE.Color(biome.rock).lerp(new THREE.Color(0xffffff), 0.55), roughness: 1 }), 'rock', 0.4, 1.3)
+    const scan = REAL && REALS.ROCK.geo;   // the scanned sandstone boulder, tinted to the land's own rock colour
+    const rockMat = scan ? new THREE.MeshStandardMaterial({ map: REALS.ROCK.map, normalMap: REALS.ROCK.normalMap, color: new THREE.Color(biome.rock).lerp(new THREE.Color(0xffffff), 0.7), roughness: 0.92 })
+      : REAL ? REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: new THREE.Color(biome.rock).lerp(new THREE.Color(0xffffff), 0.55), roughness: 1 }), 'rock', 0.4, 1.3)
       : addCel(new THREE.MeshStandardMaterial({ color: biome.rock, map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1 }));
     addOccluderFade(rockMat);
-    const rg = scatterInstanced({ parts: [[rockGeo, rockMat]] }, rocks); grp.add(rg); outlineInstances(rg, 0.04, false);
+    const rg = scatterInstanced({ parts: [[scan || rockGeo, rockMat]] }, rocks); grp.add(rg); outlineInstances(rg, 0.04, false);
     if (biome.lava) for (let k = 0; k < 5; k++) {
       const x = cx + (rand() - 0.5) * 90, z = cz + (rand() - 0.5) * 90, wi = walkInfo(x, z); if (wi.d < 4) continue;
       const pool = new THREE.Mesh(new THREE.CircleGeometry(2 + rand() * 3, 24), new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff4a10, emissiveIntensity: 3, roughness: 0.3 }));
@@ -539,7 +541,7 @@ export function create(root, api) {
     // realistic look: the monster picture is lit with a normal map made from it, sits on a soft contact shadow and takes real shadows
     const normalUrl = REAL && art ? new URL('./monsters/' + art.split('/').pop().replace(/\.webp$/, '_n.webp'), import.meta.url).href : null;
     const kind = String(art || '').replace(/^.*boss-/, '').replace(/\.webp$/, '');
-    const SIZE = { colossus: 1.25, wolf: 0.8, chimera: 0.95, serpent: 1.0, swarm: 0.95, wraith: 1.05 }[kind] || 1;
+    const SIZE = { colossus: 1.25, wolf: 0.8, chimera: 0.95, serpent: 0.42, swarm: 0.6, wraith: 1.05, assassin: 1.0 }[kind] || 1;   // a coiled serpent and a hovering wasp are wide for their height
     const addContact = () => { if (REAL || CREATURES3D) { m.contact = new THREE.Mesh(contactGeo, contactMat); m.contact.rotation.x = -Math.PI / 2; m.contact.scale.setScalar((guardian ? 2.4 : 1.2) * SIZE); m.contact.renderOrder = 2; m.contact.userData.noAO = true; scene.add(m.contact); } };
     const addBubble = () => { if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2 * SIZE, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } };
     m.radius = (guardian ? 1.4 : 0.7) * SIZE;
