@@ -209,7 +209,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   // the katana rests in its sheath on the back and is drawn for a fight: the sword bone moves between the hand and
   // a socket bone on the sheath, so the same blade is either in the hand or sheathed, never both
   const swordRest = bones.sword && bones.sheath ? { parent: bones.sword.parent, p: bones.sword.position.clone(), q: bones.sword.quaternion.clone() } : null;
-  let armed = true;
+  let armed = true, grip = 0;
+  const GRIP = [['index1R', 1.1], ['index2R', 1.2], ['middle1R', 1.2], ['middle2R', 1.25], ['ring1R', 1.25], ['ring2R', 1.25], ['pinky1R', 1.3], ['pinky2R', 1.2], ['thumb2R', 0.5]];
   function setArmed(on) {
     if (!swordRest || on === armed) return; armed = on; const b = bones.sword;
     if (on) { swordRest.parent.add(b); b.position.copy(swordRest.p); b.quaternion.copy(swordRest.q); }
@@ -225,7 +226,10 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   if (sd) { setArmed(false); for (const m of blades) if (m.material) m.material.clippingPlanes = [sd.clipPlane]; }   // steel inside the scabbard stays hidden
   const lookQ = new THREE.Quaternion(), lookE = new THREE.Euler(), lookV = new THREE.Vector3(); let lookYaw = 0, lookPitch = 0;
   // soft contact shadow under the feet so the hero never looks like it floats
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
+  // a soft contact shadow under the feet (the sun's own shadow does the rest): feathered from the centre out
+  const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, alphaMap: blobTex, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.renderOrder = 2; blob.userData.noAO = true; scene.add(blob);
   // energy aura shown while Awakened
   const auraMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -340,9 +344,13 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     // forward lean into speed and a little bank into turns (secondary motion)
     // and the body answers forces: it leans forward as it speeds up, back as it brakes, and banks against turns
     const aF = (s.accX || 0) * Math.sin(yaw) + (s.accZ || 0) * Math.cos(yaw), aL = (s.accX || 0) * Math.cos(yaw) - (s.accZ || 0) * Math.sin(yaw);
-    lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.07 + clamp((sp - 6) / 3, 0, 1) * 0.1 + clamp(aF * 0.006, -0.1, 0.12)) - lean) * Math.min(1, dt * 8);   // a sprint leans well into the run
+    lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.07 + clamp((sp - 6) / 3, 0, 1) * 0.16 + clamp(aF * 0.006, -0.1, 0.12)) - lean) * Math.min(1, dt * 8);   // a sprint leans well into the run
     bank += (clamp(-dy * 0.25, -0.12, 0.12) * clamp(sp / 5, 0, 1) + clamp(aL * 0.006, -0.12, 0.12) - bank) * Math.min(1, dt * 8);
     body.rotation.x = lean; body.rotation.z = bank;
+    if (bones.head && lean > 0.12) bones.head.rotateX((lean - 0.12) * 0.5);   // at a full sprint the head drops a little with the body
+    // the sword hand closes round the grip while the blade is out: fingers curl, the thumb wraps over
+    grip += ((armed && sd && !sd.busy ? 1 : 0) - grip) * Math.min(1, dt * 14);
+    if (grip > 0.01) for (const [n, a] of GRIP) { const b = bones[n]; if (b) b.rotateX(a * grip); }
     // hips swing and the shoulders counter-turn with each step, so the walk reads as a body and not a machine
     if (bones.hips && bones.spine && !shotActive && !s.dead && sp > 0.3) { const ph = A.walk.time / walkDur * Math.PI * 2, amp = clamp(sp / 7, 0.2, 1);
       lookQ.setFromEuler(lookE.set(0, Math.sin(ph) * 0.09 * amp, Math.sin(ph) * 0.05 * amp)); bones.hips.quaternion.multiply(lookQ);
