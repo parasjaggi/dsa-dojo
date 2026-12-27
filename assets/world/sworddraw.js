@@ -41,7 +41,7 @@ function solveArm(upper, fore, hand, target, w) {
 }
 
 // ---------- the energy ribbon along the blade edge ----------
-const N = 16, SUB = 4, M = (N - 1) * SUB + 1, LIFE = 0.18;   // samples kept (up to LIFE seconds of the blade's path), drawn as a smooth curve with SUB points per sample
+const N = 16, SUB = 4, M = (N - 1) * SUB + 1, LIFE = 0.24;   // samples kept (up to LIFE seconds of the blade's path), drawn as a smooth curve with SUB points per sample
 function makeTrail(parent) {
   const pos = new Float32Array(M * 2 * 3), info = new Float32Array(M * 2 * 2), idx = [];
   for (let i = 0; i < M - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -53,9 +53,9 @@ function makeTrail(parent) {
     // info.x: age along the ribbon (0 newest, 1 oldest) times its strength; info.y: 0 at the guard, 1 at the edge tip
     fragmentShader: `uniform vec3 uCore, uEdge; varying vec2 vI;
       void main(){ float age = clamp(vI.x, 0.0, 1.0), s = vI.y;
-        float fade = pow(1.0 - age, 1.6) * smoothstep(0.0, 0.3, s), edge = smoothstep(0.62, 0.97, s);
-        vec3 c = mix(uCore * 1.7, uEdge * 2.3, edge);   // cobalt core, white-cyan cutting edge: just bright enough to bloom
-        gl_FragColor = vec4(c, fade * mix(0.6, 0.95, edge)); }` });
+        float fade = (1.0 - smoothstep(0.7, 1.0, age)) * smoothstep(0.0, 0.3, s), edge = smoothstep(0.62, 0.97, s);
+        vec3 c = mix(uCore * 2.4, uEdge * 2.3, edge);   // cobalt core, white-cyan cutting edge: just bright enough to bloom
+        gl_FragColor = vec4(c, fade * mix(0.85, 0.95, edge)); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.userData.noAO = true; parent.add(mesh);   // in the hero's own space: running never smears it
   const base = [], tip = [], str = [], tm = []; for (let i = 0; i < N; i++) { base.push(new THREE.Vector3()); tip.push(new THREE.Vector3()); str.push(0); tm.push(-1e9); }
   let filled = 0;
@@ -90,15 +90,15 @@ const EM = 48;
 function makeEmbers(scene) {
   const pos = new Float32Array(EM * 3), life = new Float32Array(EM), vel = []; for (let i = 0; i < EM; i++) vel.push(new THREE.Vector3());
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('life', new THREE.BufferAttribute(life, 1));
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-    vertexShader: `attribute float life; varying float vL; void main(){ vL = life; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = (3.0 + 5.0 * life) * (4.0 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false,   // normal blending: they stay blue against a bright sky
+    vertexShader: `attribute float life; varying float vL; void main(){ vL = life; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(4.0, (3.0 + 4.0 * life) * (4.0 / -mv.z)); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying float vL; void main(){ vec2 p = gl_PointCoord - 0.5; float d = length(p); if (vL <= 0.0 || d > 0.5) discard;
-      float a = smoothstep(0.5, 0.0, d) * vL; gl_FragColor = vec4(mix(vec3(0.03, 0.2, 2.2), vec3(0.3, 0.8, 2.6), vL * vL) * a, a); }` });
+      float a = smoothstep(0.5, 0.1, d) * min(1.0, vL * 1.6); gl_FragColor = vec4(mix(vec3(0.02, 0.18, 1.6), vec3(0.25, 0.85, 2.2), vL * vL), a); }` });
   const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.userData.noAO = true; scene.add(pts);
   return {
-    burst(at, dir) {
+    burst(at, dir, along) {   // along: optional second point, so they spray off the whole blade length between the two
       for (let i = 0; i < EM; i++) {
-        pos.set([at.x, at.y, at.z], i * 3); life[i] = 0.6 + Math.random() * 0.4;
+        const f = along ? Math.random() : 0; pos.set([at.x + (along ? (along.x - at.x) * f : 0), at.y + (along ? (along.y - at.y) * f : 0), at.z + (along ? (along.z - at.z) * f : 0)], i * 3); life[i] = 0.6 + Math.random() * 0.4;
         vel[i].set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).multiplyScalar(3.3).addScaledVector(dir, 2.5 + Math.random() * 2.5);
       }
     },
@@ -153,7 +153,8 @@ export function makeSwordDraw({ bones, scene, root, heldP, heldQ, place, isArmed
       const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
       const p0 = axisPoint(0, new THREE.Vector3()), pOut = axisPoint(SLIDE, new THREE.Vector3());
       const grab0 = gripTarget(p0, new THREE.Vector3()), grabOut = gripTarget(pOut, new THREE.Vector3());
-      ctrl.copy(grabOut).addScaledVector(fwd, 0.35).add(tmp.set(0, 0.1, 0));   // from the top of the slide the blade sweeps forward
+      const right = new THREE.Vector3(-1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));   // the sword side
+      ctrl.copy(grabOut).addScaledVector(fwd, 0.4).addScaledVector(right, 0.35).add(tmp.set(0, 0.05, 0));   // from the top of the slide the blade sweeps out and forward, clear of the face
       let w = 1, swordMode = null, k = 0, d = 0;
       if (mode === 'draw') {
         const T = DRAW, t1 = T.reach, t2 = t1 + T.hold, t3 = t2 + T.pull, t4 = t3 + T.settle, split = 0.55;
@@ -164,8 +165,9 @@ export function makeSwordDraw({ bones, scene, root, heldP, heldQ, place, isArmed
           if (t < t2) { d = -0.008; swordMode = 'axis'; gripTarget(axisPoint(d, tmp), aim); }   // tension: pressed home as it clicks free
           else {
             const u = Math.min(1, (t - t2) / T.pull);
-            if (u < split) { d = SLIDE * easeOutCubic(u / split); swordMode = 'axis'; gripTarget(axisPoint(d, tmp), aim); }
-            else { const v = easeOutExpo((u - split) / (1 - split)); if (!embersFired) { embersFired = true; embers.burst(mouth, axisUp.clone().add(fwd).normalize()); }
+            if (u < split) { const a = u / split; d = SLIDE * a * a; swordMode = 'axis'; gripTarget(axisPoint(d, tmp), aim);   // accelerating: its speed carries into the arc
+              if (a > 0.6 && !embersFired) { embersFired = true; embers.burst(mouth, axisUp.clone().add(fwd).normalize(), axisPoint(d - 0.15, new THREE.Vector3())); } }
+            else { const v = easeOutExpo((u - split) / (1 - split));
                    bez(grabOut, ctrl, H, v, aim); swordMode = 'turn'; k = 1 - v; }
           }
         }
@@ -173,7 +175,8 @@ export function makeSwordDraw({ bones, scene, root, heldP, heldQ, place, isArmed
         if (t >= t4) { mode = null; embersFired = false; }
       } else {
         const T = SHEATHE, t1 = T.lift, t2 = t1 + T.slide, t3 = t2 + T.settle;
-        if (t < t1) { const u = easeInOut(t / t1); bez(H, ctrl, grabOut, u, aim); swordMode = 'turn'; k = u; }
+        // the lift goes up and back over the shoulder (never across the face), turning the blade onto the line early
+        if (t < t1) { const u = easeInOut(t / t1); bez(H, tmp.copy(grabOut).addScaledVector(fwd, -0.12).add(S.clone().sub(grabOut).multiplyScalar(0)), grabOut, u, aim); swordMode = 'turn'; k = easeOutCubic(Math.min(1, t / (t1 * 0.6))); }
         else if (t < t2) { d = SLIDE * (1 - easeInOut((t - t1) / T.slide)); swordMode = 'axis'; gripTarget(axisPoint(d, tmp), aim); }
         else { if (!clicked) { clicked = true; place(false); } gripTarget(p0, aim); }
         if (!rang && t >= t2 - 0.13) { rang = true; sheatheClack(); }   // its clack lands as the guard locks home
@@ -196,7 +199,7 @@ export function makeSwordDraw({ bones, scene, root, heldP, heldQ, place, isArmed
         const f = i / SUBS; ip.lerpVectors(lastP, curP, f); iq.slerpQuaternions(lastQ, curQ, f);
         const b = new THREE.Vector3(0, 0.7, 0).applyQuaternion(iq).add(ip), tp = new THREE.Vector3(0, 0.97, 0).applyQuaternion(iq).add(ip);
         const sp = tp.distanceTo(tmp.set(0, 0.97, 0).applyQuaternion(i === 1 ? lastQ : iq.clone().slerpQuaternions(lastQ, curQ, (i - 1) / SUBS)).add(i === 1 ? lastP : ip.clone().lerpVectors(lastP, curP, (i - 1) / SUBS))) / Math.max(dt / SUBS, 1e-4);
-        trail.push(b, tp, Math.min(1, Math.max(0, (sp - 3) / 6)) * (mode === 'sheathe' ? 0 : 1), now - dt * (1 - f));   // only the swing counts, not the run; the sheathe is quiet
+        trail.push(b, tp, Math.min(1, Math.max(0, (sp - 1.5) / 4)) * (mode === 'sheathe' ? 0 : 1), now - dt * (1 - f));   // only the swing counts, not the run; the sheathe is quiet
       }
       lastP.copy(curP); lastQ.copy(curQ);
     } else if (hasLast) { trail.reset(); hasLast = false; }
