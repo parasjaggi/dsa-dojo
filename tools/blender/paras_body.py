@@ -26,7 +26,7 @@ TargetService.reapply_macro_details(h)
 T = LocationService.get_mpfb_data('targets')
 for rel, w in [('chin/chin-width-incr', 0.45), ('eyes/l-eye-epicanthus-out', 0.4), ('eyes/r-eye-epicanthus-out', 0.4), ('nose/nose-volume-incr', 0.15), ('chin/chin-prominent-incr', 0.3), ('chin/chin-bones-incr', 0.4),
                ('cheek/l-cheek-bones-incr', 0.55), ('cheek/r-cheek-bones-incr', 0.55), ('cheek/l-cheek-volume-decr', 0.4), ('cheek/r-cheek-volume-decr', 0.4),
-               ('eyebrows/eyebrows-angle-down', 0.25), ('nose/nose-scale-horiz-decr', 0.2)]:
+               ('eyebrows/eyebrows-angle-down', 0.45), ('eyes/l-eye-height2-incr', 0.45), ('eyes/r-eye-height2-incr', 0.45), ('eyes/l-eye-corner2-up', 0.35), ('eyes/r-eye-corner2-up', 0.35), ('nose/nose-scale-horiz-decr', 0.2)]:
     TargetService.load_target(h, os.path.join(T, rel + '.target.gz'), weight=w)
 mrig = HumanService.add_builtin_rig(h, 'game_engine')
 

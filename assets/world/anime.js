@@ -61,9 +61,9 @@ export function heroMaterial(name, M, glow, U) {
 }
 // spring bones: each chain (scarf, sash, helmet ribbons, ponytail) swings with the body's motion and settles under gravity
 export function makeSprings(bones, root) {
-  const chains = [], CH = { scarf: [0.55, 0.12], sash: [0.5, 0.18], ribbon: [0.35, 0.1], hair: [0.3, 0.12], coatf: [0.62, 0.16], coatb: [0.55, 0.14] };
-  // coatf/coatb: the four tails of Killer Paras's long coat, front and back on each side
-  for (const c of ['scarfL', 'scarfR', 'sashL', 'sashR', 'ribbonL', 'ribbonR', 'hairC', 'coatfL', 'coatfR', 'coatbL', 'coatbR']) {
+  const chains = [], CH = { scarf: [0.55, 0.12], sash: [0.5, 0.18], ribbon: [0.35, 0.1], hair: [0.3, 0.12], coatf: [0.62, 0.16], coatb: [0.55, 0.14], tunicf: [0.7, 0.18], tunicb: [0.66, 0.16] };
+  // coatf/coatb: the four tails of Killer Paras's long coat; tunicf/tunicb: the tunic's hem panels under it
+  for (const c of ['scarfL', 'scarfR', 'sashL', 'sashR', 'ribbonL', 'ribbonR', 'hairC', 'coatfL', 'coatfR', 'coatbL', 'coatbR', 'tunicfC', 'tunicbC']) {
     const base = c.slice(0, -1), side = c.slice(-1), list = [];
     for (let i = 1; bones[base + i + side]; i++) list.push(bones[base + i + side]);
     if (!list.length) continue;
@@ -133,8 +133,13 @@ export function outlineMaterial(width = 0.012, color = 0x0a0a12) {
   m.customProgramCacheKey = () => 'outline' + width;
   return m;
 }
+// Ink outlines are off in the detailed look (docs/ART_DIRECTION.md: the baked normal maps and the rim light carry the
+// shapes); the old toon look (?style=anime) and ?ink=1 keep them
+const _q = typeof location !== 'undefined' ? location.search : '';
+export const INK = /[?&]ink=1/.test(_q) || /[?&]style=anime/.test(_q);
 // adds an outline twin to every mesh under obj (works for skinned, instanced and plain meshes)
 export function addOutlines(obj, width, color) {
+  if (!INK) return;
   const mat = outlineMaterial(width, color), list = [];
   obj.traverse(o => { if (o.isMesh && !o.userData.isOutline && !o.userData.noOutline) list.push(o); });
   for (const o of list) {

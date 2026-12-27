@@ -150,14 +150,27 @@ def shell(name, keep, push, flare=lambda co: 0.0, edge_push=None):
 WAIST_Z = 1.06
 def ell(z, a, rx, ry, cy=0.005): return Vector((math.cos(a) * rx, cy + math.sin(a) * ry, z))
 TAIL = {'coatf.L': (-1.45, -0.42), 'coatb.L': (0.3, 1.4), 'coatb.R': (1.74, 2.84), 'coatf.R': (-2.72, -1.69)}   # angle ranges (rad, +y is the back)
+TUNIC = {'tunicf.C': (-math.pi / 2 - 0.62, -math.pi / 2 + 0.62), 'tunicb.C': (math.pi / 2 - 0.68, math.pi / 2 + 0.68)}
 TAIL_TOP, TAIL_BOT = HIP_Z + 0.02, KNEE_Z - 0.09
-def tail_r(t): return (0.2 + 0.1 * t, 0.145 + 0.11 * t)   # the skirt flares from hips to knees
+tb = bmesh.new(); tb.from_mesh(src.data); tb.verts.ensure_lookup_table()
+bmesh.ops.delete(tb, geom=[v for v in tb.verts if DOM[v.index] not in TORSO | LEGU], context='VERTS')
+torsotree = BVHTree.FromBMesh(tb)
+HUG = {}
+def hug(a):   # the coat's own radius round the hips at this angle, so the skirt grows out of it without a step
+    k = round(a, 3)
+    if k not in HUG:
+        c = Vector((0, 0.005, TAIL_TOP)); d = Vector((math.cos(a), math.sin(a), 0)); HUG[k] = dist_out(c, d, torsotree) + 0.026
+    return HUG[k]
+def skirt_pt(a, v, flare, drop, inset=0.0):
+    z = TAIL_TOP + (TAIL_BOT - TAIL_TOP + drop) * v
+    return Vector((math.cos(a), math.sin(a), 0)) * (hug(a) - inset + 0.004 + flare * v ** 1.4) + Vector((0, 0.005, z))
 SPRING = {}
 for c, (a0, a1) in TAIL.items():
-    am = (a0 + a1) / 2; pts = []
-    for k in range(4):
-        t = k / 3; rx, ry = tail_r(t); pts.append(tuple(ell(TAIL_TOP + (TAIL_BOT - TAIL_TOP) * t, am, rx + 0.03, ry + 0.03)))
-    SPRING[c] = ('hips', pts)
+    am = (a0 + a1) / 2
+    SPRING[c] = ('hips', [tuple(skirt_pt(am, k / 3, 0.125, -0.035 * (c[4] == 'b')) + Vector((0, 0, 0))) for k in range(4)])
+for c, (a0, a1) in TUNIC.items():   # the tunic's own skirt, under the coat, covering the gaps front and back
+    am = (a0 + a1) / 2
+    SPRING[c] = ('hips', [tuple(skirt_pt(am, k / 3, 0.06, 0.07 if c[5] == 'f' else 0.04, 0.02)) for k in range(4)])
 SASH_ROOT = on_body((0.12, -0.2, WAIST_Z - 0.02), 0.05)
 SPRING['sash.L'] = ('hips', [tuple(SASH_ROOT + Vector((0.01 * k, -0.012 * k, -0.11 * k))) for k in range(4)])
 SPRING['sash.R'] = ('hips', [tuple(SASH_ROOT + Vector((0.045 + 0.008 * k, -0.01 * k, -0.1 * k))) for k in range(4)])
@@ -193,8 +206,8 @@ LINEN, CHAR, INDIGO, MAROON, GOLD = (0.6, 0.53, 0.41), (0.12, 0.11, 0.1), (0.05,
 LEATHER, LEATHER2, STEEL = (0.17, 0.105, 0.065), (0.27, 0.19, 0.12), (0.5, 0.5, 0.53)
 tr = shell('trousers', lambda i, c, d: (d in LEGU | LEGL or (d == 'hips' and c.z < HIP_Z + 0.07)) and c.z > 0.2, 0.01,
            lambda c: 0.016 * math.exp(-((c.z - 0.42) / 0.16) ** 2))
-finish(tr, 'cloth', 'KEEP', [DEC(0.4)], tint=CHAR)
-tunic = shell('tunic', lambda i, c, d: (d in TORSO and c.z > HIP_Z - 0.06) or (d in LEGU and c.z > HIP_Z - 0.17) or (d == 'neck' and c.z < NECK_Z + 0.03)
+finish(tr, 'cloth', 'KEEP', [DEC(0.32)], tint=CHAR)
+tunic = shell('tunic', lambda i, c, d: (d in TORSO and c.z > HIP_Z - 0.06) or (d in LEGU and c.z > HIP_Z - 0.05) or (d == 'neck' and c.z < NECK_Z + 0.03)
               or (d in ARMU) or (d in ARMF and along(c, 'forearm.L' if c.x > 0 else 'forearm.R') < 0.93), 0.011,
               lambda c: 0.012 * max(0.0, HIP_Z + 0.05 - c.z) / 0.2)
 finish(tunic, 'cloth', 'KEEP', [DEC(0.25)], tint=LINEN, trim=lambda c: 1.0 if c.z > NECK_Z - 0.005 else 0.0)
@@ -206,13 +219,18 @@ def coat_keep(i, c, d):
     return c.z < NECK_Z + 0.01
 coat = shell('coat', coat_keep, 0.026, lambda c: 0.006 * max(0.0, 1.1 - c.z) / 0.12)
 edge = lambda c: 1.0 if (c.y < -0.02 and abs(c.x) < 0.085 + max(0.0, c.z - 1.33) * 0.55) or c.z < HIP_Z + 0.01 else 0.0
-finish(coat, 'cloth', 'KEEP', [DEC(0.47)], tint=INDIGO, trim=edge)
-for c, (a0, a1) in TAIL.items():   # the four tails, each a curved panel of the flared skirt
-    def fn(u, v, a0=a0, a1=a1):
-        rx, ry = tail_r(v); return ell(TAIL_TOP + (TAIL_BOT - TAIL_TOP) * v - (0.035 * (c[4] == 'b')) * v, a0 + (a1 - a0) * u, rx + 0.028, ry + 0.028)
+finish(coat, 'cloth', 'KEEP', [DEC(0.4)], tint=INDIGO, trim=edge)
+for c, (a0, a1) in TAIL.items():   # the four tails, each a curved panel growing smoothly out of the coat at the hips
+    def fn(u, v, a0=a0, a1=a1, c=c): return skirt_pt(a0 + (a1 - a0) * u, v, 0.125, -0.035 * (c[4] == 'b'))
     o = surface(c, fn, 7, 9, lambda p: Vector((0, 0.005, p.z)))
     hem = lambda p, c=c: 1.0 if p.z < TAIL_BOT + 0.045 - 0.035 * (c[4] == 'b') else 0.0
     finish(o, 'cloth', c, [SOLID(0.007)], tint=INDIGO, trim=hem)
+for c, (a0, a1) in TUNIC.items():   # the longer cream tunic hem, front and back
+    drop = 0.07 if c[5] == 'f' else 0.04
+    def fn(u, v, a0=a0, a1=a1, drop=drop): return skirt_pt(a0 + (a1 - a0) * u, v, 0.06, drop, 0.02)
+    o = surface(c, fn, 8, 8, lambda p: Vector((0, 0.005, p.z)))
+    hem = lambda p, drop=drop: 1.0 if p.z < TAIL_BOT + drop + 0.035 else 0.0
+    finish(o, 'cloth', c, [SOLID(0.005)], tint=LINEN, trim=hem)
 def hood_fn(u, v):   # a lowered hood bunched round the neck, open at the front
     a = -0.5 * math.pi + 0.45 + u * (2 * math.pi - 0.9); back = max(0.0, math.sin(a))
     r = 0.105 + 0.05 * v + 0.05 * back * v; z = NECK_Z + 0.035 - 0.07 * v - 0.06 * back * v
@@ -270,7 +288,7 @@ for k, (e0, e1, gap) in enumerate(((0.0, 0.62, 0.03), (0.5, 0.92, 0.036), (0.82,
         d = Vector((math.sin(el), math.sin(az) * math.cos(el) * 0.9, math.cos(az) * math.cos(el))).normalized()
         d = Vector((d.x * 0.8 + 0.2, d.y, d.z)).normalized()
         return SHC + d * (dist_out(SHC, d) + gap)
-    pd = surface('pauldron', fn, 12, 4, lambda p: SHC)
+    pd = surface('pauldron', fn, 10, 4, lambda p: SHC)
     finish(pd, 'armor', 'XFER', [SOLID(0.005)], region='armor', tint=STEEL)
 NC = Vector((0, BN['neck'][0].y + 0.005, NECK_Z - 0.035))
 def gfn(u, v):   # a crescent throat guard over the front of the collar
@@ -284,7 +302,7 @@ def mfn(u, v, lift=0.008):
     a = -1.25 + 2.5 * u; z = CHIN_Z - 0.014 + (MASK_TOP - 0.006 * abs(2 * u - 1) ** 2 * 3 - CHIN_Z + 0.014) * v
     c = Vector((HCa.x, HCa.y, z)); d = Vector((math.sin(a), -math.cos(a), 0)).normalized()
     return c + d * (dist_out(c, d) + lift)
-mask = surface('mask', mfn, 22, 8, lambda p: Vector((HCa.x, HCa.y, p.z)))
+mask = surface('mask', mfn, 20, 7, lambda p: Vector((HCa.x, HCa.y, p.z)))
 finish(mask, 'armor', 'head', [SOLID(0.003)], region='head', tint=STEEL)
 def mask_keep(i, c, d):   # skin well inside the mask is never seen
     return d == 'head' and CHIN_Z + 0.012 < c.z < MASK_TOP - 0.014 and c.y < EYE[0][0].y + 0.035 and abs(c.x) < 0.055
@@ -298,8 +316,26 @@ for (c, r), sx in zip(EYE, (1, -1)):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=r * 0.5, location=c + Vector((0, -r * 0.86, 0))); o = act()
     o.scale = (1, 0.45, 1); activate(o); bpy.ops.object.transform_apply(scale=True)
     finish(o, 'iris', 'head', region='head', tint=(0.16, 0.09, 0.04))
-    brow = bodyline([(c.x - 0.022 * sx, -0.14, c.z + 0.022), (c.x, -0.15, c.z + 0.03), (c.x + 0.024 * sx, -0.14, c.z + 0.026)], 0.003)
-    o = strip('brow', brow[::3], 0.0042, (0, 0, 1), 0.0, 0.4, rows=1); finish(o, 'hair', 'head', [SOLID(0.002)], region='head', tint=(0.02, 0.018, 0.02))
+    cl = c + Vector((-0.0035, -r * 1.06, 0.004)); bpy.ops.mesh.primitive_uv_sphere_add(segments=6, ring_count=4, radius=0.0011, location=cl); o = act()
+    finish(o, 'eye', 'head', region='head', tint=(1.0, 1.0, 1.0))   # catchlight
+    up = []   # the upper lid edge: for each column, the highest point where the eyeball shows in front of the skin
+    for k in range(9):
+        x = c.x + sx * r * (-0.92 + 1.84 * k / 8); best = None
+        for j in range(40):
+            z = c.z + r * (1.0 - j / 40.0); dx, dz = x - c.x, z - c.z; rr = (r * 0.99) ** 2 - dx * dx - dz * dz
+            if rr <= 0: continue
+            ye = c.y - 0.001 - math.sqrt(rr); hit = bvh.ray_cast(Vector((x, c.y - 0.1, z)), Vector((0, 1, 0)), 0.2)
+            if hit[0] is None or ye < hit[0].y - 0.0002: best = Vector((x, min(ye, hit[0].y if hit[0] else ye), z)); break
+        if best: up.append(best)
+    if len(up) >= 3:
+        lash = [p + Vector((0, -0.0012, 0.0006)) for p in up]
+        lash.append(lash[-1] + Vector((0.004 * sx, 0.002, 0.0025)))   # a short wing at the outer corner
+        o = strip('lash', lash, 0.0022, (0, 0.3, 1), 0.0, -0.9, rows=1)
+        for f in o.data.polygons:
+            if f.normal.y > 0: f.flip()
+        finish(o, 'hair', 'head', [SOLID(0.0008)], region='head', tint=(0.008, 0.007, 0.01))
+    brow = bodyline([(c.x - 0.02 * sx, -0.14, c.z + 0.016), (c.x + 0.002 * sx, -0.15, c.z + 0.028), (c.x + 0.026 * sx, -0.14, c.z + 0.029)], 0.003)
+    o = strip('brow', brow[::3], 0.0048, (0, 0, 1), 0.0, 0.7, rows=1); finish(o, 'hair', 'head', [SOLID(0.002)], region='head', tint=(0.02, 0.018, 0.02))
 HC = Vector((0, BN['head'][0].y + 0.005, EYE_Z + 0.03))   # rough centre of the skull
 capk = lambda i, c, d: in_mask(body.data.vertices[i], 'scalp') or (d == 'head' and c.z > EYE_Z + 0.05 and c.y > EYE[0][0].y + 0.05)
 cap = shell('haircap', capk, 0.011, lambda c: 0.006 * max(0.0, c.y - EYE[0][0].y - 0.08) / 0.1, edge_push=0.0015)
@@ -313,17 +349,36 @@ for e in body.data.edges:
         p = body.data.vertices[a if a in scalp_set else b].co
         if p.y < HC.y + 0.02 and p.z > EYE_Z + 0.02: edge_pts.append(p.copy())
 edge_pts.sort(key=lambda p: math.atan2(p.x, -(p.y - HC.y)))
-picks = [edge_pts[int(k * (len(edge_pts) - 1) / 35)] for k in range(36)]
-for k, st in enumerate(picks):   # strands from the hairline, swept back over the cap to the tie
-    end = TIE + Vector((st.x * 0.18, 0.0, 0.004))
-    pts = [on_body(st.lerp(end, t) + (st.lerp(end, t) - HC).normalized() * 0.02, 0.0118 + 0.0015 * math.sin(t * math.pi) + 0.0004 * (k % 3)) for t in [i / 7 for i in range(8)]]
-    pts[0] = on_body(st + Vector((0, 0.004, 0.003)), 0.012)
-    side = (pts[1] - pts[0]).cross(pts[0] - HC).normalized()
-    o = strip('hair', pts, 0.018, side, 0.0, 0.6, rows=1)
-    for f in o.data.polygons:
-        if f.normal.dot(f.center - HC) < 0: f.flip()
-    glow = k in (20, 21, 22)
-    finish(o, 'glow' if glow else 'hair', 'XFER', [], region='head', tint=(0.3, 0.72, 1.0) if glow else (0.035, 0.03, 0.04))
+def strand(name, pts, width, ref, rows=2):
+    """A hair strand: pointed at both ends, widest a third of the way along, lying flat on the head."""
+    P = [Vector(p) for p in pts]; bm = bmesh.new(); rowsV = []; n = len(P)
+    for k, p in enumerate(P):
+        t = k / (n - 1); w = width * max(0.08, math.sin(math.pi * min(1.0, t * 0.85 + 0.08)) ** 0.7) / 2
+        fwd = (P[min(k + 1, n - 1)] - P[max(k - 1, 0)]).normalized(); side = fwd.cross((p - ref).normalized()).normalized()
+        rowsV.append((bm.verts.new(p - side * w), bm.verts.new(p + side * w)))
+    for a, b in zip(rowsV, rowsV[1:]):
+        f = bm.faces.new((a[0], a[1], b[1], b[0])); f.normal_update()
+        if f.normal.dot(f.calc_center_median() - ref) < 0: f.normal_flip()
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); scn.collection.objects.link(o); return o
+DARK, BLUE_D = (0.035, 0.03, 0.04), (0.05, 0.13, 0.3)
+picks = [edge_pts[int(k * (len(edge_pts) - 1) / 17)] for k in range(18)]
+for k, st in enumerate(picks):   # broad, soft swept-back strands lying close on the cap, starting a little behind the hairline
+    end = TIE + Vector((st.x * 0.2, 0.0, 0.004)); t0 = 0.06
+    pts = [on_body(st.lerp(end, t) + (st.lerp(end, t) - HC).normalized() * 0.02, 0.01135 + 0.0005 * (k % 2) + 0.0008 * math.sin(t * math.pi)) for t in [t0 + (1 - t0) * i / 8 for i in range(9)]]
+    o = strand('hair', pts, 0.032, HC); finish(o, 'hair', 'XFER', [], region='head', tint=DARK)
+for j, x0 in enumerate((0.018, 0.026, 0.034, 0.042)):   # the blue streak: a few thin strands woven into the dark hair
+    st = min(edge_pts, key=lambda p: abs(p.x - x0) + 0.5 * abs(p.z - (EYE_Z + 0.08)))
+    end = TIE + Vector((0.006 + 0.003 * j, 0.0, 0.004))
+    pts = [on_body(st.lerp(end, t) + (st.lerp(end, t) - HC).normalized() * 0.02, 0.0121 + 0.0006 * math.sin(t * math.pi)) for t in [0.04 + 0.96 * i / 8 for i in range(9)]]
+    mt, tint = (('glow', (0.3, 0.72, 1.0)) if j in (1, 2) else ('hair', BLUE_D))
+    o = strand('streak', pts, 0.009, HC); finish(o, mt, 'XFER', [], region='head', tint=tint)
+for sx in (1, -1):   # locks framing the temples, falling past the ears to the cheekbones
+    for j, (dx, dz, w) in enumerate(((0.0, 0.0, 0.032), (0.007, -0.01, 0.024))):
+        a = HC + Vector(((0.072 + dx) * sx, -0.05 - dx, 0.02 + dz))
+        pts = [on_body(a, 0.012), on_body(a + Vector((0.006 * sx, -0.006, -0.03)), 0.011), on_body(a + Vector((0.01 * sx, -0.012, -0.058)), 0.009) + Vector((0.004 * sx, 0, 0)),
+               a + Vector((0.016 * sx, -0.02, -0.085))]
+        o = strand('lock', pts, w, HC, rows=3); finish(o, 'hair', 'head', [SOLID(0.0015)], region='head', tint=DARK)
 bpy.ops.mesh.primitive_torus_add(major_radius=0.02, minor_radius=0.008, major_segments=12, minor_segments=6, location=TIE); o = act(); o.rotation_euler = (math.radians(80), 0, 0)
 activate(o); bpy.ops.object.transform_apply(rotation=True); finish(o, 'leather', 'head', region='head', tint=LEATHER2)
 for k in range(10):   # the ponytail: cards fanned round its spring chain
@@ -385,7 +440,7 @@ for o, keep in ((body, lambda d: d in ('head', 'neck')), (hands, lambda d: d not
         ws = [(g.weight, gi2[g.group]) for g in dw[v.index].groups if not gi2[g.group].startswith('mask_')]
         if not keep(max(ws)[1] if ws else 'head'): kill.append(v)
     bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(o.data); bm.free()
-for o, ratio in ((body, 1.0), (hands, 0.18)):
+for o, ratio in ((body, 1.0), (hands, 0.15)):
     for m in list(o.modifiers): o.modifiers.remove(m)
     finish(o, 'skin', 'KEEP', [DEC(ratio)] if ratio < 1 else [], region='head' if o is body else 'body', tint=(0.43, 0.27, 0.18))
     for g in list(o.vertex_groups):

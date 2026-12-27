@@ -15,7 +15,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { loadCreature, makeCreature } from './creatures.js';
 import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, treeKit, addWind, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim } from './gfx.js';
 import { makeHero } from './hero.js';
-import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial, loadHeroMaps } from './anime.js';
+import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial, loadHeroMaps, INK } from './anime.js';
 import { makeAnimeSky, makeMountains, addCel, makeTorii, makeLantern, makePagoda, DOFShader, SanitizeShader, GradeShader } from './scenery.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CSM } from 'three/addons/csm/CSM.js';
@@ -358,6 +358,7 @@ export function create(root, api) {
   }
   const smoothGeo = new Map(), outlineMats = { still: propOutline(0.045, false), windy: propOutline(0.045, true) };
   function outlineInstances(group, width, windy) {
+    if (!INK) return;   // no ink lines in the detailed look
     for (const im of [...group.children]) {
       if (!im.isInstancedMesh) continue;
       let g = smoothGeo.get(im.geometry);
