@@ -213,8 +213,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   }
   let drawFlash = 0;
   // the over-the-shoulder draw and sheathe (sworddraw.js): the hero starts with the katana in its scabbard
-  const sd = swordRest ? makeSwordDraw({ bones, scene, place: on => setArmed(on), isArmed: () => armed }) : null;
-  if (sd) setArmed(false);
+  const sd = swordRest ? makeSwordDraw({ bones, scene, root, heldP: swordRest.p, heldQ: swordRest.q, place: on => setArmed(on), isArmed: () => armed }) : null;
+  if (sd) { setArmed(false); for (const m of blades) if (m.material) m.material.clippingPlanes = [sd.clipPlane]; }   // steel inside the scabbard stays hidden
   const lookQ = new THREE.Quaternion(), lookE = new THREE.Euler(), lookV = new THREE.Vector3(); let lookYaw = 0, lookPitch = 0;
   // soft contact shadow under the feet so the hero never looks like it floats
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
@@ -343,7 +343,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     squash *= Math.exp(-dt * 9); const sq = squash > 0 ? squash * 0.16 : squash * 0.12;
     body.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
     body.position.y = (!dash && !shotActive && !s.dead && s.ground && !(s.air > 0)) ? footIK(s.ground) : 0;
-    if (sd) sd.update(dt, root);
+    if (sd) sd.update(dt);
     springs.update(dt);
     // ghosts
     if (dash && (ghostT -= dt) <= 0) { ghostT = 0.045; spawnGhost(); }

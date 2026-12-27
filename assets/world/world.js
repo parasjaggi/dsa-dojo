@@ -137,7 +137,7 @@ export function create(root, api) {
 
   // ---------------- renderer, scene, post ----------------
   const canvas = document.createElement('canvas'); canvas.className = 'w-canvas'; root.appendChild(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.localClippingEnabled = true;   // the sword's scabbard-mouth clip
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = REAL ? 0.78 : 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   let pixBase = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(pixBase);

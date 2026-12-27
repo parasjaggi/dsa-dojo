@@ -29,7 +29,7 @@ const HERO_X = -2.3, BOSS_X = 2.5;
 export function create(opts = {}) {
   const ANIME = opts.style === 'anime';
   const canvas = document.createElement('canvas'); canvas.className = 'nj-3dc'; canvas.setAttribute('aria-hidden', 'true');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.localClippingEnabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   let pixBase = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(pixBase);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 2, 0.1, 400);
