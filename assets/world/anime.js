@@ -186,7 +186,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
       const M = opts.maps;
       if (/^cc\./.test(src.name || '')) {   // a modelled part with its own maps (the CC-BY katana and scabbard): keep its material, give steel a crisp polish
-        if (/blade/.test(src.name)) Object.assign(src, { metalness: 1, roughness: 0.16, metalnessMap: null, roughnessMap: null, envMapIntensity: 1.4 });
+        if (/blade/.test(src.name)) { Object.assign(src, { metalness: 1, roughness: 0.3, metalnessMap: null, roughnessMap: null, map: null, envMapIntensity: 1.8 }); src.color.set(0xc9ced4); }   // polished steel: light, catching the sky along its length
         else src.envMapIntensity = 1.0;
         src.userData.baseGlow = 0; mats.push(src); return;
       }
@@ -228,7 +228,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   // soft contact shadow under the feet so the hero never looks like it floats
   // a soft contact shadow under the feet (the sun's own shadow does the rest): feathered from the centre out
   const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64);   // the alpha map reads the colour, so paint grey on black, not white on clear
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, alphaMap: blobTex, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.renderOrder = 2; blob.userData.noAO = true; scene.add(blob);
   // energy aura shown while Awakened
