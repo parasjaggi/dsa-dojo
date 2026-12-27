@@ -10,3 +10,4 @@ Before presenting any PR or visual update to the user, run `node scripts/qa-capt
 - The capture script saves its screenshots and `report.json` to `.qa-renders/` (not committed).
 - FPS is only meaningful on a real GPU (on a Mac the script uses ANGLE on Metal). On a machine without a GPU it falls back to software WebGL; say so rather than report that number as the game's frame rate.
 - The game's models are compressed with meshopt, which the game already decodes (agreed in `docs/ART_DIRECTION.md`), so treat meshopt as meeting the compression rule.
+- After a new hero bake and its meshopt step, run `tools/smooth_armpit_weights.mjs` on `assets/world/models/ninja-armored.glb`, so the tunic does not tear at the armpit when the arm goes over the shoulder.
