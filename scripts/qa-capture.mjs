@@ -9,6 +9,7 @@
 //   live-environment.png    a wide shot of the land, light and shadows
 //   live-route.png          facing the next goal: the golden dust drifting along the route and the compass bar
 //   live-architecture.png   the nearest sandstone pavilion past the hero: stone, jaali, banners, braziers, golden light
+//   live-stagger.png        a heavy blow breaking a monster's wind-up: it reels back and skids in dust (grounding)
 //   live-steps.png          the hero on a house's stone door step, low from the side: feet on the tread (grounding)
 //   live-courtyard.png      the nearest gate tower or grand gateway across the low sun, with its long shadow
 // It also writes .qa-renders/report.json (FPS, frame time, hero triangles and texture size) and exits with code 1 when the
@@ -117,6 +118,14 @@ try {
     await page.evaluate(() => world._t.qaCam({ dist: 3.0, side: 1.7, h: 1.55, look: 1.15 }));
     await B.key.down('KeyJ'); await sleep(60); await B.key.up('KeyJ'); await sleep(250);
   });
+  // impact (realism PR D): a heavy blow on a normal monster in its wind-up, caught as it reels back and skids in dust
+  await shot('live-stagger.png', { dist: 2.4, side: 3.2, h: 1.5, look: 1.0 }, async () => {
+    await page.evaluate(() => { const t = world._t, p = t.player, ms = t.mobs.filter(m => !m.guardian && m.state !== 'dead' && m.cre);
+      if (!ms.length) return; const m = ms.reduce((b, c) => (Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z) ? c : b));
+      m.pos.set(p.pos.x + p.faceDir.x * 2.0, m.pos.y, p.pos.z + p.faceDir.y * 2.0); m.home.set(m.pos.x, m.pos.z); m.hp = m.maxHp * 3; m.state = 'windup'; m.t = 2;
+      p.heavyCd = 0; p.actT = 0; t.heavyAttack(); });
+    await frames(14);
+  }, 2);
   // the over-the-shoulder draw, caught mid-pull: a fight starts with the sword sheathed
   await shot('live-draw.png', { dist: 1.3, side: -1.2, h: 1.7, look: 1.45 }, async () => {
     await page.evaluate(() => { const p = world._t.player; p.fightT = 0; });
@@ -138,13 +147,16 @@ try {
   }, 8);
   // grounding (realism PR D): the hero standing on a house's stone step, seen low from the side, so the feet show
   // whether they rest on the tread and the ground instead of floating or sinking
-  await shot('live-steps.png', { dist: -0.3, side: 3.2, h: 1.0, look: 0.75 }, async () => {
+  await shot('live-steps.png', { dist: 2.6, side: 1.4, h: 1.0, look: 0.55 }, async () => {
     await page.evaluate(() => { const t = world._t, p = t.player, hs = t.ARCH.filter(a => a.kind === 'house'); if (!hs.length || !t.surfaceAt) return;
-      const a = hs.reduce((b, c) => (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < Math.hypot(b.x - p.pos.x, b.z - p.pos.z) ? c : b));
-      const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
-      for (let f = 2.5; f < 4.2; f += 0.05) { const x = a.x + fx * f, z = a.z + fz * f;
-        if (t.walkable(x, z) && t.surfaceAt(x, z, t.height(x, z)) > t.height(x, z) + 0.08) { p.pos.set(x, p.pos.y, z); p.faceDir.set(fx, fz); break; } } });
-    await frames(6);
+      // the nearest house's side plinth: the first spot outward from the wall where the hero can stand on stone and the
+      // ground just beyond is lower, so one foot rests on the plinth and the camera looks back at it from outside
+      const near = hs.slice().sort((b, c) => Math.hypot(b.x - p.pos.x, b.z - p.pos.z) - Math.hypot(c.x - p.pos.x, c.z - p.pos.z));
+      for (const a of near.slice(0, 6)) for (const turn of [1, -1, 0]) {
+        let fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); if (turn) { const q = fx; fx = fz * turn; fz = -q * turn; }
+        for (let f = 2.5; f < 4.2; f += 0.05) { const x = a.x + fx * f, z = a.z + fz * f, g = t.height(x, z);
+          if (t.walkable(x, z) && t.walkable(x + fx * 0.3, z + fz * 0.3) && t.surfaceAt(x, z, g) > g + 0.08) { p.pos.set(x, p.pos.y, z); p.faceDir.set(fx, fz); return; } } } });
+    await frames(8);
   }, 8);
   // the gate tower or grand gateway across the low sun, with its long shadow: try a few sides and take the first one
   // whose line of sight to the building is clear of trees and rocks (the world's solid circles)
