@@ -766,7 +766,7 @@ export function create(root, api) {
   function closeDialog() { dialog.hidden = true; clearInterval(showDialog.iv); if (mode === 'dialog') mode = 'explore'; }
 
   function talk(e) {
-    const r = e.r, left = lessonsLeft(r), total = r.lessons.length, done = total - left.length;
+    const r = e.r, left = lessonsLeft(r), total = r.lessons.length, done = total - left.length; meet(r);
     const intro = `I am ${r.elderName}, keeper of the land of ${r.title}. `;
     if (left.length) {
       const l = left[0];
@@ -958,18 +958,25 @@ export function create(root, api) {
     if (!r) return 'Explore: the road east leads to System Design lands, west to Design Pattern lands.';
     const left = lessonsLeft(r).length;
     if (left) return `${r.title}: talk to ${r.elderName} at the shrine (${r.lessons.length - left}/${r.lessons.length} lessons)`;
+    if (!r.beaten && !heard(r)) return `${r.title}: hear ${r.elderName} at the shrine`;
     if (!r.beaten) return `${r.title}: defeat ${r.boss.name} at the gate`;
     return `${r.title} cleared. Move on through the open gate`;
   }
   // ---------------- where to go next: the goal, a glowing trail on the ground, a marker, the minimap and the full map ----------------
   const firstOpen = tk => L.regions.filter(r => r.tk === tk).sort((a, b) => a.idx - b.idx).find(r => !r.beaten);
   const locked = r => L.regions.some(o => o.tk === r.tk && o.idx < r.idx && !o.beaten);
+  // the elder of each land is heard before the way points past him: lessons done elsewhere (the Levels tab) do not
+  // send you straight on to the boss until you have stood at the shrine and listened to what he has to say
+  const metKey = 'nj3dEldersHeard', met = (() => { try { return new Set(JSON.parse(localStorage.getItem(metKey) || '[]')); } catch (e) { return new Set(); } })();
+  const rid = r => r.tk + ':' + r.w, heard = r => met.has(rid(r));
+  function meet(r) { if (heard(r)) return; met.add(rid(r)); try { localStorage.setItem(metKey, JSON.stringify([...met])); } catch (e) {} routeT = 0; }
   function goal() {
     let r = curRegion && !curRegion.beaten ? curRegion : null, next = false;
     if (!r) { const tk = curRegion ? curRegion.tk : (Math.abs(player.pos.x) < 1 ? 'sd' : player.pos.x < 0 ? 'dp' : 'sd'); r = firstOpen(tk) || firstOpen(tk === 'sd' ? 'dp' : 'sd'); next = !!r && r !== curRegion; }
     if (!r) return null;
     const left = lessonsLeft(r).length, total = r.lessons.length;
     if (left) return { r, x: r.elderPos.x, z: r.elderPos.y, kind: 'elder', title: (next ? 'Next land: ' : '') + r.title, text: `Talk to ${r.elderName} at the shrine · ${total - left} of ${total} lessons done` };
+    if (!heard(r)) return { r, x: r.elderPos.x, z: r.elderPos.y, kind: 'elder', title: (next ? 'Next land: ' : '') + r.title, text: `Hear ${r.elderName} at the shrine before you face ${r.boss.name}` };
     return { r, x: r.guardPos.x, z: r.guardPos.y, kind: 'boss', title: r.title, text: `Defeat ${r.boss.name} at the gate to open the way on` };
   }
   let G = null, route = [], routeT = 0;
