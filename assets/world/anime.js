@@ -168,8 +168,9 @@ export function addOutlines(obj, width, color) {
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LOOPS = ['idle', 'walk', 'run', 'dash'];
-const SHOTS = { slash1: { speed: 1.25 }, slash2: { speed: 1.25 }, slash3: { speed: 1.15 }, heavy: { speed: 1.1 }, blast: { speed: 1.2 }, hit: { speed: 1.2 }, hitBack: { speed: 1.2 }, awaken: { speed: 1 }, death: { speed: 0.9, hold: true },
-  jump: { speed: 1.15, full: true }, roll: { speed: 1.3, full: true }, skid: { speed: 1.1, full: true } };
+// (the slashes, heavy, hit, death and jump are motion-captured clips, longer than the old hand-keyed ones: played faster to keep combat's pace)
+const SHOTS = { slash1: { speed: 1.7 }, slash2: { speed: 1.7 }, slash3: { speed: 1.75 }, heavy: { speed: 1.6 }, blast: { speed: 1.2 }, hit: { speed: 1.8 }, hitBack: { speed: 1.2 }, awaken: { speed: 1 }, death: { speed: 1.4, hold: true },
+  jump: { speed: 1.0, full: true }, roll: { speed: 1.3, full: true }, skid: { speed: 1.1, full: true } };
 
 export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -184,6 +185,11 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     if (opts.realistic) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
       const M = opts.maps;
+      if (/^cc\./.test(src.name || '')) {   // a modelled part with its own maps (the CC-BY katana and scabbard): keep its material, give steel a crisp polish
+        if (/blade/.test(src.name)) { Object.assign(src, { metalness: 1, roughness: 0.3, metalnessMap: null, roughnessMap: null, map: null, envMapIntensity: 1.8 }); src.color.set(0xc9ced4); }   // polished steel: light, catching the sky along its length
+        else src.envMapIntensity = 1.0;
+        src.userData.baseGlow = 0; mats.push(src); return;
+      }
       if (M) {  // armoured hero: per-surface physical materials over the three baked texture sets
         const m = heroMaterial(src.name, M, opts.glow || 0x4fb8ff, U); U.rimStr.value = 0.12; o.material = m; mats.push(m);
         if (m.userData.surface === 'glow') { m.emissiveIntensity *= 0.3; m.userData.baseGlow = m.emissiveIntensity; }   // worn inlay that catches the light, not neon
@@ -203,7 +209,8 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   // the katana rests in its sheath on the back and is drawn for a fight: the sword bone moves between the hand and
   // a socket bone on the sheath, so the same blade is either in the hand or sheathed, never both
   const swordRest = bones.sword && bones.sheath ? { parent: bones.sword.parent, p: bones.sword.position.clone(), q: bones.sword.quaternion.clone() } : null;
-  let armed = true;
+  let armed = true, grip = 0;
+  const GRIP = [['index1R', 1.1], ['index2R', 1.2], ['middle1R', 1.2], ['middle2R', 1.25], ['ring1R', 1.25], ['ring2R', 1.25], ['pinky1R', 1.3], ['pinky2R', 1.2], ['thumb2R', 0.5]];
   function setArmed(on) {
     if (!swordRest || on === armed) return; armed = on; const b = bones.sword;
     if (on) { swordRest.parent.add(b); b.position.copy(swordRest.p); b.quaternion.copy(swordRest.q); }
@@ -219,7 +226,11 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   if (sd) { setArmed(false); for (const m of blades) if (m.material) m.material.clippingPlanes = [sd.clipPlane]; }   // steel inside the scabbard stays hidden
   const lookQ = new THREE.Quaternion(), lookE = new THREE.Euler(), lookV = new THREE.Vector3(); let lookYaw = 0, lookPitch = 0;
   // soft contact shadow under the feet so the hero never looks like it floats
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
+  // a soft contact shadow under the feet (the sun's own shadow does the rest): feathered from the centre out
+  const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64);   // the alpha map reads the colour, so paint grey on black, not white on clear
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, alphaMap: blobTex, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.renderOrder = 2; blob.userData.noAO = true; scene.add(blob);
   // energy aura shown while Awakened
   const auraMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -241,6 +252,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   for (const n of LOOPS) { A[n].play(); A[n].setEffectiveWeight(0); }
   for (const n in SHOTS) if (A[n]) { A[n].setLoop(THREE.LoopOnce, 1); A[n].clampWhenFinished = true; }
   let shot = null, yaw = 0, t = 0, squash = 0, wasDash = false, wasDead = false, lean = 0, bank = 0;
+  const stepH = [0, 0], stepV = [0, 0], stepT = [-1, -1];
   const walkDur = A.walk.getClip().duration, runDur = A.run.getClip().duration;
   function play(name) {
     const a = A[name]; if (!a) return 0;
@@ -333,9 +345,13 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     // forward lean into speed and a little bank into turns (secondary motion)
     // and the body answers forces: it leans forward as it speeds up, back as it brakes, and banks against turns
     const aF = (s.accX || 0) * Math.sin(yaw) + (s.accZ || 0) * Math.cos(yaw), aL = (s.accX || 0) * Math.cos(yaw) - (s.accZ || 0) * Math.sin(yaw);
-    lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.07 + clamp(aF * 0.006, -0.1, 0.12)) - lean) * Math.min(1, dt * 8);
+    lean += ((dash ? 0 : clamp(sp / 9, 0, 1) * 0.07 + clamp((sp - 6) / 3, 0, 1) * 0.16 + clamp(aF * 0.006, -0.1, 0.12)) - lean) * Math.min(1, dt * 8);   // a sprint leans well into the run
     bank += (clamp(-dy * 0.25, -0.12, 0.12) * clamp(sp / 5, 0, 1) + clamp(aL * 0.006, -0.12, 0.12) - bank) * Math.min(1, dt * 8);
     body.rotation.x = lean; body.rotation.z = bank;
+    if (bones.head && lean > 0.12) bones.head.rotateX((lean - 0.12) * 0.5);   // at a full sprint the head drops a little with the body
+    // the sword hand closes round the grip while the blade is out: fingers curl, the thumb wraps over
+    grip += ((armed && sd && !sd.busy ? 1 : 0) - grip) * Math.min(1, dt * 14);
+    if (grip > 0.01) for (const [n, a] of GRIP) { const b = bones[n]; if (b) b.rotateX(a * grip); }
     // hips swing and the shoulders counter-turn with each step, so the walk reads as a body and not a machine
     if (bones.hips && bones.spine && !shotActive && !s.dead && sp > 0.3) { const ph = A.walk.time / walkDur * Math.PI * 2, amp = clamp(sp / 7, 0.2, 1);
       lookQ.setFromEuler(lookE.set(0, Math.sin(ph) * 0.09 * amp, Math.sin(ph) * 0.05 * amp)); bones.hips.quaternion.multiply(lookQ);
@@ -345,6 +361,13 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     squash *= Math.exp(-dt * 9); const sq = squash > 0 ? squash * 0.16 : squash * 0.12;
     body.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
     body.position.y = (!dash && !shotActive && !s.dead && s.ground && !(s.air > 0)) ? footIK(s.ground) : 0;
+    // footfalls: each foot's lowest point in its stride, on the ground and moving, puffs a little dust (opts.onStep)
+    if (opts.onStep && s.ground && sp > 1.5 && !(s.air > 0) && !s.dead) {
+      for (const [i, f] of [[0, bones.footL], [1, bones.footR]]) { if (!f) continue;
+        f.getWorldPosition(wp); const hgt = wp.y - s.ground(wp.x, wp.z), v = hgt - stepH[i];
+        if (stepV[i] < -0.0005 && v >= 0 && hgt < 0.2 && t - stepT[i] > 0.18) { stepT[i] = t; opts.onStep(wp.clone(), clamp(sp / 8, 0.3, 1)); }
+        stepV[i] = v; stepH[i] = hgt; }
+    }
     if (sd) sd.update(dt);
     springs.update(dt);
     // ghosts
