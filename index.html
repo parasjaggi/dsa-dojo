@@ -360,6 +360,7 @@ td input,td select,td textarea{background:#171f2b;border-color:#3a4658;color:#e2
 #revision .rev-notes{color:#eef2f8;font-size:12.5px;background:#0e1622}
 #revision .rev-notes>span{color:#e6c88f}
 #revision .rev-late{color:#ff9fb0}
+#revision .rev-move{border-color:#8fb3d9aa;color:#d9e8f8}#revision .rev-move small{color:#b9cde3}
 #revision select{background:#111923;color:#f1f4f9;border:1px solid #748294;border-radius:8px;padding:6px 8px;font-size:12px}
 #revision select option{background:#111923;color:#f1f4f9}
 .rev-other{margin-top:16px;padding:0}.rev-other>summary{cursor:pointer;padding:14px 15px;font-weight:700;color:#f2dfbd}.rev-other>summary small{color:var(--muted);font-weight:500;margin-left:6px}
@@ -951,7 +952,7 @@ main a{color:#9fe2d9;text-decoration-color:#9fe2d955;text-underline-offset:3px}m
   <div class="nav-label">Prepare</div>
   <button class="nav-btn" data-view="resume"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Interview Prep</span></button>
  </nav>
- <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 44 · Elder first</p></div>
+ <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 45 · Even moves</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -1073,7 +1074,7 @@ main a{color:#9fe2d9;text-decoration-color:#9fe2d955;text-underline-offset:3px}m
 
  <section class="view" id="revision">
   <div class="subtabs" role="tablist"></div>
-  <div class="hero"><div class="eyebrow">SECOND PASS · MAKE IT STICK</div><h3>Revise the right questions on the right day.</h3><p>Switch “Save for Revision” to Yes in Daily Plan or Question Bank and the question comes back here the next day, then after 3, 7 and 14 days. Press Again if you struggled (back to tomorrow), Good if you got it, Easy to skip a step.</p></div>
+  <div class="hero"><div class="eyebrow">SECOND PASS · MAKE IT STICK</div><h3>Revise the right questions on the right day.</h3><p>Switch “Save for Revision” to Yes in Daily Plan or Question Bank and the question comes back here the next day, then after 3, 7 and 14 days. Press Again if you struggled (back to tomorrow), Good if you got it, Easy to skip a step. Can't do one today? Press Move: it goes to the first day with room, so tomorrow doesn't pile up.</p></div>
   <div class="card rev-today"><div class="card-head"><div><h3>Revise today</h3><div class="sub" id="revTodaySub"></div></div><div class="rev-week" id="revWeek" title="Revisions due on each of the next 7 days"></div></div><div id="revTodayList"></div></div>
   <div class="section-title"><div><h3>All saved questions</h3><p>Every question you saved, with its revision step.</p></div></div>
   <div class="filters"><input class="filter search" id="revSearch" placeholder="Search saved questions…"><select class="filter" id="revStatus"><option value="">All statuses</option><option>Not Started</option><option>In Progress</option><option>Done</option></select></div>
@@ -1918,6 +1919,18 @@ function revSpread(list,start){
   .forEach(q=>{let k=start;while((load[k]||0)>=REV_CAP)k=dAdd(k,1);load[k]=(load[k]||0)+1;q.revStage=0;q.revisionDue=k;});
  return list.length;
 }
+// Move one question you can't do today. It keeps its step and goes to the first day from tomorrow that still has
+// room under the REV_CAP-a-day plan, so a day that is already full never grows (tomorrow stays at its count).
+function revLoadFrom(from){const load={};data.forEach(q=>{if(q.save==='Yes'&&Number.isInteger(q.revStage)&&q.revStage<REV_DONE&&isStamp(q.revisionDue)){const k=q.revisionDue.slice(0,10);if(k>=from)load[k]=(load[k]||0)+1;}});return load;}
+function revRoomDay(load,from){let k=from;while((load[k]||0)>=REV_CAP)k=dAdd(k,1);return k;}
+function revMove(id){
+ const q=data.find(x=>String(x.id)===String(id));if(!q||!Number.isInteger(q.revStage)||q.revStage>=REV_DONE)return;
+ const tomorrow=dAdd(dateStamp(new Date()),1),load=revLoadFrom(tomorrow);
+ if(isStamp(q.revisionDue)&&q.revisionDue.slice(0,10)>=tomorrow)return;
+ const k=revRoomDay(load,tomorrow);q.revisionDue=k;
+ localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();playSound('tick');
+ toast(`Moved to ${dLabel(k)}: that day now has ${(load[k]||0)+1} of ${REV_CAP}. Its step stays the same.`);
+}
 function revCatchUpNow(){const n=revCatchUp();if(!n)return;localStorage.setItem(KEY,JSON.stringify({questions:data}));renderAll();toast(`${n} revision${n>1?'s':''} moved: they start tomorrow, ${REV_CAP} a day.`);}
 function revStepLabel(q){const s=Number.isInteger(q.revStage)?q.revStage:0;return s>=REV_DONE?'Mastered':`Step ${s+1} of 4`;}
 function renderReviseToday(){
@@ -1927,7 +1940,9 @@ function renderReviseToday(){
  const mastered=saved.filter(q=>q.revStage>=REV_DONE).length,revisedToday=game.log.filter(e=>e.t==='rev'&&e.d===today).length;
  document.getElementById('revTodaySub').textContent=`${due.length} due · ${revisedToday} revised today · ${mastered} mastered · ${saved.length} saved`;
  const btn=(q,r,label)=>{const n=revNextDays(q,r);return `<button class="btn ${r==='good'?'primary':'ghost'} rev-btn" type="button" onclick="reviseAnswer('${q.id}','${r}')">${label}<small>${n?n+'d':'mastered'}</small></button>`;};
- box.innerHTML=due.length?due.map(q=>{const late=q.revisionDue.slice(0,10)<today;return `<div class="rev-row"><div><h4>${questionLink(q)}</h4><p>${esc(q.module)} · ${esc(q.pattern)} · ${esc(q.level)} · ${revStepLabel(q)}${late?` · <span class="rev-late">due ${esc(dLabel(q.revisionDue))}</span>`:''}</p>${revMetaHtml(q)}${revNotesHtml(q)}</div><div class="rev-actions">${btn(q,'again','Again')}${btn(q,'good','Good')}${btn(q,'easy','Easy')}</div></div>`;}).join('')+`<div class="rev-catchup"><button class="btn ghost" type="button" onclick="revCatchUpNow()">↻ No time today? Push these to tomorrow</button><span>Spreads them ${REV_CAP} a day so nothing stays due.</span></div>`:`<div class="empty">${saved.length?'Nothing due today. Your next revisions are below.':'Save a question for revision (Save? = Yes) and it comes back here the next day.'}</div>`;
+ const moveTo=revRoomDay(revLoadFrom(dAdd(today,1)),dAdd(today,1)),moveDay=dLabel(moveTo).split(' ')[0].replace(',','');
+ const mvBtn=q=>`<button class="btn ghost rev-btn rev-move" type="button" title="Can't do it today? Moves it to ${esc(dLabel(moveTo))}, the first day with room (${REV_CAP} a day), so no day piles up" onclick="revMove('${q.id}')">Move<small>→ ${esc(moveDay)}</small></button>`;
+ box.innerHTML=due.length?due.map(q=>{const late=q.revisionDue.slice(0,10)<today;return `<div class="rev-row"><div><h4>${questionLink(q)}</h4><p>${esc(q.module)} · ${esc(q.pattern)} · ${esc(q.level)} · ${revStepLabel(q)}${late?` · <span class="rev-late">due ${esc(dLabel(q.revisionDue))}</span>`:''}</p>${revMetaHtml(q)}${revNotesHtml(q)}</div><div class="rev-actions">${btn(q,'again','Again')}${btn(q,'good','Good')}${btn(q,'easy','Easy')}${mvBtn(q)}</div></div>`;}).join('')+`<div class="rev-catchup"><button class="btn ghost" type="button" onclick="revCatchUpNow()">↻ No time today? Push these to tomorrow</button><span>Spreads them ${REV_CAP} a day so nothing stays due.</span></div>`:`<div class="empty">${saved.length?'Nothing due today. Your next revisions are below.':'Save a question for revision (Save? = Yes) and it comes back here the next day.'}</div>`;
  const week=[];for(let i=1;i<=7;i++){const k=dAdd(today,i);week.push([k,saved.filter(q=>q.revStage<REV_DONE&&isStamp(q.revisionDue)&&q.revisionDue.slice(0,10)===k).length]);}
  document.getElementById('revWeek').innerHTML=week.map(([k,n])=>`<span title="${esc(dLabel(k))}: ${n} due"><b>${n}</b><small>${esc(dLabel(k).split(' ')[0])}</small></span>`).join('');
 }
@@ -8410,7 +8425,7 @@ function worldEnter(){
 document.getElementById('worldEnter').addEventListener('click',worldEnter);
 // keep the world's big files (models, textures, sky, engine) in an offline cache so later visits open it at once.
 // The number must change with every release that changes those files (it names the cache); keep it equal to the version above.
-try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=44').catch(()=>{});}catch(e){}
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=45').catch(()=>{});}catch(e){}
 // after switching the world's look (anime or realistic) the page reloads; reopen the world straight away
 try{if(sessionStorage.getItem('dojoWorldReopen')){sessionStorage.removeItem('dojoWorldReopen');setTimeout(()=>{nav('world');worldEnter();},50);}}catch(e){}
 const _navWorld=nav;
