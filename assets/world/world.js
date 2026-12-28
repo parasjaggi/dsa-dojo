@@ -17,7 +17,8 @@ import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, treeKit, 
 import { makeHero } from './hero.js';
 import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial, loadHeroMaps, INK } from './anime.js';
 import { makeAnimeSky, makeMountains, addCel, makeTorii, makeLantern, makePagoda, DOFShader, SanitizeShader, GradeShader } from './scenery.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshBVH } from '../vendor/three-mesh-bvh/index.module.js';
 import { CSM } from 'three/addons/csm/CSM.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import * as REALS from './realistic.js';
@@ -124,7 +125,7 @@ export function create(root, api) {
     o[2] = Math.min(1, dens);
   }, 1.5, Math.round(55000 * Math.max(1, xs.length / 19)));
   const height = (x, z) => hf.sample(x, z); mark('heightfield');
-  const solids = [];
+  const solids = [], stairSolids = [];   // the hero climbs stairs (walkable stone, below); monsters still walk around them
   // trees, rocks and props block movement too; they live in a coarse grid so each check only looks at a few
   const BLK = new Map(), bkey = (i, j) => i * 100003 + j;
   const addBlock = (x, z, r) => { for (let i = Math.floor((x - r) / 6); i <= Math.floor((x + r) / 6); i++) for (let j = Math.floor((z - r) / 6); j <= Math.floor((z + r) / 6); j++) { const k = bkey(i, j); let c = BLK.get(k); if (!c) BLK.set(k, c = []); c.push([x, z, r]); } };
@@ -133,7 +134,18 @@ export function create(root, api) {
   const BOX = [];   // [x, z, cos, sin, half width, half depth]
   const addBox = (x, z, yaw, hx, hz) => { const b = [x, z, Math.cos(yaw), Math.sin(yaw), hx, hz]; b.r = Math.hypot(hx, hz); BOX.push(b); };
   const inBox = (x, z, pad = 0.32) => { for (const b of BOX) { const dx = x - b[0], dz = z - b[1]; if (dx * dx + dz * dz > (b.r + pad) ** 2) continue; const lx = dx * b[2] - dz * b[3], lz = dx * b[3] + dz * b[2]; if (Math.abs(lx) < b[4] + pad && Math.abs(lz) < b[5] + pad) return true; } return false; };
+  let walkBVH = null; const wRay = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0)), STEP = 0.5;
+  // the ground under (x, z) for something standing at height ref: the terrain, or the top of the stone below ref + STEP
+  // (a stair tread or plinth it can step onto); a roof or a wall top far overhead is ignored, so is the underside of stone
+  function surfaceAt(x, z, ref) {
+    let y = height(x, z); if (!walkBVH) return y;
+    const top = Math.max(ref, y) + STEP; wRay.origin.set(x, top, z);
+    const h = walkBVH.raycastFirst(wRay, THREE.DoubleSide, 0, top - y + 0.02);
+    if (h && h.point.y > y && Math.abs(h.face.normal.y) > 0.6) y = h.point.y;
+    return y;
+  }
   const walkable = (x, z) => { const w = walkInfo(x, z); if (!((w.dPath < 7.5 || w.dReg < 0) && w.dLake > 0.6)) return false; for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < o[2] * o[2]) return false; return !blockedAt(x, z) && !inBox(x, z); };
+  const mobWalkable = (x, z) => { if (inBox(x, z, 0.9)) return false; for (const o of stairSolids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < o[2] * o[2]) return false; return walkable(x, z); };
 
   // ---------------- renderer, scene, post ----------------
   const canvas = document.createElement('canvas'); canvas.className = 'w-canvas'; root.appendChild(canvas);
@@ -457,7 +469,7 @@ export function create(root, api) {
     const PIECES = { house: [['house', 'stone'], ['house_trim', 'trim'], ['house_roof', 'tile'], ['house_wood', 'wood'], ['house_jaali', 'jaali'], ...ban('house')], tower: [['tower', 'stone'], ['tower_trim', 'trim'], ['tower_roof', 'tile'], ['tower_posts', 'stone'], ['tower_jaali', 'jaali'], ...ban('tower')],
       ruin_wall: [['ruin_wall', 'stone'], ['ruin_wall_trim', 'trim'], ['ruin_wall_jaali', 'jaali']], ruin_arch: [['ruin_arch', 'stone'], ...ban('ruin_arch')], stairs: [['stairs', 'stone']] };
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
-    const archG = new THREE.Group(); landmarks.add(archG);
+    const archG = new THREE.Group(); landmarks.add(archG); const walkParts = [];
     for (const kind in PIECES) {
       const list = ARCH.filter(a => a.kind === kind); if (!list.length) continue;
       for (const [name, mk] of PIECES[kind]) {
@@ -466,6 +478,7 @@ export function create(root, api) {
         list.forEach((a, i) => {
           let gy = 1e9; for (const [ox, oz] of [[-2, -2], [2, -2], [-2, 2], [2, 2], [0, 0]]) gy = Math.min(gy, height(a.x + ox, a.z + oz));
           q.setFromAxisAngle(up, a.yaw); m4.compose(pv.set(a.x, gy - 0.23, a.z), q, one); im.setMatrixAt(i, m4);
+          if (mk === 'stone') walkParts.push(geo.clone().applyMatrix4(m4));
         });
         im.castShadow = mk !== 'red' && mk !== 'indigo'; im.receiveShadow = true; im.userData.noInk = mk === 'jaali' || mk === 'red' || mk === 'indigo';   // banners move, so they cast no fixed shadow
         im.computeBoundingSphere(); archG.add(im);
@@ -474,10 +487,17 @@ export function create(root, api) {
       const g0 = REALS.KIT[PIECES[kind][0][0]];
       for (const a of list) {
         const c = Math.cos(a.yaw), sn = Math.sin(a.yaw);
-        if (!g0 || kind === 'ruin_arch' || kind === 'stairs') { for (const [ox, oz, r] of FOOT[kind]) solids.push([a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, r]); continue; }
+        if (!g0 || kind === 'ruin_arch' || kind === 'stairs') { for (const [ox, oz, r] of FOOT[kind]) (kind === 'stairs' && g0 ? stairSolids : solids).push([a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, r]); continue; }
         if (!g0.boundingBox) g0.computeBoundingBox(); const bb = g0.boundingBox, ox = (bb.min.x + bb.max.x) / 2, oz = (bb.min.z + bb.max.z) / 2;
-        addBox(a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, a.yaw, (bb.max.x - bb.min.x) / 2, (bb.max.z - bb.min.z) / 2);
+        const inset = kind === 'house' || kind === 'tower' ? 0.75 : 0;   // the plinth and door step around a house or tower are walkable stone
+        addBox(a.x + ox * c + oz * sn, a.z - ox * sn + oz * c, a.yaw, (bb.max.x - bb.min.x) / 2 - inset, (bb.max.z - bb.min.z) / 2 - inset);
       }
+    }
+    // walkable stone (grounding): every stair, plinth, wall and arch in one BVH (three-mesh-bvh), so a short ray down
+    // finds the stone under the hero's feet: the body climbs stairs and plinths, and each foot finds its own step
+    if (walkParts.length) {
+      const flat = walkParts.map(g => { const o = new THREE.BufferGeometry(); o.setAttribute('position', g.attributes.position); if (g.index) o.setIndex(g.index); return o; });
+      const wg = mergeGeometries(flat, false); if (wg) walkBVH = new MeshBVH(wg, { maxLeafTris: 8 });
     }
     // around each house: braziers by the door, clay pots against the walls and a bit of fence
     // (no ink lines on the architecture: they flattened the stone; the hero keeps his)
@@ -696,7 +716,7 @@ export function create(root, api) {
   canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) pressed.add('atk'); });
 
   // ---------------- game state machine: explore, dialog, question, modal, lesson ----------------
-  let mode = 'explore', running = false, raf = 0, acc = 0, lastT = 0, time = 0, hitStop = 0, shake = 0, curRegion = null, saveT = 0;
+  let mode = 'explore', running = false, raf = 0, acc = 0, lastT = 0, time = 0, hitStop = 0, shake = 0, punch = 0, curRegion = null, saveT = 0;
   const S = () => api.stats();
   function refreshStats(keepRatio = true) { const s = S(), ratio = player.maxHp ? player.hp / player.maxHp : 1; player.maxHp = s.hp; player.atk = s.atk; player.def = s.def; player.lv = s.lv; player.hp = keepRatio ? Math.max(1, Math.round(s.hp * ratio)) : s.hp; }
   refreshStats(false); if (Number.isFinite(saved.hp) && saved.hp > 0) player.hp = Math.min(player.maxHp, saved.hp);
@@ -769,7 +789,9 @@ export function create(root, api) {
   function hurtMob(m, dmg, kbDir, crit, kind = 'light') {
     if (m.shield) { floatText(v3.copy(m.pos).setY(m.pos.y + 3), 'SHIELDED', 'blk'); bursts.fire(m.pos.clone().setY(m.pos.y + 2), 0x66ccff, 0.6); return; }
     dmg = Math.max(1, Math.round(dmg - m.def)); m.hp -= dmg; m.flash = 1;
-    hitStop = Math.max(hitStop, kind === 'heavy' ? 0.075 : kind === 'finisher' ? 0.06 : 0.035); shake = Math.max(shake, kind === 'heavy' ? 0.5 : crit ? 0.32 : kind === 'finisher' ? 0.28 : 0.14);
+    hitStop = Math.max(hitStop, kind === 'heavy' ? 0.075 : kind === 'finisher' ? 0.06 : 0.035); punch = Math.max(punch, kind === 'heavy' ? 1 : kind === 'finisher' ? 0.8 : crit ? 0.6 : 0.3);
+    // a heavy blow or finisher breaks a normal monster's attack: its wind-up is lost and it reels back
+    if ((kind === 'heavy' || kind === 'finisher') && !m.guardian && (m.state === 'windup' || m.state === 'chase')) { m.state = 'stagger'; m.t = kind === 'heavy' ? 0.55 : 0.4; m.telegraph.visible = false; } shake = Math.max(shake, kind === 'heavy' ? 0.5 : crit ? 0.32 : kind === 'finisher' ? 0.28 : 0.14);
     m.kb.set(kbDir.x, kbDir.y).multiplyScalar((m.guardian ? 3.2 : 9) / Math.max(1, (m.radius || 0.7) / 0.7) * (kind === 'heavy' || kind === 'finisher' ? 1.9 : kind === 'blast' ? 1.5 : 1));
     player.hits = player.hitsT > 0 ? player.hits + 1 : 1; player.hitsT = 2.2;
     floatText(v3.copy(m.pos).setY(m.pos.y + (m.guardian ? 4.5 : 2.6)), (crit ? 'CRIT ' : '') + dmg, crit ? 'crit' : '');
@@ -790,7 +812,8 @@ export function create(root, api) {
     dmg = Math.max(2, Math.round(dmg - player.def * 0.5)); player.hp -= dmg; player.inv = 0.6; player.hurt = 0.25; shake = Math.max(shake, 0.3);
     if (from && !player.dead && player.hp - 0 > 0) { const fx = from.x - player.pos.x, fz = from.z - player.pos.z; heroPlay(fx * player.faceDir.x + fz * player.faceDir.y < 0 ? 'hitBack' : 'hit'); }
     floatText(v3.copy(player.pos).setY(player.pos.y + 3), '-' + dmg, 'hurt'); api.sound('wrong');
-    if (from) { const d = tmp2.set(player.pos.x - from.x, player.pos.z - from.z).normalize(); player.vel.addScaledVector(d, 10); }
+    if (from) { const d = tmp2.set(player.pos.x - from.x, player.pos.z - from.z).normalize(); player.vel.addScaledVector(d, 10); hitStop = Math.max(hitStop, 0.05); punch = Math.max(punch, 0.5);
+      if (vfx) for (let i = 0; i < 3; i++) vfx.spawn('smoke', v3.set(player.pos.x - d.x * 0.3 * i, player.pos.y + 0.05, player.pos.z - d.y * 0.3 * i), 0.5, 0xa8906c, 0.8, 0.3); }   // the blow lands: a beat of stillness, then the hero skids back
     if (player.hp <= 0) die();
   }
   function die() {
@@ -1157,7 +1180,11 @@ export function create(root, api) {
     if (vfx && player.awakenT > 0 && !player.dead && (player.auraT = (player.auraT || 0) - dt) <= 0) { player.auraT = 0.07; const a = Math.random() * Math.PI * 2; vfx.spawn('flame', v3.set(player.pos.x + Math.cos(a) * 0.45, player.pos.y + 0.2 + player.air, player.pos.z + Math.sin(a) * 0.45), 1.5, heroColor(), 0.55, 2.2); }
     if (mode !== 'explore') player.speedNow = 0; player.dashT -= dt; player.dashCd -= dt; player.rollT -= dt; player.rollCd -= dt; player.skidCd -= dt; player.inv -= dt;
     if (player.air > 0) { player.air += player.vy * dt; player.vy -= 20 * dt; if (player.air <= 0) { player.air = 0; player.vy = 0; } } player.lunge -= dt; player.hurt -= dt;
-    player.pos.y = height(player.pos.x, player.pos.z);
+    { const jump = Math.hypot(player.pos.x - (player.lastX ?? player.pos.x), player.pos.z - (player.lastZ ?? player.pos.z)) > 2;   // a teleport or respawn starts from the ground, not from where it was
+      if (jump) player.pos.y = height(player.pos.x, player.pos.z); player.lastX = player.pos.x; player.lastZ = player.pos.z;
+      const gy = surfaceAt(player.pos.x, player.pos.z, player.pos.y);   // up a step at once, down off a ledge with gravity
+      if (gy >= player.pos.y - 0.03 || !(player.pos.y > -1e6)) { player.pos.y = gy; player.fallV = 0; }
+      else { player.fallV = (player.fallV || 0) + 22 * dt; player.pos.y = Math.max(gy, player.pos.y - player.fallV * dt); } }
 
     // region change
     const r = regionOf(player.pos.x, player.pos.z);
@@ -1185,7 +1212,7 @@ export function create(root, api) {
       for (const a of ARCH) {
         if (a.kind !== 'house') continue; const c = Math.cos(a.yaw), sn = Math.sin(a.yaw);
         spots.forEach(([ox, oz], i) => {
-          const x = a.x + ox * c + oz * sn, z = a.z - ox * sn + oz * c; if (!walkable(x, z)) return;
+          const x = a.x + ox * c + oz * sn, z = a.z - ox * sn + oz * c; if (!mobWalkable(x, z)) return;
           const barrel = i % 2 === 1, mesh = new THREE.Mesh(barrel ? barrelGeo : crateGeo, barrel ? barrelMat : crateMat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
           P.addProp(mesh, barrel ? 'barrel' : 'crate', x, z, a.yaw + i);
         });
@@ -1200,7 +1227,7 @@ export function create(root, api) {
     if (!running && !root.isConnected) return;
     const xsN = L.regions.map(r => r.center.x), area = { x0: Math.min(-60, ...xsN) - 40, x1: Math.max(60, ...xsN) + 40, z0: -90, z1: 90 };
     const zone = (x, z) => { const w = walkInfo(x, z); return (w.dPath < 7.5 || w.dReg < 0) && w.dLake > 0.6; };
-    const solidAt = (x, z) => { for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + 0.2) ** 2) return true; return inBox(x, z, 0.5) || blockedAt(x, z, 0.2); };
+    const solidAt = (x, z) => { for (const o of stairSolids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + 0.2) ** 2) return true; for (const o of solids) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + 0.2) ** 2) return true; return inBox(x, z, 0.5) || blockedAt(x, z, 0.2); };
     import('./nav.js').then(N => N.buildNav(area, zone, solidAt, height)).then(n => { nav = n; if (n) console.info('[dojo] navigation mesh ready:', n.tris, 'triangles'); }).catch(e => console.warn('[dojo] navigation unavailable', e));
   }, 1200);
   // head for (tx, tz) along a Detour path when the navigation mesh is ready, else straight; result in steerOut
@@ -1256,13 +1283,15 @@ export function create(root, api) {
     if (!m.vel) m.vel = new THREE.Vector2();
     { const A = (m.state === 'charge' ? 60 : m.guardian ? 11 : 18) * dt, dvx = mx - m.vel.x, dvz = mz - m.vel.y, dl = Math.hypot(dvx, dvz), k = dl > A ? A / dl : 1; m.vel.x += dvx * k; m.vel.y += dvz * k; mx = m.vel.x; mz = m.vel.y; }
     let nx = m.pos.x + (mx + m.kb.x) * dt, nz = m.pos.z + (mz + m.kb.y) * dt;
-    if (walkable(nx, nz)) { m.pos.x = nx; m.pos.z = nz; } else if (walkable(nx, m.pos.z)) m.pos.x = nx; else if (walkable(m.pos.x, nz)) m.pos.z = nz;   // slide along walls
+    if (mobWalkable(nx, nz)) { m.pos.x = nx; m.pos.z = nz; } else if (mobWalkable(nx, m.pos.z)) m.pos.x = nx; else if (mobWalkable(m.pos.x, nz)) m.pos.z = nz;   // slide along walls
+    // knocked back hard, the monster's feet skid and kick up dust behind them
+    if (vfx && m.kb.lengthSq() > 16 && (m.skidT = (m.skidT || 0) - dt) <= 0) { m.skidT = 0.05; vfx.spawn('smoke', v3.set(m.pos.x, m.pos.y + 0.05, m.pos.z), (m.guardian ? 0.9 : 0.55) * (m.radius || 0.7) / 0.7, 0xa8906c, 0.8, 0.35); }
     m.kb.multiplyScalar(Math.max(0, 1 - dt * 7));
     if (d < 40) {
       const rr = m.radius || 1;
       for (const o of mobs) { if (o === m || o.state === 'dead' || o.state === 'hidden') continue; const ox = m.pos.x - o.pos.x, oz = m.pos.z - o.pos.z, od = Math.hypot(ox, oz), need = rr + (o.radius || 1);
-        if (od < need && od > 1e-4) { const push = (need - od) * 0.5, px = m.pos.x + ox / od * push, pz = m.pos.z + oz / od * push; if (walkable(px, pz)) { m.pos.x = px; m.pos.z = pz; } } }
-      const need = rr + 0.45; if (d < need && d > 1e-4 && !player.dead) { const px = m.pos.x - dx / d * (need - d), pz = m.pos.z - dz / d * (need - d); if (walkable(px, pz)) { m.pos.x = px; m.pos.z = pz; } }
+        if (od < need && od > 1e-4) { const push = (need - od) * 0.5, px = m.pos.x + ox / od * push, pz = m.pos.z + oz / od * push; if (mobWalkable(px, pz)) { m.pos.x = px; m.pos.z = pz; } } }
+      const need = rr + 0.45; if (d < need && d > 1e-4 && !player.dead) { const px = m.pos.x - dx / d * (need - d), pz = m.pos.z - dz / d * (need - d); if (mobWalkable(px, pz)) { m.pos.x = px; m.pos.z = pz; } }
     }
     m.mvx = mx; m.mvz = mz;
     if (mx) m.face = Math.sign(mx);
@@ -1271,11 +1300,12 @@ export function create(root, api) {
 
   // ---------------- render ----------------
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), hpos = new THREE.Vector3();
+  const footGround = (x, z) => surfaceAt(x, z, player.pos.y);   // each foot finds its own stair tread
   function render(dt) {
     // the 3D hero: procedural walk, run, dodge, slash, hurt and fall, with feet kept on the ground
     hpos.copy(player.pos); hpos.y += player.air;
     let look = null, lookD = 12; for (const m of mobs) { if (m.state === 'hidden' || m.state === 'dead') continue; const d = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z); if (d < lookD) { lookD = d; look = m.pos; } }
-    const hs = { armed: (player.fightT || 0) > 0, accX: player.acc ? player.acc.x : 0, accZ: player.acc ? player.acc.y : 0, look, air: player.air, pos: hpos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: heroes.sd.play ? -1 : player.atkT, awaken: player.awakenT > 0 ? 1 : 0, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: height };
+    const hs = { armed: (player.fightT || 0) > 0, accX: player.acc ? player.acc.x : 0, accZ: player.acc ? player.acc.y : 0, look, air: player.air, pos: hpos, faceX: player.faceDir.x, faceZ: player.faceDir.y, speed: player.dashT > 0 ? 9 : player.speedNow, dash: player.dashT, atk: heroes.sd.play ? -1 : player.atkT, awaken: player.awakenT > 0 ? 1 : 0, hurt: player.hurt, dead: player.dead, blink: player.inv > 0 && player.hurt > -0.4 && Math.floor(time * 20) % 2 === 0, ground: footGround };
     heroes[player.formKey || 'sd'].update(dt, hs);
     for (const m of mobs) {
       if (m.contact) { const on = !!m.sprite && m.state !== 'hidden' && m.state !== 'dead' && Math.abs(m.pos.x - player.pos.x) < 130; m.contact.visible = on; if (on) m.contact.position.set(m.pos.x, height(m.pos.x, m.pos.z) + 0.05, m.pos.z + 0.15); }
@@ -1317,6 +1347,7 @@ export function create(root, api) {
     camPos.copy(camLook).add(tmpOff.set(0, 0.45 + camZoom * 3.8, 5.0 + camZoom * 5.4));
     if (shake > 0) { camPos.x += (Math.random() - 0.5) * shake; camPos.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.8); }
     camera.position.copy(camPos); camera.lookAt(camLook);
+    { const f = 40 - punch * 2.2; if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } punch = Math.max(0, punch - dt * 5); }   // an impact pulls the frame in a touch
     if (qaCam && player.faceDir) {   // QA capture framing (scripts/qa-capture.mjs): a fixed shot relative to where the hero faces
       const fx = player.faceDir.x, fz = player.faceDir.y, sx = -fz, sz = fx;
       camera.position.set(player.pos.x + fx * qaCam.dist + sx * qaCam.side, player.pos.y + qaCam.h, player.pos.z + fz * qaCam.dist + sz * qaCam.side);
@@ -1392,6 +1423,6 @@ export function create(root, api) {
     warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
     _t: { qaCam(c) { qaCam = c || null; }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get quality() { return quality; },
-      get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
+      get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, get walkBVH() { return walkBVH; }, surfaceAt, height, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
   };
 }
