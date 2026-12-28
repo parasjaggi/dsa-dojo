@@ -711,7 +711,7 @@ export function create(root, api) {
   // ---------------- HUD (DOM) ----------------
   const hud = document.createElement('div'); hud.className = 'w-hud';
   hud.innerHTML = `<div class="w-stats"><div class="w-name"></div><div class="w-bar hp"><i></i><span></span></div><div class="w-bar fo"><i></i><span></span></div><div class="w-bar xp"><i></i><span></span></div><div class="w-inv"></div><div class="w-quest"></div></div>
-  <canvas class="w-map" width="180" height="180" aria-label="Map (press M for the full map)"></canvas><div class="w-goal"><small>NEXT</small><b></b><span></span></div><div class="w-big" hidden><canvas width="900" height="640"></canvas><p>Press M or click to close</p></div>
+  <canvas class="w-map" width="180" height="180" aria-label="Map (press M for the full map)"></canvas><div class="w-goal"><small>NEXT</small><b></b><span></span><em></em></div><div class="w-big" hidden><canvas width="900" height="640"></canvas><p>Press M or click to close</p></div>
   <div class="w-banner"></div><div class="w-combo"><b></b><small>HITS</small></div><div class="w-prompt"></div><div class="w-dmg"></div>
   <div class="w-dialog" hidden><div class="w-dname"></div><div class="w-dtext"></div><div class="w-dbtns"></div></div>
   <div class="w-modal" hidden></div>
@@ -1005,6 +1005,66 @@ export function create(root, api) {
     }
     dustGeo.attributes.position.needsUpdate = true; dustGeo.attributes.alpha.needsUpdate = true;
   }
+  // ---------- the way on, made plain ----------
+  // gold chevrons on the ground just ahead of the hero, following the path to the next goal and pulsing toward it;
+  // a slim beam of light standing over the goal itself; and a jade check over every shrine whose lessons are done
+  const CHEV = 6, chevShape = new THREE.Shape();
+  chevShape.moveTo(-0.75, -0.3); chevShape.lineTo(0, 0.42); chevShape.lineTo(0.75, -0.3); chevShape.lineTo(0.75, 0.02); chevShape.lineTo(0, 0.74); chevShape.lineTo(-0.75, 0.02); chevShape.closePath();
+  const chevGeo = new THREE.ShapeGeometry(chevShape); chevGeo.rotateX(-Math.PI / 2);   // flat on the ground, tip toward -z
+  // each chevron's brightness rides on its own value, so they can pulse one after another toward the goal; they are
+  // drawn untoned in warm gold with a darker rim, so they read on sunlit sand and on dark grass alike
+  const chevA = new THREE.InstancedBufferAttribute(new Float32Array(CHEV), 1); chevA.setUsage(THREE.DynamicDrawUsage); chevGeo.setAttribute('aA', chevA);
+  const chevs = new THREE.InstancedMesh(chevGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2,
+    vertexShader: `attribute float aA; varying float vA; varying vec2 vP; void main(){ vA = aA; vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying float vA; varying vec2 vP; void main(){ if (vA <= 0.002) discard; vec3 gold = mix(vec3(1.0, 0.62, 0.16), vec3(1.25, 0.98, 0.55), smoothstep(-0.4, 0.6, -vP.y)); gl_FragColor = vec4(gold * (0.7 + vA * 0.35), vA * 0.92); }` }), CHEV);
+  chevs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); chevs.frustumCulled = false; chevs.userData.noAO = true; chevs.renderOrder = 4; chevs.visible = false; scene.add(chevs);
+  const chevO = new THREE.Object3D(), CA = {}, CB = {};
+  const beamMat = (col) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uCol: { value: new THREE.Color(col) }, uA: { value: 0 } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uA; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main(){ float core = pow(abs(dot(normalize(vN), vV)), 1.2); float up = pow(1.0 - vUv.y, 1.3) * smoothstep(0.0, 0.04, vUv.y); gl_FragColor = vec4(uCol * (0.35 + 1.6 * core) * up * uA, 1.0); }` });
+  const beamGeo = new THREE.CylinderGeometry(0.6, 0.6, 1, 20, 1, true); beamGeo.translate(0, 0.5, 0);
+  const beam = new THREE.Mesh(beamGeo, beamMat(0xffc75a)); beam.scale.set(1, 46, 1); beam.frustumCulled = false; beam.userData.noAO = true; beam.renderOrder = 4; beam.visible = false; scene.add(beam);
+  const beamRing = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.35, 48), new THREE.MeshBasicMaterial({ color: 0xffc75a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  beamRing.rotation.x = -Math.PI / 2; beamRing.userData.noAO = true; beamRing.renderOrder = 4; beamRing.visible = false; scene.add(beamRing);
+  const checkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(20,60,40,0.55)'; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill(); g.strokeStyle = '#7ff0b0'; g.lineWidth = 7; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke();
+    g.lineWidth = 13; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(38, 66); g.lineTo(56, 84); g.lineTo(92, 44); g.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const doneMarks = elders.map(e => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTex, transparent: true, depthWrite: false })); sp.scale.setScalar(1.3); sp.position.set(e.pos.x, e.pos.y + 4.6, e.pos.z); sp.visible = false; sp.userData.noAO = true; scene.add(sp); return { e, sp, done: false }; });
+  function doneLine(gg) {   // what is already behind you, for the NEXT card
+    const r = gg.r, same = L.regions.filter(o => o.tk === r.tk && o.idx < r.idx && o.beaten).sort((a, b) => b.idx - a.idx)[0];
+    const did = r.lessons.length - lessonsLeft(r).length;
+    if (gg.kind === 'boss') return `✓ Done: all ${r.lessons.length} lessons at ${r.elderName}'s shrine`;
+    if (did) return `✓ Done: ${did} lesson${did > 1 ? 's' : ''} here`;
+    return same ? `✓ Done: ${same.title} cleared` : '';
+  }
+  function updateWay(dt, gd) {
+    const show = !!(G && mode === 'explore' && route.length > 1 && gd > 6 && !player.dead);
+    chevs.visible = show;
+    if (show) {
+      for (let i = 0; i < CHEV; i++) {
+        // the first sits right by the hero's feet and stays lit, so the way is plain even when the path runs off
+        // the side of the screen; the rest run on ahead along the path, pulsing toward the goal
+        const sAt = i ? 2.2 + i * 2.3 : 1.45; routeAt(sAt, CA); routeAt(sAt + 0.8, CB);
+        const y0 = height(CA.x, CA.z), slope = (height(CB.x, CB.z) - y0) / 0.8;
+        chevO.position.set(CA.x, y0 + 0.07, CA.z); chevO.rotation.set(Math.atan(slope), Math.atan2(-CA.dx, -CA.dz), 0, 'YXZ'); chevO.scale.setScalar(i ? 1.15 : 0.9); chevO.updateMatrix(); chevs.setMatrixAt(i, chevO.matrix);
+        const wave = Math.max(0, Math.sin(sAt * 0.55 - time * 5.2)), near = Math.min(1, (sAt - 1.6) / 2), far = Math.min(1, (gd - sAt - 1) / 3);
+        chevA.array[i] = CA.end || far <= 0 ? 0 : i ? (0.35 + 0.65 * wave) * near * Math.max(0, far) : 0.7 + 0.15 * Math.sin(time * 3);
+      }
+      chevs.instanceMatrix.needsUpdate = true; chevA.needsUpdate = true;
+    }
+    const bShow = !!(G && mode === 'explore' && gd > 9);
+    beam.visible = beamRing.visible = bShow;
+    if (bShow) { const gy = height(G.x, G.z), col = G.kind === 'boss' ? 0xff6a4d : 0xffc75a; beam.position.set(G.x, gy, G.z); beamRing.position.set(G.x, gy + 0.45, G.z);
+      beam.material.uniforms.uCol.value.set(col); beamRing.material.color.set(col);
+      beam.material.uniforms.uA.value = (0.75 + 0.25 * Math.sin(time * 2)) * Math.min(1, (gd - 9) / 8); beamRing.scale.setScalar(1 + 0.12 * Math.sin(time * 3)); beamRing.material.opacity = 0.55 + 0.25 * Math.sin(time * 3); }
+    for (const d of doneMarks) {
+      const done = d.e.r.lessons.length > 0 && !lessonsLeft(d.e.r).length, dd = Math.hypot(d.e.pos.x - player.pos.x, d.e.pos.z - player.pos.z);
+      if (done !== d.done) { d.done = done; d.e.rune.material.emissive.set(done ? 0x6fe7a4 : 0x7fe8ff); }
+      d.sp.visible = done && mode === 'explore' && dd < 90; if (d.sp.visible) d.sp.position.y = d.e.pos.y + 4.6 + Math.sin(time * 1.4) * 0.12;
+    }
+  }
   // the compass bar across the top of the screen: the four directions as you turn, and the next goal as a gold mark on it
   const compass = document.createElement('canvas'); compass.className = 'w-compass'; compass.width = 520; compass.height = 44; hud.appendChild(compass);
   const cctx = compass.getContext('2d'), camDir = new THREE.Vector3();
@@ -1038,7 +1098,7 @@ export function create(root, api) {
       if (G) { const p = nav && nav.path({ x: player.pos.x, y: player.pos.y, z: player.pos.z }, { x: G.x, y: height(G.x, G.z), z: G.z }); route = p && p.length > 1 ? p.map(q => [q.x, q.z]) : [[player.pos.x, player.pos.z], [G.x, G.z]]; }
     }
     const gd = G ? Math.hypot(G.x - player.pos.x, G.z - player.pos.z) : 0;
-    updateDust(dt, !!(G && gd > 7 && mode === 'explore' && route.length > 1)); drawCompass(gd);
+    updateDust(dt, !!(G && gd > 7 && mode === 'explore' && route.length > 1)); drawCompass(gd); updateWay(dt, gd);
     // the compass bar carries the goal now, in place of a marker floating over the world
   }
   const mapCtx = $('.w-map').getContext('2d');
@@ -1110,7 +1170,7 @@ export function create(root, api) {
     const lvXp = api.lvXp(s.lv), nxt = api.lvXp(s.lv + 1); bar('.xp', n.xp - lvXp, nxt - lvXp, `XP ${n.xp - lvXp} / ${nxt - lvXp}`);
     $('.w-inv').textContent = `🪙 ${n.gold}   🧪 ${n.potions}   ⚔ ${s.atk}   🛡 ${s.def}`;
     $('.w-quest').textContent = questText();
-    const gg = G || goal(); $('.w-goal').style.display = gg && mode === 'explore' ? '' : 'none'; if (gg) { $('.w-goal b').textContent = gg.title; $('.w-goal span').textContent = gg.text; }
+    const gg = G || goal(); $('.w-goal').style.display = gg && mode === 'explore' ? '' : 'none'; if (gg) { $('.w-goal b').textContent = gg.title; $('.w-goal span').textContent = gg.text; const dn = doneLine(gg); $('.w-goal em').textContent = dn; $('.w-goal em').style.display = dn ? '' : 'none'; }
   }
 
   // ---------------- update (fixed step) ----------------
