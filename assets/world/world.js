@@ -16,7 +16,7 @@ import { loadCreature, makeCreature } from './creatures.js';
 import { rng, fbm, BIOMES, groundTextures, stoneTextures, runeTexture, treeKit, addWind, scatterInstanced, ambientParticles, FX_MODE, burstPool, makeSprite, makeSpirit, WIND, OCCLUDE, addOccluderFade, addTranslucency, addFresnelAlpha, addFresnelRim, sunMotes } from './gfx.js';
 import { makeHero } from './hero.js';
 import { loadNinja, makeAnimeHero, addOutlines, outlineMaterial, loadHeroMaps, INK } from './anime.js';
-import { makeAnimeSky, makeMountains, addCel, makeTorii, makeLantern, makePagoda, DOFShader, SanitizeShader, GradeShader } from './scenery.js';
+import { makeAnimeSky, makeMountains, addCel, celMat, gatewayGeos, brazierPedestalGeo, brazierPostGeos, templeGeos, PEDESTAL_TOP, DOFShader, SanitizeShader, GradeShader } from './scenery.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH } from '../vendor/three-mesh-bvh/index.module.js';
 import { CSM } from 'three/addons/csm/CSM.js';
@@ -456,28 +456,66 @@ export function create(root, api) {
     }
   }
 
-  // ---------------- landmarks: torii gates mark each land's entrance, lanterns line the roads, a pagoda watches the village ----------------
+  // ---------------- landmarks: a carved sandstone gateway on the road into each land, brass braziers by every elder and
+  // round the village square, and a temple spire watching over the village (scenery.js models them all) ----------------
   const landmarks = new THREE.Group(); scene.add(landmarks);
-  const place = (obj, x, z, yaw) => { obj.position.set(x, height(x, z) - 0.05, z); obj.rotation.y = yaw; landmarks.add(obj); return obj; };
+  // carved sandstone for the gateways, the temple and the brazier pedestals: the weathered rock set (fine cracks and
+  // pits) tinted warm, drifting from rose to pale gold across a piece, with faint bedding lines and darker crevices;
+  // no masonry joints, so a pier or an arch reads as cut from one block
+  const carvedStone = () => { const m = REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xffe0c0, roughness: 1 }), 'rock', 0.42, 1.1), prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { prev(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('diffuseColor.rgb *= triTex(tA, tp, tw3).rgb;', `diffuseColor.rgb *= triTex(tA, tp, tw3).rgb;
+        { float big = triTex(tA, vTW * 0.035 + 1.7, tw3).r, crev = smoothstep(0.8, 0.45, orm.r);
+          diffuseColor.rgb *= mix(vec3(1.0, 0.84, 0.76), vec3(1.2, 1.12, 1.0), clamp((big - 0.69) * 10.0 + 0.5, 0.0, 1.0));   // rose to pale gold
+          diffuseColor.rgb *= (1.0 + 0.05 * sin(vTW.y * 7.0 + big * 24.0)) * (1.0 - crev * 0.3); }`); };   // bedding lines, crevices
+    m.userData.keys.push('carved'); return m; };
+  const LM = REAL ? { stone: REALS.sandstonePBR(new THREE.MeshStandardMaterial({ color: 0xe8d2bc, roughness: 1 }), 0.45, 1.3),   // coursed ashlar plinths, as on the houses
+      trim: carvedStone(), plaster: REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xe6d3b0, roughness: 0.9 }), 'sand', 0.35, 0.15),   // lime-plaster domes, as on the houses
+      brass: REALS.brassMat(), dark: new THREE.MeshStandardMaterial({ color: 0x120c08, roughness: 1, emissive: 0x2a1206, emissiveIntensity: 1 }),   // the sanctum: dark, with a faint lamp glow
+      glow: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffa040, emissiveIntensity: 2.6 }) }
+    : { stone: celMat(0xc9956a), trim: celMat(0xe2bd92), plaster: celMat(0xf0e2c8), brass: celMat(0xd8a24a), dark: celMat(0x2a1c14), glow: celMat(0x332010, 0xffa040) };
+  LM.glow.userData.noAO = true;
+  // one instanced mesh per material for every copy of a landmark: a handful of draw calls however many there are
+  const lmM = new THREE.Matrix4(), lmQ = new THREE.Quaternion(), lmY = new THREE.Vector3(0, 1, 0), lmS = new THREE.Vector3(1, 1, 1), lmP = new THREE.Vector3();
+  // (near: only the copies within 170 m of the hero are drawn; they are re-packed twice a second in update)
+  const lmNear = []; let lmT = 1;
+  const instanced = (geos, list, near = false) => { for (const k in geos) { const im = new THREE.InstancedMesh(geos[k], LM[k], list.length);
+    list.forEach((t, i) => { lmQ.setFromAxisAngle(lmY, t.r); im.setMatrixAt(i, lmM.compose(lmP.set(t.x, t.y, t.z), lmQ, lmS)); if (near) t.m = lmM.clone(); });
+    im.castShadow = k !== 'glow' && k !== 'dark'; im.receiveShadow = true; im.computeBoundingSphere(); if (k === 'glow') im.userData.noAO = true; landmarks.add(im);
+    if (near) lmNear.push({ im, list }); } };
+  // a gateway 30 m before each land on the road, set on the lower of its two pillar spots so neither plinth floats
+  const gws = [];
   for (const tk of ['sd', 'dp']) {
     const B = L.branches[tk];
     for (let k = 1; k < B.pts.length - 1; k++) {
-      const a = B.pts[k], b = B.pts[k + 1], dirv = b.clone().sub(a).normalize(), at = b.clone().addScaledVector(dirv, -30);
-      const t = place(makeTorii(), at.x, at.y, Math.atan2(dirv.x, dirv.y)); t.scale.setScalar(1.45);
-      { const yw = Math.atan2(dirv.x, dirv.y); for (const sd of [-1, 1]) addBlock(at.x + sd * 2.9 * 1.45 * Math.cos(yw), at.y - sd * 2.9 * 1.45 * Math.sin(yw), 0.6); }   // its two posts
+      const a = B.pts[k], b = B.pts[k + 1], dirv = b.clone().sub(a).normalize(), at = b.clone().addScaledVector(dirv, -30), yw = Math.atan2(dirv.x, dirv.y);
+      let gy = height(at.x, at.y);
+      for (const sd of [-1, 1]) { const x = at.x + sd * 4.2 * Math.cos(yw), z = at.y - sd * 4.2 * Math.sin(yw); gy = Math.min(gy, height(x, z)); addBlock(x, z, 1.0); }   // its two pillars
+      gws.push({ x: at.x, y: gy - 0.1, z: at.y, r: yw });
     }
   }
-  for (const e of elders) for (const sd of [-1, 1]) { place(makeLantern(), e.pos.x + sd * 5.6, e.pos.z + 3.5, 0); addBlock(e.pos.x + sd * 5.6, e.pos.z + 3.5, 0.5); }
-  for (const sd of [-1, 1]) for (const x of [-14, 14]) { place(makeLantern(), x, sd * 6.2, 0); addBlock(x, sd * 6.2, 0.5); }
-  { solids.length = 0; const best = { x: 17, z: -15 }; place(makePagoda(), best.x, best.z, 0.3); solids.push([best.x, best.z, 5.6]); }
-  if (REAL) {
-    // the same landmarks in weathered materials: lacquered wood gone dull, oxidised metal roofs, old stone and plaster
-    const REMAP = { 0xd8342c: ['wood', 0x9a3a2c, 0.5], 0x1a1a1e: ['metal', 0x3a3632, 0.6], 0xa9a59c: ['stone', 0xd8d0c4, 0.9], 0xf0e6d2: ['stone', 0xf4ece0, 0.4], 0xb8382c: ['wood', 0x8e3628, 0.5], 0x2b3a4a: ['metal', 0x6f8a80, 0.5], 0xe0b050: ['metal', 0xe0b060, 1.2] };
-    const made = new Map();
-    landmarks.traverse(o => { if (!o.isMesh || o.material.emissiveIntensity > 0) return; const hex = o.material.color.getHex(), spec = REMAP[hex]; if (!spec) return;
-      if (!made.has(hex)) made.set(hex, REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: spec[1], roughness: 1, metalness: spec[0] === 'metal' ? 1 : 0 }), spec[0], spec[2], 1.1)); o.material = made.get(hex); });
-  } else { const lm = propOutline(0.05, false), list = []; landmarks.traverse(o => { if (o.isMesh) list.push(o); }); for (const o of list) { const ol = new THREE.Mesh(o.geometry, lm); ol.userData.noAO = true; ol.userData.isOutline = true; o.add(ol); } }
-  { const seen = new Set(); landmarks.traverse(o => { if (o.isMesh && !o.userData.isOutline && !seen.has(o.material)) { seen.add(o.material); addOccluderFade(o.material); } }); }
+  instanced(gatewayGeos(), gws, true);   // there are many (one per land on both roads), so only the near ones draw
+  // braziers on stone pedestals: a pair before each elder's shrine and four round the village square
+  const brz = [];
+  for (const e of elders) for (const sd of [-1, 1]) brz.push([e.pos.x + sd * 5.6, e.pos.z + 3.5]);
+  for (const sd of [-1, 1]) for (const x of [-14, 14]) brz.push([x, sd * 6.2]);
+  const peds = brz.map(([x, z]) => { addBlock(x, z, 0.62); return { x, y: height(x, z) - 0.06, z, r: x * 0.37 + z * 0.21, s: 1 }; });
+  if (REAL && REALS.KIT.prop_brazier) {
+    instanced({ trim: brazierPedestalGeo() }, peds);
+    const tops = peds.map(p => ({ ...p, y: p.y + PEDESTAL_TOP }));
+    const g = scatterInstanced({ parts: [[REALS.KIT.prop_brazier, LM.brass], [REALS.KIT.prop_brazier_fire, REALS.fireMat(WIND.uTime)]] }, tops);
+    g.children[1].castShadow = false; g.children[1].userData.noAO = true; landmarks.add(g); BRAZIERS.push(...tops);   // they flicker and light up like the ones by the houses
+  } else instanced(brazierPostGeos(), peds);   // the toon look (or no kit): a stone post with a brass bowl and a glow
+  // the village temple, on the site the architecture plan keeps clear for it; its plinth and front steps are solid
+  { solids.length = 0; const T = { x: 17, z: -15, r: 0.3 }, c = Math.cos(T.r), sn = Math.sin(T.r);
+    T.y = Math.min(...[[0, 0], [-5, -5], [5, -5], [-5, 5], [5, 5]].map(([ox, oz]) => height(T.x + ox, T.z + oz))) - 0.1;
+    instanced(templeGeos(), [T]); addBox(T.x, T.z, T.r, 5.2, 5.2); addBox(T.x + 5.85 * sn, T.z + 5.85 * c, T.r, 1.3, 0.55); }
+  if (!REAL) {   // the toon look: ink outlines round every landmark (instanced outlines share their mesh's placements)
+    const lm = propOutline(0.05, false), list = []; landmarks.traverse(o => { if (o.isMesh && o.material !== LM.glow) list.push(o); });
+    for (const o of list) { const ol = new THREE.InstancedMesh(o.geometry, lm, o.count); ol.instanceMatrix = o.instanceMatrix; ol.boundingSphere = o.boundingSphere; ol.userData.noAO = true; ol.userData.isOutline = true; o.userData.outline = ol; landmarks.add(ol); }
+  }
+  { const seen = new Set(); landmarks.traverse(o => { if (o.isMesh && !o.userData.isOutline && !o.userData.noAO && !seen.has(o.material)) {   // (not the fire or the glow)
+    seen.add(o.material); addOccluderFade(o.material); } }); }
   // build the planned architecture as instanced meshes (one draw call per piece) and make every footprint solid
   if (ARCH.length) {
     const tint = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
@@ -1494,6 +1532,10 @@ export function create(root, api) {
     const pix = renderer.getPixelRatio() * (canvas.clientHeight / 500); ambient.material.uniforms.uPix.value = pix; bursts.update(dt, pix);
     patches.forEach(p => p.mesh.visible = Math.abs(p.c.x - player.pos.x) < 150);
     propGroups.forEach(g => g.visible = Math.abs(g.userData.cx - player.pos.x) < 130);
+    if ((lmT += dt) > 0.5) { lmT = 0;   // the near gateways (see instanced): pack the copies within 170 m to the front and draw only those
+      for (const { im, list } of lmNear) { let c = 0; for (const t of list) if ((t.x - player.pos.x) ** 2 + (t.z - player.pos.z) ** 2 < 170 * 170) im.setMatrixAt(c++, t.m);
+        im.count = c; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+        const ol = im.userData.outline; if (ol) { ol.count = c; ol.boundingSphere = im.boundingSphere; } } }
     // the lake's mirror redraws the world from below the water: only worth it while the lake is close enough to see
     mirror.visible = mirror.userData.on !== false && mirrorNear();
     // shadow maps are drawn once a frame, by the first pass that needs them; the mirror and the normals pass for the
