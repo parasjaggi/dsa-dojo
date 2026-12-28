@@ -256,7 +256,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   for (const c of gltf.animations) { const a = mixer.clipAction(c); A[c.name] = a; W[c.name] = 0; }
   for (const n of LOOPS) { A[n].play(); A[n].setEffectiveWeight(0); }
   for (const n in SHOTS) if (A[n]) { A[n].setLoop(THREE.LoopOnce, 1); A[n].clampWhenFinished = true; }
-  let shot = null, yaw = 0, t = 0, squash = 0, wasDash = false, wasDead = false, lean = 0, bank = 0;
+  let spS = 0, shot = null, yaw = 0, t = 0, squash = 0, wasDash = false, wasDead = false, lean = 0, bank = 0;
   const stepH = [0, 0], stepV = [0, 0], stepT = [-1, -1];
   const walkDur = A.walk.getClip().duration, runDur = A.run.getClip().duration;
   function play(name) {
@@ -330,7 +330,9 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     root.position.copy(s.pos);
     const targetYaw = Math.atan2(s.faceX, s.faceZ); let dy = targetYaw - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * 11);
     root.rotation.y = yaw;
-    const sp = s.speed, dash = s.dash > 0;
+    // the measured speed jumps a little from step to step (a wall, a push from a monster): ease it so the stride rate
+    // and the walk-run blend never flicker
+    spS += ((s.speed || 0) - spS) * Math.min(1, dt * 9); const sp = spS, dash = s.dash > 0;
     if (s.dead && !wasDead) play('death'); wasDead = s.dead;
     // locomotion weights by speed; walk and run share one phase so the feet never skip
     const wRun = clamp((sp - 3.2) / 2.6, 0, 1), wMove = clamp(sp / 1.2, 0, 1);
@@ -342,7 +344,11 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     const shotW = shotActive ? (shot.name === 'death' || shot.name === 'awaken' || shot.name === 'heavy' || SHOTS[shot.name].full ? 1 : wMove > 0.3 ? 0.75 : 1) : 0;
     for (const n of LOOPS) { W[n] += (loopT[n] * (1 - shotW) - W[n]) * Math.min(1, dt * 14); A[n].setEffectiveWeight(W[n]); }
     // one shared phase: its rate blends from the walk's stride to the run's, so the feet match the ground at every speed
-    A.walk.timeScale = clamp(sp / 2.1 * (1 - wRun) + sp / 4.2 * (walkDur / runDur) * wRun, 0.6, 3.2); A.run.timeScale = A.walk.timeScale;
+    // one stride cycle (two steps) covers about 1.7 m walking and 3.4 m running, so at the top running speed of 7 m/s
+    // the legs and arms cycle about twice a second (four steps), not three times as before, when they pumped faster
+    // than the ground passed under them
+    const cyc = 1.7 + (3.4 - 1.7) * wRun, hz = sp / cyc;
+    A.walk.timeScale = clamp(hz * walkDur, 0.45, 2.0); A.run.timeScale = A.walk.timeScale * runDur / walkDur;
     A.run.time = (A.walk.time / walkDur) * runDur;
     mixer.update(dt);
     // head and neck turn toward a nearby foe (or ahead), within what a neck can do
