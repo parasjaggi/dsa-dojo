@@ -134,12 +134,12 @@ export function create(root, api) {
   const BOX = [];   // [x, z, cos, sin, half width, half depth]
   const addBox = (x, z, yaw, hx, hz) => { const b = [x, z, Math.cos(yaw), Math.sin(yaw), hx, hz]; b.r = Math.hypot(hx, hz); BOX.push(b); };
   const inBox = (x, z, pad = 0.32) => { for (const b of BOX) { const dx = x - b[0], dz = z - b[1]; if (dx * dx + dz * dz > (b.r + pad) ** 2) continue; const lx = dx * b[2] - dz * b[3], lz = dx * b[3] + dz * b[2]; if (Math.abs(lx) < b[4] + pad && Math.abs(lz) < b[5] + pad) return true; } return false; };
-  let walkBVH = null; const wRay = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0)), STEP = 0.5;
-  // the ground under (x, z) for something standing at height ref: the terrain, or the top of the stone below ref + STEP
+  let walkBVH = null; const wRay = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0)), RISE = 0.5;   // how high a step the ground probe looks above (named RISE so it never hides the game's fixed STEP)
+  // the ground under (x, z) for something standing at height ref: the terrain, or the top of the stone below ref + RISE
   // (a stair tread or plinth it can step onto); a roof or a wall top far overhead is ignored, so is the underside of stone
   function surfaceAt(x, z, ref) {
     let y = height(x, z); if (!walkBVH) return y;
-    const top = Math.max(ref, y) + STEP; wRay.origin.set(x, top, z);
+    const top = Math.max(ref, y) + RISE; wRay.origin.set(x, top, z);
     const h = walkBVH.raycastFirst(wRay, THREE.DoubleSide, 0, top - y + 0.02);
     if (h && h.point.y > y && Math.abs(h.face.normal.y) > 0.6) y = h.point.y;
     return y;
