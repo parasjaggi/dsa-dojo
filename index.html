@@ -951,7 +951,7 @@ main a{color:#9fe2d9;text-decoration-color:#9fe2d955;text-underline-offset:3px}m
   <div class="nav-label">Prepare</div>
   <button class="nav-btn" data-view="resume"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Interview Prep</span></button>
  </nav>
- <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 37 · Sure footing</p></div>
+ <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 38 · Hooded hero</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -1218,7 +1218,7 @@ main a{color:#9fe2d9;text-decoration-color:#9fe2d955;text-underline-offset:3px}m
      <p>Walk the land as your ninja. In every land an elder spirit teaches you one idea at a time, then tests you. Pass a trial and a chest of gear appears. Monsters roam the roads, and each land's guardian blocks the gate until you beat it in a real fight, breaking its shields with what you learned.</p>
      <ul><li><b>East road:</b> 12 System Design lands</li><li><b>West road:</b> 7 Design Pattern lands</li><li><b>Fight like an anime hero:</b> J combo, K heavy, L dash, Space Ki blast, E to Awaken</li><li><b>Your progress is shared</b> with the Levels and Duels tabs</li></ul>
      <div class="w-title-btns"><button class="btn primary" type="button" id="worldEnter">▶ Enter the world</button><span class="mini" id="worldNote"></span></div>
-     <details class="mini w-credits"><summary>Art credits</summary><p>Katana and scabbard: <a href="https://sketchfab.com/3d-models/katana-ad32e4fbf17149969c9e295d02b7a69a" target="_blank" rel="noopener">"Katana"</a> by danielgobr481, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, refitted to the hero. Hero and monster motions: Mixamo. Monsters (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, rigged and re-textured for the game): Infernal Titan, Obsidian Oathbreaker, Infernal Wyrm, Three-Headed Hound, Flame Bull and Bloodfang Assassin by Atahan3D; Old Sage by Brian Trepanier; Snake by dercruz926; Palaeovespa by Nobilis 2. Sandstone boulder by mohamedhussien. Full list with links in CREDITS.md.</p></details>
+     <details class="mini w-credits"><summary>Art credits</summary><p>Katana and scabbard: <a href="https://sketchfab.com/3d-models/katana-ad32e4fbf17149969c9e295d02b7a69a" target="_blank" rel="noopener">"Katana"</a> by danielgobr481, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, refitted to the hero. Hero and monster motions: Mixamo. Monsters (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, rigged and re-textured for the game): Infernal Titan, Obsidian Oathbreaker, Infernal Wyrm, Three-Headed Hound, Flame Bull and Bloodfang Assassin by Atahan3D; Faceless Shadow Assassin by Pigcraft; Old Sage by Brian Trepanier; Snake by dercruz926; Palaeovespa by Nobilis 2. Sandstone boulder by mohamedhussien. Full list with links in CREDITS.md.</p></details>
     </div>
    </div>
   </div>
@@ -8410,7 +8410,7 @@ function worldEnter(){
 document.getElementById('worldEnter').addEventListener('click',worldEnter);
 // keep the world's big files (models, textures, sky, engine) in an offline cache so later visits open it at once.
 // The number must change with every release that changes those files (it names the cache); keep it equal to the version above.
-try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=37').catch(()=>{});}catch(e){}
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=38').catch(()=>{});}catch(e){}
 // after switching the world's look (anime or realistic) the page reloads; reopen the world straight away
 try{if(sessionStorage.getItem('dojoWorldReopen')){sessionStorage.removeItem('dojoWorldReopen');setTimeout(()=>{nav('world');worldEnter();},50);}}catch(e){}
 const _navWorld=nav;

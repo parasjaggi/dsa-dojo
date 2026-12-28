@@ -224,25 +224,95 @@ if MODE == 'quad':
     anim(arm_ob, 'idle', 2.4, idle); anim(arm_ob, 'walk', 0.9, walk); anim(arm_ob, 'attack', 0.9, attack, False); anim(arm_ob, 'hit', 0.5, hit, False); anim(arm_ob, 'death', 1.2, death, False)
 
 if MODE == 'snake':
-    V = np.array([v.co[:] for v in me.vertices]); H = HEIGHT
-    eye = [i for i, p in enumerate(me.polygons) if me.materials[p.material_index] and 'ojos' in (me.materials[p.material_index].name + str(getattr(me.materials[p.material_index], 'get', lambda k, d=None: d)('src', '')))]
-    hc = Vector(V[list({v for i in eye for v in me.polygons[i].vertices})].mean(0)) if eye else Vector(V[V[:, 2].argmax()])
-    d = np.linalg.norm(V - np.array(hc), axis=1); ring = V[(d > 0.25 * H) & (d < 0.45 * H)]
-    nb = Vector(ring.mean(0)) if len(ring) else hc + Vector((0, 0.3 * H, -0.2 * H))
-    fwd = (hc - nb).normalized(); base = Vector((0, 0, 0.05 * H))
-    arm_ob, segs = make_rig([('root', base, base + Vector((0, 0, 0.2 * H)), None), ('neck', nb, hc, 'root'), ('head', hc, hc + fwd * 0.18 * H, 'neck')])
-    def gate(V, names):
-        G = np.ones((len(V), len(names)), bool); dd = np.linalg.norm(V - np.array(hc), axis=1)
-        G[:, names.index('neck')] = dd < 0.6 * H; G[:, names.index('head')] = dd < 0.3 * H; return G
-    skin(arm_ob, segs, 0.12 * H, gate)
-    side = fwd.cross(Vector(Z)).normalized()
-    def idle(t): w = sn(TAU * t / 3); return {'neck': [(Z, 0.12 * w), (tuple(side), 0.05 * sn(TAU * t / 1.5))], 'head': [(Z, -0.08 * w)]}, {'root': (0, 0, 0.004 * H * sn(TAU * t / 1.5))}
-    def walk(t): w = sn(TAU * t / 1.2); return {'neck': [(Z, 0.2 * w)], 'head': [(Z, -0.15 * w)]}, {}
+    # a spine of bones along the body's own centre line, found by walking the surface from the head to the tail tip:
+    # vertices the same distance along the surface from the tail form rings round the body, and each ring's centre is
+    # a point on the spine. The body then slithers with a wave that runs from the neck to the tail.
+    import heapq
+    V = np.array([v.co[:] for v in me.vertices]); H = HEIGHT; nV = len(V)
+    eye = [i for i, p in enumerate(me.polygons) if me.materials[p.material_index] and 'ojos' in me.materials[p.material_index].name.lower()]
+    eyev = list({v for i in eye for v in me.polygons[i].vertices})
+    hc = V[eyev].mean(0) if eyev else V[V[:, 2].argmax()]
+    adj = [[] for _ in range(nV)]
+    for e in me.edges:
+        i, j = e.vertices; w = float(np.linalg.norm(V[i] - V[j])); adj[i].append((j, w)); adj[j].append((i, w))
+    def walk(src):
+        D = np.full(nV, np.inf); D[src] = 0; q = [(0.0, src)]
+        while q:
+            d, i = heapq.heappop(q)
+            if d > D[i]: continue
+            for j, w in adj[i]:
+                if d + w < D[j]: D[j] = d + w; heapq.heappush(q, (d + w, j))
+        return D
+    body = np.array([i for i in range(nV) if i not in set(eyev)])
+    h0 = body[np.linalg.norm(V[body] - hc, axis=1).argmin()]
+    D1 = walk(int(h0)); fin = np.isfinite(D1); tail = int(np.where(fin, D1, -1).argmax())
+    D2 = walk(tail); fin = np.isfinite(D2); Lb = D2[fin].max(); s = np.where(fin, D2 / Lb, np.nan)
+    # parts not joined to the body (the eyes) take the place of the nearest body vertex
+    for i in np.where(~fin)[0]: s[i] = s[fin][np.linalg.norm(V[fin] - V[i], axis=1).argmin()]
+    NB = 60; cen = []
+    for k in range(NB):
+        m = (s >= k / NB) & (s < (k + 1) / NB) & fin
+        cen.append(V[m].mean(0) if m.any() else (cen[-1] if cen else V[tail]))
+    cen = np.array(cen); cen[1:-1] = (cen[:-2] + cen[1:-1] + cen[2:]) / 3
+    def at(u): f = np.clip(u, 0, 1) * (NB - 1); k = min(int(f), NB - 2); return Vector(cen[k] * (1 - (f - k)) + cen[k + 1] * (f - k))
+    # u runs from the tail tip (0) to the snout (1); the root sits where the body meets the raised neck
+    NT, NN, UR, UH = 10, 4, 0.62, 0.9
+    tu = [UR * (1 - i / NT) for i in range(NT + 1)]      # root -> tail
+    nu = [UR + (UH - UR) * i / NN for i in range(NN + 1)]  # root -> head
+    bones = [('root', at(UR), at(UR - 0.03), None)]
+    par = 'root'
+    for i in range(NT): n = f'tail{i}'; bones.append((n, at(tu[i]), at(tu[i + 1]), par)); par = n
+    par = 'root'
+    for i in range(NN): n = 'neck' if i == 0 else f'neck{i}'; bones.append((n, at(nu[i]), at(nu[i + 1]), par)); par = n
+    tip = at(1.0); bones.append(('head', at(UH), tip if (tip - at(UH)).length > 0.02 * H else at(UH) + (at(UH) - at(UH - 0.05)), par))
+    arm_ob, segs = make_rig(bones)
+    # weights along the body by surface distance, not straight-line distance, so touching coils never pull each other
+    names = list(segs); su = {'root': UR}
+    for i in range(NT): su[f'tail{i}'] = (tu[i] + tu[i + 1]) / 2
+    for i in range(NN): su['neck' if i == 0 else f'neck{i}'] = (nu[i] + nu[i + 1]) / 2
+    su['head'] = (UH + 1) / 2; U = np.array([su[n] for n in names])
+    W = np.exp(-((s[:, None] - U[None]) / 0.045) ** 2); W[:, names.index('head')] = np.where(s > UH, 1, W[:, names.index('head')] * 0.3)
+    W[:, names.index('root')] *= 0.6
+    K = 3; top = np.argsort(-W, axis=1)[:, :K]; Wt = np.take_along_axis(W, top, 1); Wt /= np.maximum(Wt.sum(1, keepdims=True), 1e-9)
+    vg = {n: ob.vertex_groups.new(name=n) for n in names}
+    for i in range(nV):
+        for k in range(K):
+            if Wt[i, k] > 0.01: vg[names[top[i, k]]].add([i], float(Wt[i, k]), 'REPLACE')
+    ob.parent = arm_ob; md = ob.modifiers.new('arm', 'ARMATURE'); md.object = arm_ob
+    fwd = (Vector(tip) - at(UR)); fwd.z = 0; fwd = fwd.normalized() if fwd.length > 1e-4 else Vector((0, -1, 0)); side = fwd.cross(Vector(Z)).normalized()
+    print('RIG snake length', round(Lb, 2), 'root', [round(x, 2) for x in at(UR)], flush=True)
+    TN = [f'tail{i}' for i in range(NT)]; NK = ['neck'] + [f'neck{i}' for i in range(1, NN)]
+    def wave(t, per, amp, lift=0.0):
+        r = {}
+        for i, n in enumerate(TN):   # a wave from the root to the tail tip, growing toward the tail
+            ph = TAU * (t / per - i / 3.4); a = amp * (0.6 + 0.7 * i / NT)
+            r[n] = [(Z, a * sn(ph)), (tuple(side), lift * sn(ph + 1.2))]
+        for i, n in enumerate(NK):   # the raised neck answers the body's sway and the head stays steady on the prey
+            r[n] = [(Z, -0.5 * amp * sn(TAU * t / per + 1.0 + i * 0.6))]
+        r['head'] = [(Z, 0.6 * amp * sn(TAU * t / per + 1.0))]
+        return r
+    def idle(t):
+        r = wave(t, 3.0, 0.05); r['neck'] += [(tuple(side), 0.04 * sn(TAU * t / 1.5))]
+        return r, {'root': (0, 0, 0.004 * H * sn(TAU * t / 1.5))}
+    def walk(t):
+        r = wave(t, 1.2, 0.4, 0.05); return r, {'root': tuple(side * (0.03 * H * sn(TAU * t / 1.2)))}
     def attack(t):
         k = min(1, t / 0.35); l = max(0, min(1, (t - 0.35) / 0.12)); b = max(0, min(1, (t - 0.55) / 0.35)); back = k * (1 - l); st = l * (1 - b)
-        return {'neck': [(tuple(side), -0.45 * back + 0.55 * st)], 'head': [(tuple(side), 0.2 * back - 0.25 * st)]}, {'neck': tuple(fwd * (0.25 * H * st))}
-    def hit(t): k = sn(math.pi * min(1, t / 0.5)); return {'neck': [(tuple(side), -0.35 * k)]}, {}
-    def death(t): k = min(1, t / 1.0); return {'neck': [(tuple(side), 0.9 * k)], 'head': [(tuple(side), 0.3 * k)]}, {'root': (0, 0, -0.02 * H * k)}
+        r = wave(t, 0.9, 0.06)
+        for i, n in enumerate(NK): r[n] = [(tuple(side), (-0.22 * back + 0.26 * st) * (1 - 0.15 * i))]
+        r['head'] = [(tuple(side), 0.25 * back - 0.3 * st)]
+        for i, n in enumerate(TN[:4]): r[n] = r[n] + [(Z, 0.12 * back * (1 - i / 4))]
+        return r, {'root': tuple(fwd * (0.18 * H * st - 0.05 * H * back))}
+    def hit(t):
+        k = sn(math.pi * min(1, t / 0.5)); r = wave(t, 0.5, 0.15)
+        for n in NK: r[n] = [(tuple(side), -0.12 * k)]
+        return r, {'root': tuple(fwd * (-0.08 * H * k))}
+    def death(t):
+        k = min(1, t / 1.0); r = {}
+        for i, n in enumerate(TN): r[n] = [(Z, 0.25 * k * sn(i * 1.3 + 0.5) * (1 - 0.6 * k) + 0.1 * k)]
+        for i, n in enumerate(NK): r[n] = [(tuple(side), 0.32 * k * (1 + 0.2 * i))]
+        r['head'] = [(tuple(side), 0.3 * k), (tuple(fwd), 0.6 * k)]
+        return r, {'root': (0, 0, -0.03 * H * k)}
     anim(arm_ob, 'idle', 3, idle); anim(arm_ob, 'walk', 1.2, walk); anim(arm_ob, 'attack', 0.9, attack, False); anim(arm_ob, 'hit', 0.5, hit, False); anim(arm_ob, 'death', 1.2, death, False)
 
 if MODE == 'wasp':

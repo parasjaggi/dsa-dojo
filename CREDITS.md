@@ -18,6 +18,8 @@ cards are new renders of these models.
 - **The Wolf (three-headed hound):** "GORETHRAX // The Infernal Three- Headed Hound" (https://sketchfab.com/3d-models/gorethrax-the-infernal-three-headed-hound-90f3e2338d6f41b8a94f376fbc3db3e4) by 6 (Atahan3D) (https://sketchfab.com/Atahan3D), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).
 - **The Chimera (flame bull):** "FLAME BULL // The Infernal Beast" (https://sketchfab.com/3d-models/flame-bull-the-infernal-beast-0f6ac3ada7e648c7b727ba22c67bb684) by 6 (Atahan3D) (https://sketchfab.com/Atahan3D), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).
 - **The Assassin:** "KAZERYN // The Bloodfang Assassin" (https://sketchfab.com/3d-models/kazeryn-the-bloodfang-assassin-029f019a1bca45d19a167939413da755) by 6 (Atahan3D) (https://sketchfab.com/Atahan3D), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).
+- **The Demon (winged dark seraph):** "AETHERION NEMESIS // The Violet Seraph" by 6 (Atahan3D) (https://sketchfab.com/Atahan3D), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Re-coloured, decimated and rigged for the game.
+- **The Sand Wraith (hooded shade):** "Faceless Shadow Assassin" (https://sketchfab.com/3d-models/faceless-shadow-assassin-c3fe097c89d0427e84152c0ad0f636cf) by Pigcraft (https://sketchfab.com/s8819296), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Re-coloured, decimated and rigged for the game.
 - **The Elder (shrine sage):** "Old Sage" (https://sketchfab.com/3d-models/old-sage-6ce5b4600090461e900f9d04ac905f70) by Brian Trepanier (https://sketchfab.com/CMBC), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).
 - **The Serpent:** "Snake Model" (https://sketchfab.com/3d-models/snake-model-ce642db7a44b4cbb9bbae22b977df0ae) by dercruz926 (https://sketchfab.com/dercruz926), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).
 - **The Swarm (giant wasp):** "Palaeovespa florissantia" (https://sketchfab.com/3d-models/palaeovespa-florissantia-969e502d7edf49d4a6a40d09d8e9784a) by Nobilis 2 (https://sketchfab.com/nobilishornet2), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).
@@ -29,4 +31,4 @@ cards are new renders of these models.
 
 ## Made for this project
 
-- The hero, his clothes and the wrapped scarf (`tools/add_scarf.mjs`), the Demon and Sand Wraith (`tools/blender/monsters.py`), the motions of the hound, bull, serpent and wasp (made in `tools/blender/cc_creature.py`), the world, terrain, shaders and effects.
+- The hero, his clothes and the wrapped scarf (`tools/add_scarf.mjs`), the hero's hood and mantle (`tools/add_hood.mjs`), the motions of the hound, bull, serpent and wasp (made in `tools/blender/cc_creature.py`), the world, terrain, shaders and effects.

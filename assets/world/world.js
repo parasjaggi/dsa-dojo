@@ -406,6 +406,19 @@ export function create(root, api) {
   const water = new THREE.Mesh(lakeGeo, waterMat); water.userData.noAO = true; mirror.userData.noAO = true;
   water.rotation.x = -Math.PI / 2; water.position.copy(mirror.position).y += 0.02; scene.add(water);
 
+  // a closed gate's grille: forged bars in a carved jaali pattern (an eight-pointed star lattice), as an alpha mask
+  let gateTex = null;
+  function gateLattice() {
+    if (gateTex) return gateTex;
+    const c = document.createElement('canvas'); c.width = 512; c.height = 288; const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 512, 288); g.strokeStyle = '#fff'; g.lineCap = 'square';
+    g.lineWidth = 14; g.strokeRect(7, 7, 498, 274);                                       // the frame
+    g.lineWidth = 6; for (let x = 0; x <= 512; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 288); g.stroke(); }   // upright bars
+    g.lineWidth = 7; for (const y of [72, 144, 216]) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }     // cross rails
+    g.lineWidth = 3; for (let x = 16; x < 512; x += 64) for (let y = 36; y < 288; y += 72) {   // a star in each panel
+      g.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, rr = k % 2 ? 9 : 20; g.lineTo(x + 16 + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.stroke(); }
+    gateTex = new THREE.CanvasTexture(c); gateTex.anisotropy = 4; return gateTex;
+  }
   // ---------------- shrines, elders, gates ----------------
   const runeTex = runeTexture(), stoneMat = REAL ? REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 'stone', 0.32, 1.2)
     : addCel(new THREE.MeshStandardMaterial({ map: stone.map, roughnessMap: stone.roughnessMap, normalMap: stone.normalMap, roughness: 1, color: 0xc8c0b8 }));
@@ -429,7 +442,14 @@ export function create(root, api) {
         vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `uniform float uTime, uOpen; varying vec2 vUv; void main(){ float w = sin(vUv.x * 40.0 + uTime * 2.0) * sin(vUv.y * 30.0 - uTime * 3.0); float edge = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.85, vUv.y);
           float hex = smoothstep(0.75, 1.0, abs(w)); vec3 c = vec3(0.3, 0.8, 1.0) * (0.35 + hex * 1.6); gl_FragColor = vec4(c * edge * (1.0 - uOpen), (0.35 + hex) * edge * (1.0 - uOpen)); }` });
-      const barrier = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 8.6), barrierMat); barrier.position.y = 4.3; barrier.userData.noAO = true; g.add(barrier);
+      let barrier;
+      if (REAL) {   // realistic look: a closed gate is a dark, weathered iron jaali grille between the stone posts; it rises when it opens
+        const gm = new THREE.MeshStandardMaterial({ color: 0x3a332c, roughness: 0.72, metalness: 0.55, alphaMap: gateLattice(), alphaTest: 0.5, side: THREE.DoubleSide });
+        gm.onBeforeCompile = sh => { sh.uniforms.uOpen = barrierMat.uniforms.uOpen; };   // keeps the shared uniform alive; the mesh itself moves
+        barrier = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 8.6), gm); barrier.castShadow = true; barrier.receiveShadow = true;
+        barrier.onBeforeRender = () => { const o = barrierMat.uniforms.uOpen.value; barrier.position.y = 4.3 + o * 8.4; barrier.visible = o < 0.98; };
+      } else barrier = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 8.6), barrierMat);
+      barrier.position.y = 4.3; barrier.userData.noAO = true; g.add(barrier);
       scene.add(g); gates.push({ r, group: g, mat: barrierMat, open: 0 });
     }
   }
@@ -548,7 +568,7 @@ export function create(root, api) {
     fragmentShader: `uniform float uTime; varying vec3 vN, vV, vP; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5);
       vec2 h = vec2(atan(vP.z, vP.x) * 6.0, vP.y * 3.0 - uTime * 0.8); vec2 g = abs(fract(h) - 0.5); float hex = smoothstep(0.42, 0.5, max(g.x, g.y));
       vec3 c = ${REAL ? 'vec3(0.62, 0.55, 0.44)' : 'vec3(0.35, 0.8, 1.0)'}; gl_FragColor = vec4(c * (f * ${REAL ? '0.9' : '2.2'} + hex * ${REAL ? '0.1' : '0.35'} * (0.3 + f)), 1.0); }` });   // realistic look: a faint dusty heat shimmer, not a neon bubble
-  const mobs = [];
+  const mobs = [], preKinds = new Set();
   function addMob(r, k, guardian) {
     const art = r.boss.art, base = r.boss.rot || 0, hue = guardian ? base : base + [12, -14, 24][k % 3];
     const home = guardian ? r.guardPos.clone() : r.center.clone().add(new THREE.Vector2(Math.cos(k * 2.1 + r.idx) * 15, Math.sin(k * 2.1 + r.idx) * 13));
@@ -569,6 +589,8 @@ export function create(root, api) {
       if (g) {   // a real 3D monster: rigged, animated, lit by the scene and casting a true shadow
         m.cre = makeCreature(g, { hue, height: (guardian ? 3.7 : 1.9) * SIZE, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC, shadows: guardian || !LOWSPEC });
         m.sprite = { mesh: m.cre.root }; m.yaw = 0; scene.add(m.cre.root); m.cre.root.visible = m.state !== 'hidden' && m.state !== 'dead';
+        // build each kind's shaders now, while it is far away, not on the frame it first comes into view (a hitch)
+        const pk = kind + (guardian ? 'G' : ''); if (renderer.compileAsync && !preKinds.has(pk)) { preKinds.add(pk); const v = m.cre.root.visible; m.cre.root.visible = true; renderer.compileAsync(m.cre.root, camera, scene).catch(() => {}); m.cre.root.visible = v; }
         addContact(); addBubble(); return;
       }
       return Promise.all([tex(art), normalUrl ? texData(normalUrl) : null]).then(([t, nt]) => { if (!t) return; m.sprite = makeSprite(t, guardian ? 4.6 : 2.2, hue, { normal: nt });
@@ -598,6 +620,11 @@ export function create(root, api) {
   for (const a of ARCH) { const r = footR[a.kind] + 0.6, i0 = Math.floor((a.x - r - hf.x0) / hf.res), i1 = Math.ceil((a.x + r - hf.x0) / hf.res), j0 = Math.floor((a.z - r - hf.z0) / hf.res), j1 = Math.ceil((a.z + r - hf.z0) / hf.res);
     for (let j = Math.max(0, j0); j <= Math.min(hf.nz - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(hf.nx - 1, i1); i++) { const x = hf.x0 + i * hf.res, z = hf.z0 + j * hf.res, d = Math.hypot(x - a.x, z - a.z);
       if (d < r) hf.D[j * hf.nx + i] = 0; else if (d < r + 1.2) hf.D[j * hf.nx + i] *= (d - r) / 1.2; } }
+  // and inside every solid building box (its real outline, which can sit off the building's centre), with a margin for the plinth
+  for (const b of BOX) { const ext = b.r + 1.4, i0 = Math.floor((b[0] - ext - hf.x0) / hf.res), i1 = Math.ceil((b[0] + ext - hf.x0) / hf.res), j0 = Math.floor((b[1] - ext - hf.z0) / hf.res), j1 = Math.ceil((b[1] + ext - hf.z0) / hf.res);
+    for (let j = Math.max(0, j0); j <= Math.min(hf.nz - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(hf.nx - 1, i1); i++) {
+      const dx = hf.x0 + i * hf.res - b[0], dz = hf.z0 + j * hf.res - b[1], lx = Math.abs(dx * b[2] - dz * b[3]) - b[4], lz = Math.abs(dx * b[3] + dz * b[2]) - b[5];
+      const out = Math.max(lx, lz); if (out < 1.1) hf.D[j * hf.nx + i] = 0; else if (out < 2) hf.D[j * hf.nx + i] *= Math.min(1, (out - 1.1) / 0.9); } }
   const ht = heightTexture(hf);
   const colTex = colorTexture(hf, (x, z, c) => { const b = biomeAt(x, z); c.set(b.g2).lerp(cB.set(b.leaf), 0.35); c.offsetHSL(0, 0.05, 0.03); if (REAL) c.lerp(cB.set(0x8f8a4a), 0.3); });
   const grass = makeGrass(ht, colTex, REAL && !LOWSPEC ? 70000 : 26000, 64, REAL ? { width: 0.032, dry: 0.75, tall: 0.85 } : {}); scene.add(grass); mark('grass');
@@ -1291,7 +1318,18 @@ export function create(root, api) {
       const rr = m.radius || 1;
       for (const o of mobs) { if (o === m || o.state === 'dead' || o.state === 'hidden') continue; const ox = m.pos.x - o.pos.x, oz = m.pos.z - o.pos.z, od = Math.hypot(ox, oz), need = rr + (o.radius || 1);
         if (od < need && od > 1e-4) { const push = (need - od) * 0.5, px = m.pos.x + ox / od * push, pz = m.pos.z + oz / od * push; if (mobWalkable(px, pz)) { m.pos.x = px; m.pos.z = pz; } } }
-      const need = rr + 0.45; if (d < need && d > 1e-4 && !player.dead) { const px = m.pos.x - dx / d * (need - d), pz = m.pos.z - dz / d * (need - d); if (mobWalkable(px, pz)) { m.pos.x = px; m.pos.z = pz; } }
+      // hero and monster are two solid capsules: measured after this frame's moves, any overlap is split between them by
+      // weight (a guardian barely gives way), and whichever side is against a wall takes none, so the other one does
+      { const ex = player.pos.x - m.pos.x, ez = player.pos.z - m.pos.z, e = Math.hypot(ex, ez), need = rr + 0.45;
+        if (e < need && !player.dead) {
+          const ux = e > 1e-4 ? ex / e : player.faceDir.x, uz = e > 1e-4 ? ez / e : player.faceDir.y, over = need - e;
+          let share = m.guardian ? 0.15 : 0.5;   // the monster's part of the push
+          const mx2 = m.pos.x - ux * over * share, mz2 = m.pos.z - uz * over * share;
+          if (share > 0 && mobWalkable(mx2, mz2)) { m.pos.x = mx2; m.pos.z = mz2; } else share = 0;
+          const px2 = player.pos.x + ux * over * (1 - share), pz2 = player.pos.z + uz * over * (1 - share);
+          if (walkable(px2, pz2)) { player.pos.x = px2; player.pos.z = pz2; }
+          else if (share === 0 && mobWalkable(m.pos.x - ux * over, m.pos.z - uz * over)) { m.pos.x -= ux * over; m.pos.z -= uz * over; }
+        } }
     }
     m.mvx = mx; m.mvz = mz;
     if (mx) m.face = Math.sign(mx);
@@ -1392,18 +1430,30 @@ export function create(root, api) {
     raf = requestAnimationFrame(frame);
     const dtReal = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
     // adaptive resolution: at the top quality the render scale eases between 70% and 100% to hold a smooth frame rate
-    if (quality === 2 && !window.NJ3D_NOAUTO) { fAvg = fAvg * 0.95 + dtReal * 0.05; if ((resT += dtReal) > 2) { resT = 0; const want = fAvg > 0.024 ? Math.max(0.7, resScale - 0.1) : fAvg < 0.016 ? Math.min(1, resScale + 0.05) : resScale;
+    if (quality === 2 && !window.NJ3D_NOAUTO) { fAvg = fAvg * 0.95 + dtReal * 0.05; if ((resT += dtReal) > 1.2) { resT = 0; const want = fAvg > 0.019 ? Math.max(0.6, resScale - 0.1) : fAvg < 0.0135 ? Math.min(1, resScale + 0.05) : resScale;
       if (want !== resScale) { resScale = want; renderer.setPixelRatio(pixBase * resScale); resize(); } } }
     if (dtReal > 0.04 && !window.NJ3D_NOAUTO) { slow = slow * 0.97 + 0.03; if (slow > 0.55 && quality > 0) { quality--; slow = 0; applyQuality(); } } else slow *= 0.97;
     if (document.body.classList.contains('learn-open')) { lastT = now; return; }
     if (hitStop > 0) { hitStop -= dtReal; render(0); return; }
-    acc += dtReal; let n = 0; while (acc >= STEP && n < 8) { update(STEP); acc -= STEP; n++; }
+    acc += dtReal; let n = 0;
+    // the game steps at a fixed 60 a second; each drawn frame shows the hero and the monsters between their last two
+    // steps, so on a 90 or 120 Hz screen (or a frame that falls between steps) they glide instead of hopping
+    while (acc >= STEP && n < 8) { lerpSave(); update(STEP); acc -= STEP; n++; }
     if (n === 8) acc = 0;
+    lerpApply(acc / STEP);
     if (bannerT > 0 && (bannerT -= dtReal) <= 0) $('.w-banner').classList.remove('show', 'big');
     if ((saveT += dtReal) > 3) { saveT = 0; api.savePos(player.pos.x, player.pos.z, player.hp); }
     if ((hudT += dtReal) > 0.2) { hudT = 0; hudUpdate(); drawMap(); }
-    render(dtReal);
+    render(dtReal); lerpRestore();
   }
+  const lerpP = new THREE.Vector3(), lerpNow = new THREE.Vector3(); let lerpOn = false;
+  function lerpSave() { lerpP.copy(player.pos); for (const m of mobs) { if (!m._lp) m._lp = new THREE.Vector3(); m._lp.copy(m.pos); } }
+  function lerpApply(a) {
+    lerpOn = a > 0.001 && a < 0.999; if (!lerpOn) return;
+    lerpNow.copy(player.pos); if (lerpP.distanceToSquared(player.pos) < 4) player.pos.lerpVectors(lerpP, lerpNow, a);
+    for (const m of mobs) if (m._lp) { if (!m._ln) m._ln = new THREE.Vector3(); m._ln.copy(m.pos); if (m._lp.distanceToSquared(m.pos) < 4) m.pos.lerpVectors(m._lp, m._ln, a); }
+  }
+  function lerpRestore() { if (!lerpOn) return; lerpOn = false; player.pos.copy(lerpNow); for (const m of mobs) if (m._ln) m.pos.copy(m._ln); }
 
   mark('ready');
   return {
