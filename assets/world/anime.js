@@ -43,15 +43,18 @@ const SURF = {
   glow: { detail: null, phys: () => {} },
   accent: { detail: 'weave', scale: 38, k: 0.5, phys: m => { m.sheen = 1; m.sheenColor = new THREE.Color(0xc04848); m.sheenRoughness = 0.5; } },
   skin: { detail: null, phys: m => { m.sheen = 0.35; m.sheenColor = new THREE.Color(0xffb8a0); m.sheenRoughness = 0.6; m.envMapIntensity = 0.7; } },
+  // polish PR: dark leather gloves (the hands) and a woven cloth half-mask
+  glove: { detail: 'grain', scale: 46, k: 0.9, phys: m => { m.clearcoat = 0.2; m.clearcoatRoughness = 0.45; m.envMapIntensity = 0.8; } },
+  mask: { detail: 'weave', scale: 60, k: 1.0, phys: m => { m.sheen = 0.6; m.sheenColor = new THREE.Color(0x3a3a40); m.sheenRoughness = 0.6; m.envMapIntensity = 0.5; } },
   eye: { detail: null, phys: m => { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } },
   iris: { detail: null, phys: m => { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } },
 };
 export function heroMaterial(name, M, glow, U) {
   const [reg, type] = (name || 'body.cloth').split('.'), T = M[reg] || M.body, S = SURF[type] || SURF.cloth;
-  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : type === 'strand' ? 3 : type === 'skin' || type === 'eye' || type === 'iris' ? 0 : 2.2 };
+  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : type === 'strand' ? 3 : type === 'skin' || type === 'eye' || type === 'iris' || type === 'glove' || type === 'mask' ? 0 : 2.2 };
   if (type === 'strand' && M.strand) Object.assign(P, { alphaMap: M.strand, alphaTest: 0.42, side: THREE.DoubleSide });   // see-through hair cards: fine strands, soft tips
   if (type === 'iris') P.color = new THREE.Color(0.28, 0.25, 0.24);   // deep, dark-brown irises for a sharp gaze
-  if (type === 'spark') Object.assign(P, { emissive: new THREE.Color(0xffffff), emissiveMap: null, emissiveIntensity: 1.6 });   // the catchlight in each eye
+  if (type === 'spark') Object.assign(P, { emissive: new THREE.Color(0xffffff), emissiveMap: null, emissiveIntensity: 3.2 });   // the catchlight in each eye, crisp even in the hood's shade
   const m = M.low ? new THREE.MeshStandardMaterial(P) : new THREE.MeshPhysicalMaterial(P);
   if (!M.low) S.phys(m);
   m.aoMapIntensity = reg === 'head' ? 0.0 : 0.6;   // the face and mask use their lighting alone (no baked occlusion patches); cloth and armour keep a soft contact shade

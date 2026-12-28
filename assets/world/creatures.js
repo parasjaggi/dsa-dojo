@@ -12,7 +12,7 @@ import { toonRamp, addOutlines, celPBR } from './anime.js';
 
 export const KINDS = ['demon', 'oni', 'knight', 'colossus', 'wolf', 'chimera', 'serpent', 'wraith', 'swarm', 'elder', 'assassin'];
 // kinds whose glb carries its own textures (realism PR C: modelled, rigged and re-textured CC-BY creatures, see CREDITS.md)
-const MODELLED = new Set(['oni', 'knight', 'colossus', 'wolf', 'chimera', 'serpent', 'swarm', 'elder', 'assassin']);
+const MODELLED = new Set(['demon', 'wraith', 'oni', 'knight', 'colossus', 'wolf', 'chimera', 'serpent', 'swarm', 'elder', 'assassin']);
 const cache = {};
 // each creature also has two maps baked from its sculpted high-detail version: colour and surface normals
 const TL = new THREE.TextureLoader();
@@ -53,6 +53,7 @@ function material(kind, inst, toon, detail, cel, maps) {
   if (S.wisp) P.vertexColors = true;   // only the alpha is used: it holds the cut
   const mat = toon ? new THREE.MeshToonMaterial({ ...P, gradientMap: ramp || (ramp = toonRamp()) })
     : new THREE.MeshStandardMaterial({ ...P, roughness: src ? src.roughness : S.r, metalness: src ? src.metalness : S.m, envMapIntensity: src ? 1.2 : 0.8 });
+  if (src && kind === 'cloth' && !toon) { mat.metalness = 0; mat.metalnessMap = null; mat.roughnessMap = null; mat.roughness = 0.88; mat.envMapIntensity = 0.6; }   // a modelled robe is cloth, never polished metal
   if (S.both || (src && src.side === THREE.DoubleSide)) mat.side = THREE.DoubleSide;
   const relief = !maps && !toon && detail && S.set && TEX[S.set];
   mat.onBeforeCompile = sh => {
