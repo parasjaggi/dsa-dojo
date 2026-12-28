@@ -108,6 +108,7 @@ export function makeGrass(ht, colTex, count = 26000, field = 64, opts = {}) {
       void main(){
         vec3 c = vCol * mix(0.38, 1.12, vT);
         c = mix(c, vec3(0.62, 0.54, 0.34) * (0.8 + vR * 0.4), uDry * smoothstep(0.2, 1.0, vT) * (0.35 + vR * 0.65));
+        c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.0 - 0.32 * step(0.01, uDry));   // the realistic look: sun-bleached, not lime
         float dif = max(dot(normalize(vN), uSunDir), 0.0) * 0.6 + 0.4;
         vec3 v = normalize(vW - cameraPosition); float sss = pow(max(dot(v, uSunDir), 0.0), 4.0) * vT;
         vec3 lit = c * (uAmb + uSunCol * dif * 0.55) + c * uSunCol * sss * 0.9;
@@ -206,6 +207,6 @@ export function makeCaustics(radius, time) {
       void main(){ vec2 p = vP * 0.85; float t = uTime * 0.9;
         float c = pow(1.0 - smoothstep(0.0, 0.16, edge(p, t)), 2.5) * 0.7 + pow(1.0 - smoothstep(0.0, 0.12, edge(p * 1.7 + 3.1, t * 1.3)), 2.5) * 0.45;
         float fade = 1.0 - smoothstep(0.65, 1.0, length(vUv - 0.5) * 2.0);
-        gl_FragColor = vec4(uCol * c * fade * 1.6, 1.0); }` });
+        gl_FragColor = vec4(uCol * c * fade * 0.9, 1.0); }` });
   const m = new THREE.Mesh(new THREE.CircleGeometry(radius, 48), mat); m.rotation.x = -Math.PI / 2; m.userData.noAO = true; m.renderOrder = 1; return m;
 }

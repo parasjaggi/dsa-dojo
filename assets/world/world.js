@@ -198,7 +198,8 @@ export function create(root, api) {
   const bloom = REAL ? new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.4, 0.95) : new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.45, 0.92); composer.addPass(bloom); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); composer.addPass(grade);
   // the realistic grade: gentler saturation, a little more contrast, warm highlights against cool shadows, light film grain
-  if (REAL) Object.assign(grade.uniforms, { uSat: { value: 1.14 }, uVig: { value: 0.18 }, uContrast: { value: 0.2 }, uWarmCool: { value: 1.2 }, uGrain: { value: 0.008 }, uTime: grade.uniforms.uTime, uAwaken: grade.uniforms.uAwaken });
+  // (PR A: the palette is held back so weathered sandstone, worn leather and dark iron lead, not bright colour)
+  if (REAL) Object.assign(grade.uniforms, { uSat: { value: 0.86 }, uVig: { value: 0.24 }, uContrast: { value: 0.22 }, uWarmCool: { value: 1.2 }, uGrain: { value: 0.008 }, uTime: grade.uniforms.uTime, uAwaken: grade.uniforms.uAwaken });
   const smaa = new SMAAPass(256, 256); composer.addPass(smaa);
 
   // ---------------- terrain patches ----------------
@@ -376,7 +377,7 @@ export function create(root, api) {
 
   // Lake by the village with a planar reflection and a tinted water surface.
   const lakeGeo = new THREE.CircleGeometry(11, 48);
-  const mirror = new Reflector(lakeGeo, { textureWidth: 512, textureHeight: 512, color: 0x7a8a9a, clipBias: 0.003 });
+  const mirror = new Reflector(lakeGeo, { textureWidth: 512, textureHeight: 512, color: REAL ? 0x4e524c : 0x7a8a9a, clipBias: 0.003 });
   const waterY = height(L.lake.x + 10.5, L.lake.y) - 0.25;
   mirror.rotation.x = -Math.PI / 2; mirror.position.set(L.lake.x, waterY, L.lake.y); scene.add(mirror);
   // the mirror becomes real water: ripples bend the reflection, and fresnel lets you see the lake bed when looking down
@@ -384,10 +385,10 @@ export function create(root, api) {
     m.vertexShader = m.vertexShader.replace('void main() {', 'varying vec3 vWP;\nvoid main() {\n vWP = (modelMatrix * vec4(position, 1.0)).xyz;');
     m.fragmentShader = m.fragmentShader.replace('void main() {', 'uniform float uTime; varying vec3 vWP;\nvoid main() {')
       .replace('vec4 base = texture2DProj( tDiffuse, vUv );', 'vec4 uvr = vUv; uvr.xy += vec2(sin(vWP.x * 1.7 + uTime * 1.3) + sin(vWP.z * 2.3 - uTime * 1.1), cos(vWP.z * 1.9 + uTime) + sin(vWP.x * 2.9 + uTime * 0.7)) * 0.01 * uvr.w;\n vec4 base = texture2DProj( tDiffuse, uvr );')
-      .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );', 'float fr = pow(1.0 - abs(normalize(cameraPosition - vWP).y), 3.0);\n gl_FragColor = vec4( blendOverlay( base.rgb, color ), mix(0.5, 0.96, fr) );');
+      .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );', 'float fr = pow(1.0 - abs(normalize(cameraPosition - vWP).y), 3.0);\n vec3 wc = blendOverlay( base.rgb, color );' + (REAL ? '\n wc = min(mix(wc, vec3(0.15, 0.18, 0.17), 0.42), vec3(0.4, 0.42, 0.4));   // calm, murky water: no hard sky patches at the far bank' : '') + '\n gl_FragColor = vec4( wc, mix(0.5, ' + (REAL ? '0.78' : '0.96') + ', fr) );');
     m.needsUpdate = true; }
   const caustics = makeCaustics(10.5, WIND.uTime); caustics.position.set(L.lake.x, height(L.lake.x, L.lake.y) + 0.12, L.lake.y); scene.add(caustics);
-  const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d5a6e, transparent: true, roughness: 0.04, metalness: 0.1 }); addFresnelAlpha(waterMat, 0.4, 0.04);
+  const waterMat = new THREE.MeshStandardMaterial({ color: REAL ? 0x2a443e : 0x1d5a6e, transparent: true, roughness: 0.04, metalness: 0.1 }); addFresnelAlpha(waterMat, 0.4, 0.04);
   const water = new THREE.Mesh(lakeGeo, waterMat); water.userData.noAO = true; mirror.userData.noAO = true;
   water.rotation.x = -Math.PI / 2; water.position.copy(mirror.position).y += 0.02; scene.add(water);
 
@@ -401,7 +402,7 @@ export function create(root, api) {
     const rune = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x7fe8ff, emissiveMap: runeTex, emissiveIntensity: 2.2, transparent: true, opacity: 0.95 }));
     rune.rotation.x = -Math.PI / 2; rune.position.set(ex, ey + 0.37, ez); rune.userData.noAO = true; scene.add(rune);
     for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4, pil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.2, 0.6), stoneMat); pil.position.set(ex + Math.cos(a) * 3.8, ey + 1.7, ez + Math.sin(a) * 3.8); addBlock(pil.position.x, pil.position.z, 0.42); pil.castShadow = true; scene.add(pil); const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x7fe8ff, emissiveIntensity: 5 })); cap.position.set(pil.position.x, ey + 3.6, pil.position.z); scene.add(cap); }
-    const sp = makeSpirit(0x7fe8ff); addFresnelRim(sp.robe.material, 0x9ff0ff, 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
+    const sp = makeSpirit(REAL ? 0x8a7050 : 0x7fe8ff); addFresnelRim(sp.robe.material, REAL ? 0xcbb894 : 0x9ff0ff, REAL ? 0.8 : 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
     const el = { r, spirit: sp, pos: new THREE.Vector3(ex, ey, ez), rune }; elders.push(el);
     // the elder in person: an old master with a staff, who turns to face you and talks with his hands
     if (CREATURES3D) loadCreature('elder').then(g => { if (!g) return; el.cre = makeCreature(g, { height: 1.95, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC }); el.yaw = 0;
@@ -448,7 +449,7 @@ export function create(root, api) {
     // crimson and indigo banners in the wind, a carved wooden door, and plaster-pale domes
     const AM = { stone: REALS.sandstonePBR(tint(0xe8d2bc), 0.45, 1.3), wood: REALS.triplanarPBR(tint(0x8a5a3a), 'wood', 0.5, 1.1), tile: REALS.triplanarPBR(new THREE.MeshStandardMaterial({ color: 0xe6d3b0, roughness: 0.9 }), 'sand', 0.35, 0.15),   // smooth lime-plaster domes
       trim: REALS.sandstonePBR(tint(0xf4e6d4), 0.7, 1.0, 0.4, false),   // the carved arches, string courses and rosettes: a paler, finer stone
-      jaali: REALS.jaaliMat(), red: REALS.bannerMat(0x7a1c1c, WIND.uTime), indigo: REALS.bannerMat(0x2a3480, WIND.uTime) };
+      jaali: REALS.jaaliMat(), red: REALS.bannerMat(0x6e2620, WIND.uTime), indigo: REALS.bannerMat(0x2f3552, WIND.uTime) };   // faded dyes
     Object.values(AM).forEach(addOccluderFade);
     const ban = k => [[`${k}_banner_red`, 'red'], [`${k}_banner_indigo`, 'indigo']];
     const PIECES = { house: [['house', 'stone'], ['house_trim', 'trim'], ['house_roof', 'tile'], ['house_wood', 'wood'], ['house_jaali', 'jaali'], ...ban('house')], tower: [['tower', 'stone'], ['tower_trim', 'trim'], ['tower_roof', 'tile'], ['tower_posts', 'stone'], ['tower_jaali', 'jaali'], ...ban('tower')],
@@ -510,7 +511,7 @@ export function create(root, api) {
   const playerGroup = new THREE.Group(); scene.add(playerGroup);
   // your ninja walks the System Design road; on the Design Patterns road you take your flame-sword form
   // realistic look: the armoured ninja, with blue-violet energy lines on the System Design road and ember lines on the Patterns road
-  const heroes = REAL && NINJA.armored && NINJA.maps ? { sd: makeAnimeHero('sd', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0x4fb8ff }), dp: makeAnimeHero('dp', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0xff7a30 }) }
+  const heroes = REAL && NINJA.armored && NINJA.maps ? { sd: makeAnimeHero('sd', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0x9a8f7a }), dp: makeAnimeHero('dp', scene, NINJA.armored, { realistic: true, maps: NINJA.maps, glow: 0xb0683a }) }
     : NINJA.sd && NINJA.dp ? { sd: makeAnimeHero('sd', scene, NINJA.sd, { realistic: REAL }), dp: makeAnimeHero('dp', scene, NINJA.dp, { realistic: REAL }) } : { sd: makeHero('sd', scene), dp: makeHero('dp', scene) };
   playerGroup.add(heroes.sd.root, heroes.dp.root); heroes.dp.setVisible(false);
   player.faceDir = new THREE.Vector2(0, 1); player.atkT = -1; const heroPlay = n => { const h = heroes[player.formKey || 'sd']; return h.play ? h.play(n) : 0; };
@@ -522,7 +523,7 @@ export function create(root, api) {
     vertexShader: `varying vec3 vN, vV, vP; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform float uTime; varying vec3 vN, vV, vP; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5);
       vec2 h = vec2(atan(vP.z, vP.x) * 6.0, vP.y * 3.0 - uTime * 0.8); vec2 g = abs(fract(h) - 0.5); float hex = smoothstep(0.42, 0.5, max(g.x, g.y));
-      vec3 c = vec3(0.35, 0.8, 1.0); gl_FragColor = vec4(c * (f * 2.2 + hex * 0.35 * (0.3 + f)), 1.0); }` });
+      vec3 c = ${REAL ? 'vec3(0.62, 0.55, 0.44)' : 'vec3(0.35, 0.8, 1.0)'}; gl_FragColor = vec4(c * (f * ${REAL ? '0.9' : '2.2'} + hex * ${REAL ? '0.1' : '0.35'} * (0.3 + f)), 1.0); }` });   // realistic look: a faint dusty heat shimmer, not a neon bubble
   const mobs = [];
   function addMob(r, k, guardian) {
     const art = r.boss.art, base = r.boss.rot || 0, hue = guardian ? base : base + [12, -14, 24][k % 3];
@@ -657,7 +658,7 @@ export function create(root, api) {
   // ---------------- HUD (DOM) ----------------
   const hud = document.createElement('div'); hud.className = 'w-hud';
   hud.innerHTML = `<div class="w-stats"><div class="w-name"></div><div class="w-bar hp"><i></i><span></span></div><div class="w-bar fo"><i></i><span></span></div><div class="w-bar xp"><i></i><span></span></div><div class="w-inv"></div><div class="w-quest"></div></div>
-  <canvas class="w-map" width="180" height="180" aria-label="Map (press M for the full map)"></canvas><div class="w-goal"><small>NEXT</small><b></b><span></span></div><div class="w-mark"><i></i><span></span></div><div class="w-big" hidden><canvas width="900" height="640"></canvas><p>Press M or click to close</p></div>
+  <canvas class="w-map" width="180" height="180" aria-label="Map (press M for the full map)"></canvas><div class="w-goal"><small>NEXT</small><b></b><span></span></div><div class="w-big" hidden><canvas width="900" height="640"></canvas><p>Press M or click to close</p></div>
   <div class="w-banner"></div><div class="w-combo"><b></b><small>HITS</small></div><div class="w-prompt"></div><div class="w-dmg"></div>
   <div class="w-dialog" hidden><div class="w-dname"></div><div class="w-dtext"></div><div class="w-dbtns"></div></div>
   <div class="w-modal" hidden></div>
@@ -916,33 +917,73 @@ export function create(root, api) {
     return { r, x: r.guardPos.x, z: r.guardPos.y, kind: 'boss', title: r.title, text: `Defeat ${r.boss.name} at the gate to open the way on` };
   }
   let G = null, route = [], routeT = 0;
-  const trailMat = new THREE.MeshBasicMaterial({ color: 0x8ff6ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const trail = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), trailMat); m.userData.noAO = true; m.visible = false; scene.add(m); return m; });
+  // the way on: golden dust drifting low along the route, as if a warm wind were blowing toward the next shrine.
+  // Soft motes in loose drifting clumps, a metre or less off the ground, from a few metres ahead of you to about 25 m.
+  const DUST = 90, dustPos = new Float32Array(DUST * 3), dustA = new Float32Array(DUST);
+  const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3)); dustGeo.setAttribute('alpha', new THREE.BufferAttribute(dustA, 1));
+  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float alpha; varying float vA; void main(){ vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = clamp(90.0 / -mv.z, 2.0, 9.0); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5 || vA <= 0.0) discard;
+      gl_FragColor = vec4(vec3(1.0, 0.72, 0.32) * smoothstep(0.5, 0.0, d) * vA * 0.9, 1.0); }` });
+  const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; dust.userData.noAO = true; dust.renderOrder = 4; scene.add(dust);
+  const dustM = Array.from({ length: DUST }, (_, i) => ({ s: 3 + (i / DUST) * 22, off: (Math.random() - 0.5) * 1.4, h: 0.08 + Math.random() * 0.7, sp: 2.2 + Math.random() * 1.2, ph: Math.random() * 6.28 }));
+  const routeAt = (d, out) => {   // the point d metres along the route from the player, and the way it runs there
+    let px = player.pos.x, pz = player.pos.z;
+    for (let i = 1; i < route.length; i++) {
+      const [qx, qz] = route[i], sl = Math.hypot(qx - px, qz - pz);
+      if (d <= sl || i === route.length - 1) { const t = Math.min(1, d / Math.max(sl, 1e-3)); out.x = px + (qx - px) * t; out.z = pz + (qz - pz) * t; out.dx = (qx - px) / Math.max(sl, 1e-3); out.dz = (qz - pz) / Math.max(sl, 1e-3); out.end = d > sl; return out; }
+      d -= sl; px = qx; pz = qz;
+    }
+    out.x = px; out.z = pz; out.dx = 0; out.dz = 1; out.end = true; return out;
+  };
+  const RA = {};
+  function updateDust(dt, show) {
+    dust.visible = show; if (!show) return;
+    for (let i = 0; i < DUST; i++) {
+      const m = dustM[i]; m.s += m.sp * dt;
+      if (m.s > 26) { m.s = 3 + Math.random() * 2; m.off = (Math.random() - 0.5) * 1.4; m.h = 0.08 + Math.random() * 0.7; }
+      const fade = Math.min(1, (m.s - 3) / 3) * Math.min(1, (26 - m.s) / 6);
+      routeAt(m.s, RA); const sw = Math.sin(time * 1.3 + m.ph) * 0.35, x = RA.x - RA.dz * (m.off + sw), z = RA.z + RA.dx * (m.off + sw);
+      dustPos.set([x, height(x, z) + m.h + Math.sin(time * 2.1 + m.ph) * 0.12, z], i * 3);
+      dustA[i] = RA.end ? 0 : fade * (0.55 + 0.45 * Math.sin(time * 3 + m.ph * 3));
+    }
+    dustGeo.attributes.position.needsUpdate = true; dustGeo.attributes.alpha.needsUpdate = true;
+  }
+  // the compass bar across the top of the screen: the four directions as you turn, and the next goal as a gold mark on it
+  const compass = document.createElement('canvas'); compass.className = 'w-compass'; compass.width = 520; compass.height = 44; hud.appendChild(compass);
+  const cctx = compass.getContext('2d'), camDir = new THREE.Vector3();
+  function drawCompass(gd) {
+    const g = cctx, W = compass.width, H = compass.height, span = Math.PI;   // the bar shows half the horizon
+    camera.getWorldDirection(camDir); const head = Math.atan2(camDir.x, -camDir.z);
+    g.clearRect(0, 0, W, H);
+    const grad = g.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, '#0000'); grad.addColorStop(0.15, '#0e0a0699'); grad.addColorStop(0.85, '#0e0a0699'); grad.addColorStop(1, '#0000');
+    g.fillStyle = grad; g.fillRect(0, 10, W, 20);
+    g.strokeStyle = '#d9c3954d'; g.lineWidth = 1; g.beginPath(); g.moveTo(W * 0.1, 30.5); g.lineTo(W * 0.9, 30.5); g.stroke();
+    const X = a => { let r = a - head; r = Math.atan2(Math.sin(r), Math.cos(r)); return W / 2 + r / span * W; };
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let k = 0; k < 24; k++) {
+      const a = k / 24 * Math.PI * 2, x = X(a), edge = Math.min(1, Math.min(x, W - x) / (W * 0.18)); if (x < 0 || x > W) continue;
+      g.globalAlpha = edge;
+      if (k % 6 === 0) { g.font = '600 13px Georgia, serif'; g.fillStyle = k === 0 ? '#f2d38a' : '#e8dcc4'; g.fillText('NESW'[k / 6], x, 20); }
+      else { g.strokeStyle = '#e8dcc4'; g.globalAlpha = edge * (k % 3 === 0 ? 0.7 : 0.35); g.beginPath(); g.moveTo(x + 0.5, k % 3 === 0 ? 14 : 17); g.lineTo(x + 0.5, 26); g.stroke(); }
+    }
+    g.globalAlpha = 1;
+    if (G && mode === 'explore') {
+      let x = X(Math.atan2(G.x - player.pos.x, -(G.z - player.pos.z))); const off = x < W * 0.08 || x > W * 0.92; x = Math.max(W * 0.08, Math.min(W * 0.92, x));
+      g.fillStyle = G.kind === 'boss' ? '#d8644f' : '#f2c36a'; g.beginPath();
+      if (off) { const d = x < W / 2 ? -1 : 1; g.moveTo(x + 7 * d, 20); g.lineTo(x - 3 * d, 13); g.lineTo(x - 3 * d, 27); }
+      else { g.moveTo(x, 12); g.lineTo(x + 6, 20); g.lineTo(x, 28); g.lineTo(x - 6, 20); }
+      g.fill(); g.font = '600 10px system-ui'; g.fillStyle = '#f4ead6'; g.fillText(`${Math.round(gd)} m`, x, 39);
+    }
+  }
   function updateGuide(dt) {
     if ((routeT -= dt) <= 0) {
       routeT = 0.6; G = goal(); route = [];
       if (G) { const p = nav && nav.path({ x: player.pos.x, y: player.pos.y, z: player.pos.z }, { x: G.x, y: height(G.x, G.z), z: G.z }); route = p && p.length > 1 ? p.map(q => [q.x, q.z]) : [[player.pos.x, player.pos.z], [G.x, G.z]]; }
     }
-    // glowing orbs every two metres along the route, from just ahead of you, rising and fading as they go
-    let k = 0; const gd = G ? Math.hypot(G.x - player.pos.x, G.z - player.pos.z) : 0;
-    if (G && gd > 7 && mode === 'explore' && route.length > 1) {
-      let acc = -(time * 2.2 % 2.2) + 2.4, idx = 1, px = player.pos.x, pz = player.pos.z;
-      while (k < trail.length && idx < route.length) {
-        const [qx, qz] = route[idx], sl = Math.hypot(qx - px, qz - pz);
-        if (acc <= sl) { const t = acc / sl, x = px + (qx - px) * t, z = pz + (qz - pz) * t, o = trail[k++]; o.visible = true; o.position.set(x, height(x, z) + 0.35 + Math.sin(time * 3 + k) * 0.06, z); o.scale.setScalar(1 - k / trail.length * 0.6); acc += 2.2; }
-        else { acc -= sl; px = qx; pz = qz; idx++; }
-      }
-    }
-    for (; k < trail.length; k++) trail[k].visible = false;
-    trailMat.opacity = 0.55 + Math.sin(time * 4) * 0.2;
-    // the marker over the goal, or at the edge of the screen pointing to it
-    const mk = $('.w-mark');
-    if (!G || mode !== 'explore') { mk.style.display = 'none'; return; }
-    v3.set(G.x, height(G.x, G.z) + 3.2, G.z).project(camera); const w = canvas.clientWidth, h = canvas.clientHeight; let sx = (v3.x * 0.5 + 0.5) * w, sy = (-v3.y * 0.5 + 0.5) * h; const behind = v3.z > 1;
-    const off = behind || sx < 30 || sx > w - 30 || sy < 70 || sy > h - 40; if (behind) { sx = w - sx; sy = h - 40; }
-    sx = Math.max(30, Math.min(w - 30, sx)); sy = Math.max(70, Math.min(h - 40, sy));
-    mk.style.display = 'block'; mk.style.transform = `translate(${sx}px,${sy}px)`; mk.classList.toggle('edge', off); mk.classList.toggle('boss', G.kind === 'boss');
-    mk.querySelector('i').style.transform = off ? `rotate(${Math.atan2(sy - h / 2, sx - w / 2)}rad)` : ''; mk.querySelector('span').textContent = `${Math.round(gd)} m`;
+    const gd = G ? Math.hypot(G.x - player.pos.x, G.z - player.pos.z) : 0;
+    updateDust(dt, !!(G && gd > 7 && mode === 'explore' && route.length > 1)); drawCompass(gd);
+    // the compass bar carries the goal now, in place of a marker floating over the world
   }
   const mapCtx = $('.w-map').getContext('2d');
   const regionStatus = r => r.beaten ? 'cleared' : locked(r) ? 'locked' : lessonsLeft(r).length ? `${r.lessons.length - lessonsLeft(r).length}/${r.lessons.length} lessons` : 'boss awake';
@@ -1000,7 +1041,7 @@ export function create(root, api) {
       });
     });
     if (!here) { g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '700 12px system-ui'; g.fillText('You are in the village, where both roads begin', W / 2, 312); }
-    if (G) { g.textAlign = 'center'; g.font = '700 16px system-ui'; g.fillStyle = '#ffe27a'; g.fillText(`Next: ${G.title}`, W / 2, H - 46); g.font = '13px system-ui'; g.fillStyle = '#e9efff'; g.fillText(G.text + ' · follow the glowing trail', W / 2, H - 24); }
+    if (G) { g.textAlign = 'center'; g.font = '700 16px system-ui'; g.fillStyle = '#ffe27a'; g.fillText(`Next: ${G.title}`, W / 2, H - 46); g.font = '13px system-ui'; g.fillStyle = '#e9efff'; g.fillText(G.text + ' · follow the golden dust', W / 2, H - 24); }
   }
   const big = $('.w-big'); big.addEventListener('click', () => { big.hidden = true; }); $('.w-map').addEventListener('click', () => { big.hidden = false; drawBig(); });
   window.addEventListener('keydown', e => { if (running && e.code === 'KeyM' && !(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) { big.hidden = !big.hidden; if (!big.hidden) drawBig(); } });

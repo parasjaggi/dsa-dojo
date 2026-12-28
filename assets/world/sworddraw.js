@@ -42,22 +42,24 @@ function solveArm(upper, fore, hand, target, w, hint = null, hw = 0) {
   aimBone(fore, H3.sub(E3), target.clone().sub(E3), w);
 }
 
-// ---------- the energy ribbon along the blade edge ----------
-const N = 16, SUB = 4, M = (N - 1) * SUB + 1, LIFE = 0.24;   // samples kept (up to LIFE seconds of the blade's path), drawn as a smooth curve with SUB points per sample
+// ---------- the wind-slash along the blade edge: a thin smear of displaced air and steel glint, not an energy ribbon ----------
+const N = 16, SUB = 4, M = (N - 1) * SUB + 1, LIFE = 0.15;   // samples kept (up to LIFE seconds of the blade's path), drawn as a smooth curve with SUB points per sample
 function makeTrail(parent) {
   const pos = new Float32Array(M * 2 * 3), info = new Float32Array(M * 2 * 2), idx = [];
   for (let i = 0; i < M - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('info', new THREE.BufferAttribute(info, 2)); g.setIndex(idx);
-  // normal (not additive) blending, so the ribbon stays a saturated cobalt even against a bright sky; values above 1 feed the bloom
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-    uniforms: { uCore: { value: new THREE.Color(0.0, 0.06, 0.75) }, uEdge: { value: new THREE.Color(0.75, 0.97, 1.0) } },
+  // pale and mostly see-through: a faint grey smear of the blade's path, brightest in thin streaks at the cutting edge,
+  // never bright enough to bloom (the realistic look keeps glow for fire and the sun)
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uCore: { value: new THREE.Color(0.62, 0.64, 0.66) }, uEdge: { value: new THREE.Color(0.96, 0.95, 0.92) } },
     vertexShader: `attribute vec2 info; varying vec2 vI; void main(){ vI = info; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     // info.x: age along the ribbon (0 newest, 1 oldest) times its strength; info.y: 0 at the guard, 1 at the edge tip
     fragmentShader: `uniform vec3 uCore, uEdge; varying vec2 vI;
       void main(){ float age = clamp(vI.x, 0.0, 1.0), s = vI.y;
-        float fade = (1.0 - smoothstep(0.7, 1.0, age)) * smoothstep(0.0, 0.3, s), edge = smoothstep(0.62, 0.97, s);
-        vec3 c = mix(uCore * 2.4, uEdge * 2.3, edge);   // cobalt core, white-cyan cutting edge: just bright enough to bloom
-        gl_FragColor = vec4(c, fade * mix(0.85, 0.95, edge)); }` });
+        float fade = (1.0 - smoothstep(0.45, 1.0, age)) * smoothstep(0.1, 0.5, s), edge = smoothstep(0.7, 0.98, s);
+        float streak = 0.85 + 0.15 * sin(s * 30.0 + age * 6.0);   // fine lines of moving air along the arc
+        vec3 c = mix(uCore, uEdge, edge);
+        gl_FragColor = vec4(c, fade * mix(0.07, 0.38, edge) * streak); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.userData.noAO = true; parent.add(mesh);   // in the hero's own space: running never smears it
   const base = [], tip = [], str = [], tm = []; for (let i = 0; i < N; i++) { base.push(new THREE.Vector3()); tip.push(new THREE.Vector3()); str.push(0); tm.push(-1e9); }
   let filled = 0;
@@ -87,31 +89,31 @@ function makeTrail(parent) {
   };
 }
 
-// ---------- blue embers as the blade clears the scabbard ----------
-const EM = 48;
+// ---------- a few small sparks where the steel scrapes the scabbard mouth ----------
+const EM = 20;
 function makeEmbers(scene) {
   const pos = new Float32Array(EM * 3), life = new Float32Array(EM), vel = []; for (let i = 0; i < EM; i++) vel.push(new THREE.Vector3());
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('life', new THREE.BufferAttribute(life, 1));
-  // additive and over-bright: a white-cyan core in a cyan halo, so the bloom pass catches each one as a glowing spark
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute float life; varying float vL; void main(){ vL = life; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(6.0, (5.0 + 6.0 * life) * (4.0 / -mv.z)); gl_Position = projectionMatrix * mv; }`,
+  // tiny, short-lived and warm, like real sparks off steel: no halo, only just bright enough to catch the eye
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.NormalBlending,   // not additive: over a bright sky additive sparks wash out to white
+    vertexShader: `attribute float life; varying float vL; void main(){ vL = life; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(3.0, (2.5 + 3.5 * life) * (4.0 / -mv.z)); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying float vL; void main(){ vec2 p = gl_PointCoord - 0.5; float d = length(p); if (vL <= 0.0 || d > 0.5) discard;
-      float core = smoothstep(0.22, 0.0, d), halo = smoothstep(0.5, 0.05, d); float fade = min(1.0, vL * 1.6);
-      vec3 c = vec3(0.1, 0.65, 1.5) * halo * 0.9 + vec3(1.6, 2.4, 2.8) * core * (0.4 + 0.6 * vL);
-      gl_FragColor = vec4(c * fade, 1.0); }` });
+      float core = smoothstep(0.5, 0.0, d); float fade = min(1.0, vL * 2.0);
+      vec3 c = mix(vec3(0.62, 0.17, 0.04), vec3(1.0, 0.58, 0.2), vL);   // orange-hot when new, cooling to dull red
+      gl_FragColor = vec4(c, core * fade); }` });
   const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.userData.noAO = true; scene.add(pts);
   return {
     burst(at, dir, along) {   // along: optional second point, so they spray off the whole blade length between the two
       for (let i = 0; i < EM; i++) {
         const f = along ? Math.random() : 0; pos.set([at.x + (along ? (along.x - at.x) * f : 0), at.y + (along ? (along.y - at.y) * f : 0), at.z + (along ? (along.z - at.z) * f : 0)], i * 3); life[i] = 0.6 + Math.random() * 0.4;
-        vel[i].set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).multiplyScalar(3.3).addScaledVector(dir, 2.5 + Math.random() * 2.5);
+        vel[i].set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).multiplyScalar(2.0).addScaledVector(dir, 1.0 + Math.random() * 1.5);
       }
     },
     update(dt) {
       let any = false;
       for (let i = 0; i < EM; i++) {
         if (life[i] <= 0) continue; any = true;
-        life[i] = Math.max(0, life[i] - dt * 1.9); vel[i].multiplyScalar(Math.exp(-dt * 3.5)); vel[i].y -= dt * 1.2;
+        life[i] = Math.max(0, life[i] - dt * 3.2); vel[i].multiplyScalar(Math.exp(-dt * 2.5)); vel[i].y -= dt * 6.0;
         pos[i * 3] += vel[i].x * dt; pos[i * 3 + 1] += vel[i].y * dt; pos[i * 3 + 2] += vel[i].z * dt;
       }
       g.attributes.position.needsUpdate = true; g.attributes.life.needsUpdate = true; pts.visible = any;

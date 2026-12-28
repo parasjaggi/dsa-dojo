@@ -21,8 +21,8 @@ import { makeVFX } from './vfx.js';
 
 const LOWSPEC = (() => { try { return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || /Mobi|Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
 const THEMES = {
-  sd: { sun: 0xffd2a0, sunI: 3.0, hemi: [0x9fb8d8, 0xb08a60, 0.45], fog: 0xd9c4a0, fogD: 0.018, exposure: 0.8, glow: 0x4fb8ff, lava: false },
-  dp: { sun: 0xffa070, sunI: 2.4, hemi: [0x8a6a9a, 0x5a2a14, 0.4], fog: 0x6a3a30, fogD: 0.026, exposure: 0.82, glow: 0xff7a30, lava: true },
+  sd: { sun: 0xffd2a0, sunI: 3.0, hemi: [0x9fb8d8, 0xb08a60, 0.45], fog: 0xd9c4a0, fogD: 0.018, exposure: 0.8, glow: 0x9a8f7a, lava: false },
+  dp: { sun: 0xffa070, sunI: 2.4, hemi: [0x8a6a9a, 0x5a2a14, 0.4], fog: 0x6a3a30, fogD: 0.026, exposure: 0.82, glow: 0xb0683a, lava: true },
 };
 const HERO_X = -2.3, BOSS_X = 2.5;
 
@@ -40,7 +40,7 @@ export function create(opts = {}) {
   const lavaLights = [-5, 5].map(x => { const l = new THREE.PointLight(0xff6a20, 0, 14, 1.6); l.position.set(x, 0.8, -2.5); scene.add(l); return l; });
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 128), 0.28, 0.45, 0.92); composer.addPass(bloom);
-  const grade = new ShaderPass(GradeShader); Object.assign(grade.uniforms.uSat, { value: 1.14 }); grade.uniforms.uContrast.value = 0.14; grade.uniforms.uVig.value = 0.32; composer.addPass(grade);
+  const grade = new ShaderPass(GradeShader); Object.assign(grade.uniforms.uSat, { value: 0.88 }); grade.uniforms.uContrast.value = 0.14; grade.uniforms.uVig.value = 0.32; composer.addPass(grade);
   const smaa = new SMAAPass(1, 1); composer.addPass(smaa); composer.addPass(new OutputPass());
   const vfx = makeVFX(scene, 40);
 
@@ -87,7 +87,7 @@ export function create(opts = {}) {
       for (const [x, z, s] of [[-20, -10, 1.1], [19, -9, 1.0], [-6, -26, 1.3], [24, -24, 1.2], [-27, -22, 1.0]]) { put('tree_broad_bark', toon(0x7a5238), x, z, x, s); const n = ink.length; put('tree_broad_leaves', leaf, x, z, x, s); if (ink.length > n) ink.pop(); }
     }
     for (const m of ink) addOutlines(m, 0.03, 0x14161c);
-    grade.uniforms.uSat.value = 1.15; grade.uniforms.uContrast.value = 0.08; bloom.strength = 0.35;
+    grade.uniforms.uSat.value = 0.88; grade.uniforms.uContrast.value = 0.12; bloom.strength = 0.35;
     const [gSd, gDp] = await Promise.all([loadNinja('sd'), loadNinja('dp')]);
     for (const [k, gl] of [['sd', gSd], ['dp', gDp]]) { const h = makeAnimeHero(k, scene, gl, { realistic: false }); h.setVisible(false); heroes[k] = h; }
   }
