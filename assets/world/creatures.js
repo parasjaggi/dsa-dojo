@@ -10,14 +10,16 @@ import { TEX } from './realistic.js';
 import { hueMatrix } from './gfx.js';
 import { toonRamp, addOutlines, celPBR } from './anime.js';
 
-export const KINDS = ['demon', 'oni', 'knight', 'colossus', 'wolf', 'chimera', 'serpent', 'wraith', 'swarm', 'elder'];
+export const KINDS = ['demon', 'oni', 'knight', 'colossus', 'wolf', 'chimera', 'serpent', 'wraith', 'swarm', 'elder', 'assassin'];
+// kinds whose glb carries its own textures (realism PR C: modelled, rigged and re-textured CC-BY creatures, see CREDITS.md)
+const MODELLED = new Set(['oni', 'knight', 'colossus', 'wolf', 'chimera', 'serpent', 'swarm', 'elder', 'assassin']);
 const cache = {};
 // each creature also has two maps baked from its sculpted high-detail version: colour and surface normals
 const TL = new THREE.TextureLoader();
-const map = (kind, k, srgb) => TL.loadAsync(new URL(`./models/creatures/${kind}_${k}.jpg`, import.meta.url).href).then(t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }).catch(() => null);
+const map = (kind, k, srgb) => TL.loadAsync(new URL(`./models/creatures/${kind}_${k}.jpg`, import.meta.url).href).catch(() => null).then(t => { if (!t) return null; t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }).catch(() => null);
 export function loadCreature(kind) {
   if (!KINDS.includes(kind)) kind = 'demon';
-  return cache[kind] || (cache[kind] = Promise.all([gltfLoader().loadAsync(new URL(`./models/creatures/${kind}.glb`, import.meta.url).href), map(kind, 'albedo', true), map(kind, 'normal', false)])
+  return cache[kind] || (cache[kind] = Promise.all([gltfLoader().loadAsync(new URL(`./models/creatures/${kind}.glb`, import.meta.url).href), MODELLED.has(kind) ? null : map(kind, 'albedo', true), MODELLED.has(kind) ? null : map(kind, 'normal', false)])
     .then(([g, albedo, normal]) => { g.userData.maps = albedo && normal ? { albedo, normal } : null; return g; }).catch(() => null));
 }
 
@@ -25,8 +27,17 @@ export function loadCreature(kind) {
 const SURF = {
   skin: { r: 0.62, m: 0, set: 'rock', k: 7, b: 0.9 }, horn: { r: 0.38, m: 0, set: 'stone', k: 5, b: 0.6 },
   armor: { r: 0.32, m: 0.85, set: 'metal', k: 3, b: 0.7 }, rock: { r: 0.88, m: 0, set: 'rock', k: 2.2, b: 1.6 },
-  cloth: { r: 0.82, m: 0, set: 'sand', k: 9, b: 0.5 }, glow: { r: 0.3, m: 0, glow: 4 }
+  cloth: { r: 0.82, m: 0, set: 'sand', k: 9, b: 0.5 }, glow: { r: 0.3, m: 0, glow: 4 },
+  // dark-fantasy surfaces (PR 4): wing leather, both sides, with its blood-red glowing faintly through; a tattered hem
+  // cut away by the shader into long tongues and holes (the vertex colour's alpha says how far down the hem a point is)
+  membrane: { r: 0.55, m: 0, glow: 0.35, both: true }, wisp: { r: 0.85, m: 0, set: 'sand', k: 9, b: 0.5, both: true, wisp: true }
 };
+const WISP = `
+  float wHash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+  float wNoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float n = i.x + i.y * 57.0 + i.z * 113.0;
+    return mix(mix(mix(wHash(n), wHash(n + 1.0), f.x), mix(wHash(n + 57.0), wHash(n + 58.0), f.x), f.y),
+               mix(mix(wHash(n + 113.0), wHash(n + 114.0), f.x), mix(wHash(n + 170.0), wHash(n + 171.0), f.x), f.y), f.z); }
+`;
 const PARS = `
   varying vec3 vBind; varying vec3 vBindN;
   vec3 crPerturb(vec3 sp, vec3 sn, vec2 dh, float fd){ vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp)); vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
@@ -34,23 +45,39 @@ const PARS = `
 let ramp = null;
 function material(kind, inst, toon, detail, cel, maps) {
   const S = SURF[kind] || SURF.skin;
-  const P = maps ? { map: maps.albedo, normalMap: maps.normal } : { vertexColors: true };
+  // a modelled creature (realism PR C) carries its own maps in its glb: colour, normal, roughness and metal, glow
+  const src = maps && maps.src;
+  const P = src ? { map: src.map, normalMap: src.normalMap, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, emissiveMap: src.emissiveMap,
+      emissive: src.emissiveMap ? new THREE.Color(0xffffff) : new THREE.Color(0), emissiveIntensity: src.emissiveMap ? 0.8 : 0 }
+    : maps ? { map: maps.albedo, normalMap: maps.normal } : { vertexColors: true };
+  if (S.wisp) P.vertexColors = true;   // only the alpha is used: it holds the cut
   const mat = toon ? new THREE.MeshToonMaterial({ ...P, gradientMap: ramp || (ramp = toonRamp()) })
-    : new THREE.MeshStandardMaterial({ ...P, roughness: S.r, metalness: S.m, envMapIntensity: 0.8 });
+    : new THREE.MeshStandardMaterial({ ...P, roughness: src ? src.roughness : S.r, metalness: src ? src.metalness : S.m, envMapIntensity: src ? 1.2 : 0.8 });
+  if (S.both || (src && src.side === THREE.DoubleSide)) mat.side = THREE.DoubleSide;
   const relief = !maps && !toon && detail && S.set && TEX[S.set];
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uHue: inst.hue, uFlash: inst.flash, uFlashCol: inst.flashCol, uGlow: { value: S.glow || 0 } });
     if (relief) Object.assign(sh.uniforms, { uRel: { value: TEX[S.set].albedo }, uRelK: { value: S.k }, uRelB: { value: S.b } });
     if (relief) sh.vertexShader = 'varying vec3 vBind; varying vec3 vBindN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBind = position; vBindN = normal;');
+    if (S.wisp) {
+      sh.vertexShader = 'varying vec3 vWisp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWisp = position;');
+      sh.fragmentShader = 'varying vec3 vWisp;\n' + WISP + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        float wh = vColor.a, wa = atan(vWisp.x, vWisp.z) / 6.28318 + 0.5, ws = wa * 22.0, wf = fract(ws), we = pow(abs(wf * 2.0 - 1.0), 2.0);
+        float wl = (0.35 + 0.6 * wHash(floor(ws) + 3.0)) * (1.0 - 0.7 * we);                     // tongues of different lengths, pointed
+        if (wh > wl || wNoise(vWisp * 9.0) > 1.05 - 0.45 * wh) discard;                       // and holes, more of them lower down
+        diffuseColor.rgb *= 1.0 - 0.35 * wh;`);
+    }
     sh.fragmentShader = 'uniform mat3 uHue; uniform float uFlash, uGlow; uniform vec3 uFlashCol;\n' + (relief ? 'uniform sampler2D uRel; uniform float uRelK, uRelB;' + PARS : '') + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = clamp(uHue * diffuseColor.rgb, 0.0, 1.0);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uGlow + uFlashCol * uFlash;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (src ? ' roughnessFactor = max(roughnessFactor, 0.45);' : ''))   // sculpted armour reads as worn metal, not chrome
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uGlow + uFlashCol * uFlash;' +
+        (src ? '\n totalEmissiveRadiance += vec3(1.0, 0.69, 0.44) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * 0.25;' : ''))   // a warm rim, so dark armour never turns into a cut-out
       .replace('#include <normal_fragment_maps>', relief ? `#include <normal_fragment_maps>
         { vec3 w = pow(abs(normalize(vBindN)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 p = vBind * uRelK;
           float h = dot(texture2D(uRel, p.zy).rgb * w.x + texture2D(uRel, p.xz).rgb * w.y + texture2D(uRel, p.xy).rgb * w.z, vec3(0.33));
           normal = crPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * uRelB, faceDirection); }` : '#include <normal_fragment_maps>');
   };
-  mat.customProgramCacheKey = () => 'creature' + kind + (toon ? 't' : '') + (relief ? 'r' : '') + (maps ? 'm' : '');
+  mat.customProgramCacheKey = () => 'creature' + kind + (S.wisp ? 'w' : '') + (toon ? 't' : '') + (relief ? 'r' : '') + (maps ? 'm' : '') + (src ? 's' + (src.emissiveMap ? 'e' : '') + (src.metalnessMap ? 'k' : '') : '');
   return cel && !toon ? celPBR(mat) : mat;
 }
 
@@ -62,7 +89,9 @@ export function makeCreature(gltf, opts = {}) {
   body.traverse(o => {
     if (!o.isMesh) return;
     const list = Array.isArray(o.material) ? o.material : [o.material];
-    const nm = list.map(m => { const k = (m.name || 'skin').split('.')[0]; return mats[k] || (mats[k] = material(k, inst, opts.toon, opts.detail, opts.cel, gltf.userData.maps)); });
+    const nm = list.map(m => {
+      if (/^cc\./.test(m.name || '') && m.map) { const k = m.name; return mats[k] || (mats[k] = material(k.split('.')[1].replace(/\d+$/, ''), inst, opts.toon, opts.detail, opts.cel, { src: m })); }
+      const k = (m.name || 'skin').split('.')[0]; return mats[k] || (mats[k] = material(k, inst, opts.toon, opts.detail, opts.cel, gltf.userData.maps)); });
     o.material = Array.isArray(o.material) ? nm : nm[0];
     o.castShadow = opts.shadows !== false; o.receiveShadow = true; o.frustumCulled = false;
   });

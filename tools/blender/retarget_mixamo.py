@@ -31,6 +31,8 @@ CLIPS = {
     'death':  ('Dying', None, False),
     'jump':   ('Running_Jump', None, False),
 }
+if os.environ.get('CLIPS_JSON'):   # another clip set, for the monsters (realism PR C): {"name": ["Clip", [f0, f1] or null, loop]}
+    import json; CLIPS = {k: (v[0], tuple(v[1]) if v[1] else None, v[2]) for k, v in json.loads(os.environ['CLIPS_JSON']).items()}
 for k, v in list(CLIPS.items()):   # a trim can be overridden from the environment, e.g. TRIM_slash1=10,42
     e = os.environ.get('TRIM_' + k)
     if e: lo, hi = map(int, e.split(',')); CLIPS[k] = (v[0], (lo, hi), v[2])

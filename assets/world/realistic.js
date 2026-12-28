@@ -42,10 +42,19 @@ async function doLoad(lowSpec) {
     g.scene.updateMatrixWorld(true);
     g.scene.traverse(o => { if (o.isMesh) { const geo = unpack(o.geometry.clone()); geo.applyMatrix4(o.matrixWorld); geo.computeBoundingBox(); KIT[o.name] = geo; } });
   })).catch(() => {}));
+  // a photo-scanned sandstone boulder (CC BY, see CREDITS.md) for the scattered rocks: centred, about 2 m across, its base a little sunk
+  jobs.push(LOAD.track(gltfLoader().loadAsync(new URL('./models/props/rock.glb', import.meta.url).href).then(g => {
+    g.scene.updateMatrixWorld(true); let mesh = null; g.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
+    const geo = unpack(mesh.geometry.clone()); geo.applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
+    const b = geo.boundingBox, k = 2 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
+    geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); geo.scale(k, k, k); geo.translate(0, -0.25, 0); geo.computeBoundingBox(); geo.computeBoundingSphere();
+    Object.assign(ROCK, { geo, map: mesh.material.map, normalMap: mesh.material.normalMap });
+  })).catch(() => {}));
   await Promise.all(jobs);
   if (!lowSpec) setTimeout(() => { if (!wantLow) swapRes(''); }, 5000);
 }
 export const KIT = {};
+export const ROCK = {};   // { geo, map, normalMap } once models/props/rock.glb has loaded
 // compressed models store positions as small integers; turn them back into floats before baking transforms in
 function unpack(geo) {
   for (const k in geo.attributes) { const a = geo.attributes[k]; if (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute) continue;
