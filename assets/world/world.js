@@ -166,7 +166,7 @@ export function create(root, api) {
   if (REAL && REALS.sky) { scene.environment = pmrem.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.45; }
   else { const s2 = new THREE.Scene(); const sc = sky.clone(); sc.visible = true; s2.add(sc); scene.environment = pmrem.fromScene(s2, 0.02).texture; scene.environmentIntensity = 0.55; }
   const SUN_DIR = REAL ? REALS.sunDir.clone() : new THREE.Vector3(0.45, 0.62, -0.65).normalize(); sky.material.uniforms.uSunDir.value.copy(SUN_DIR);
-  const sun = new THREE.DirectionalLight(REAL ? 0xffad62 : 0xfff0dc, REAL ? 3.6 : 3.1);   // golden hour: a low amber sun sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const sun = new THREE.DirectionalLight(REAL ? 0xffad62 : 0xfff0dc, REAL ? 3.6 : 3.1);   // golden hour: a low amber sun sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.layers.enable(1);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   if (REAL) { const fill = new THREE.DirectionalLight(0x5a6ad8, 0.5); fill.position.copy(SUN_DIR).multiplyScalar(-1).setY(Math.abs(SUN_DIR.y) + 0.4); scene.add(fill); }   // cool indigo light into the shadow sides, from opposite the sun
@@ -177,8 +177,8 @@ export function create(root, api) {
   let csm = null, csmOn = false;
   const csmMats = new Set();
   if (REAL) {
-    csm = new CSM({ maxFar: 220, cascades: 3, mode: 'practical', parent: scene, shadowMapSize: 2048, lightDirection: SUN_DIR.clone().negate(), camera, lightIntensity: 3.6, lightNear: 1, lightFar: 420, lightMargin: 90, shadowBias: -0.0002 });
-    csm.fade = true; csm.lights.forEach(l => { l.color.set(0xffad62); l.shadow.normalBias = 0.02; }); csmOn = true; sun.visible = false;
+    csm = new CSM({ maxFar: 160, cascades: 3, mode: 'practical', parent: scene, shadowMapSize: 2048, lightDirection: SUN_DIR.clone().negate(), camera, lightIntensity: 3.6, lightNear: 1, lightFar: 420, lightMargin: 90, shadowBias: -0.0002 });
+    csm.fade = true; csm.lights.forEach(l => { l.color.set(0xffad62); l.shadow.normalBias = 0.02; l.shadow.camera.layers.enable(1); }); csmOn = true; sun.visible = false;
   }
   const LIT = m => m && (m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial || m.isMeshToonMaterial);
   function csmSetup(m) {
@@ -403,6 +403,8 @@ export function create(root, api) {
     m.needsUpdate = true; }
   const caustics = makeCaustics(10.5, WIND.uTime); caustics.position.set(L.lake.x, height(L.lake.x, L.lake.y) + 0.12, L.lake.y); scene.add(caustics);
   const waterMat = new THREE.MeshStandardMaterial({ color: REAL ? 0x2a443e : 0x1d5a6e, transparent: true, roughness: 0.04, metalness: 0.1 }); addFresnelAlpha(waterMat, 0.4, 0.04);
+  { const ob = mirror.onBeforeRender; let mf = 0; mirror.onBeforeRender = function (...a) { if ((mf++ & 1) === 0) ob.apply(this, a); }; }   // the reflection is redrawn every other frame
+  const mirrorNear = () => Math.hypot(mirror.position.x - player.pos.x, mirror.position.z - player.pos.z) < 110;
   const water = new THREE.Mesh(lakeGeo, waterMat); water.userData.noAO = true; mirror.userData.noAO = true;
   water.rotation.x = -Math.PI / 2; water.position.copy(mirror.position).y += 0.02; scene.add(water);
 
@@ -1131,6 +1133,7 @@ export function create(root, api) {
     for (const g of gates) { g.open += ((gateOpen(g.r) ? 1 : 0) - g.open) * Math.min(1, dt * 2); g.mat.uniforms.uOpen.value = g.open; g.mat.uniforms.uTime.value = time; }
     lavaPools.forEach((p, i) => p.material.emissiveIntensity = 2.6 + Math.sin(time * 1.6 + i) * 0.7);
     elders.forEach((e, i) => { const ed = Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
+      if (e.cre) e.cre.root.visible = ed < 110;   // a far shrine's elder is not drawn (each is a 14k-triangle skinned model)
       if (e.cre && ed < 70) { e.cre.update(dt, 0); if (ed < 6 && (e.talkT = (e.talkT || 0) - dt) <= 0) { e.talkT = 5 + Math.random() * 3; e.cre.act('talk'); } }
       e.spirit.group.position.y = height(e.pos.x, e.pos.z) + (e.cre ? 0.35 : 0.45 + Math.sin(time * 1.5 + i) * 0.12); e.spirit.halo.rotation.z = time * 0.6; e.spirit.orb.material.emissiveIntensity = 6 + Math.sin(time * 3 + i) * 2; e.rune.rotation.z = time * 0.15; e.spirit.group.lookAt(player.pos.x, e.spirit.group.position.y, player.pos.z); });
     chests.forEach(c => { if (!c.open) c.g.rotation.y = Math.sin(time * 2) * 0.08; });
@@ -1350,8 +1353,9 @@ export function create(root, api) {
       if (m.cre) {
         const C = m.cre;
         if (m.state === 'dead') { if (m.fadeT > 0) { m.fadeT -= dt; C.update(dt, 0); if (m.fadeT <= 0) C.root.visible = false; } continue; }
-        if (m.state === 'hidden' || Math.abs(m.pos.x - player.pos.x) > 120 || Math.abs(m.pos.z - player.pos.z) > 120) { m.prevState = m.state; C.root.visible = false; continue; }
-        C.root.visible = true; C.root.position.copy(m.pos);
+        const md = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z);
+        if (m.state === 'hidden' || md > (m.guardian ? 120 : 90)) { m.prevState = m.state; C.root.visible = false; continue; }
+        C.root.visible = true; if (C.setShadow) C.setShadow(md < 45 || m.guardian); C.root.position.copy(m.pos);
         // face where it walks, or the hero once it is fighting
         const fighting = m.state !== 'idle', fx = fighting ? player.pos.x - m.pos.x : m.mvx || 0, fz = fighting ? player.pos.z - m.pos.z : m.mvz || 0;
         if (m.state !== 'charge' && Math.hypot(fx, fz) > 0.05) { let want = Math.atan2(fx, fz), dy = want - m.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.yaw += dy * Math.min(1, dt * (fighting ? 8 : 4)); }
@@ -1417,20 +1421,26 @@ export function create(root, api) {
     const pix = renderer.getPixelRatio() * (canvas.clientHeight / 500); ambient.material.uniforms.uPix.value = pix; bursts.update(dt, pix);
     patches.forEach(p => p.mesh.visible = Math.abs(p.c.x - player.pos.x) < 150);
     propGroups.forEach(g => g.visible = Math.abs(g.userData.cx - player.pos.x) < 130);
+    // the lake's mirror redraws the world from below the water: only worth it while the lake is close enough to see
+    mirror.visible = mirror.userData.on !== false && mirrorNear();
+    // shadow maps are drawn once a frame, by the first pass that needs them; the mirror and the normals pass for the
+    // ambient occlusion reuse them instead of redrawing every cascade again
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     composer.render();
   }
   const tmpLook = new THREE.Vector3(), tmpOff = new THREE.Vector3(); let csmScanT = 0;
 
   // ---------------- loop with auto quality ----------------
   let slow = 0, quality = LOWSPEC ? 0 : 2, hudT = 0, fAvg = 0.016, resT = 0, resScale = 1;
-  function applyQuality() { setCSM(quality > 0); REALS.setTextureRes(quality === 0); smaa.enabled = quality > 0; renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.visible = quality > 0; gtao.enabled = quality > 0; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (csm) csm.updateFrustums(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
+  function applyQuality() { setCSM(quality > 0); REALS.setTextureRes(quality === 0); smaa.enabled = quality > 0; renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.userData.on = quality > 0; mirror.visible = quality > 0 && mirrorNear(); gtao.enabled = quality > 0; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (csm) csm.updateFrustums(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
   function resize() { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); if (csm) csm.updateFrustums(); }
   const ro = new ResizeObserver(resize); ro.observe(root); if (quality < 2) applyQuality();
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dtReal = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
     // adaptive resolution: at the top quality the render scale eases between 70% and 100% to hold a smooth frame rate
-    if (quality === 2 && !window.NJ3D_NOAUTO) { fAvg = fAvg * 0.95 + dtReal * 0.05; if ((resT += dtReal) > 1.2) { resT = 0; const want = fAvg > 0.019 ? Math.max(0.6, resScale - 0.1) : fAvg < 0.0135 ? Math.min(1, resScale + 0.05) : resScale;
+    if (quality === 2 && !window.NJ3D_NOAUTO) { fAvg = fAvg * 0.95 + dtReal * 0.05; resHold -= dtReal; if ((resT += dtReal) > 2.5) { resT = 0; const want = fAvg > 0.024 ? Math.max(0.6, resScale - 0.15) : fAvg < 0.0175 && resHold <= 0 ? Math.min(1, resScale + 0.1) : resScale;   // each change re-sizes every buffer (a hitch), so it changes seldom: down when slow, up only after 12 s settled
+      if (want < resScale) resHold = 12;
       if (want !== resScale) { resScale = want; renderer.setPixelRatio(pixBase * resScale); resize(); } } }
     if (dtReal > 0.04 && !window.NJ3D_NOAUTO) { slow = slow * 0.97 + 0.03; if (slow > 0.55 && quality > 0) { quality--; slow = 0; applyQuality(); } } else slow *= 0.97;
     if (document.body.classList.contains('learn-open')) { lastT = now; return; }
@@ -1438,14 +1448,19 @@ export function create(root, api) {
     acc += dtReal; let n = 0;
     // the game steps at a fixed 60 a second; each drawn frame shows the hero and the monsters between their last two
     // steps, so on a 90 or 120 Hz screen (or a frame that falls between steps) they glide instead of hopping
+    const pt0 = performance.now();
     while (acc >= STEP && n < 8) { lerpSave(); update(STEP); acc -= STEP; n++; }
+    const pt1 = performance.now();
     if (n === 8) acc = 0;
     lerpApply(acc / STEP);
+    cullInstances(dtReal);
     if (bannerT > 0 && (bannerT -= dtReal) <= 0) $('.w-banner').classList.remove('show', 'big');
     if ((saveT += dtReal) > 3) { saveT = 0; api.savePos(player.pos.x, player.pos.z, player.hp); }
     if ((hudT += dtReal) > 0.2) { hudT = 0; hudUpdate(); drawMap(); }
     render(dtReal); lerpRestore();
+    const pt2 = performance.now(); perf.upd = perf.upd * 0.95 + (pt1 - pt0) * 0.05; perf.ren = perf.ren * 0.95 + (pt2 - pt1) * 0.05; perf.steps = n; perf.dt = perf.dt * 0.95 + dtReal * 50;
   }
+  const perf = { upd: 0, ren: 0, steps: 0, dt: 0 }; let resHold = 0;
   const lerpP = new THREE.Vector3(), lerpNow = new THREE.Vector3(); let lerpOn = false;
   function lerpSave() { lerpP.copy(player.pos); for (const m of mobs) { if (!m._lp) m._lp = new THREE.Vector3(); m._lp.copy(m.pos); } }
   function lerpApply(a) {
@@ -1455,6 +1470,46 @@ export function create(root, api) {
   }
   function lerpRestore() { if (!lerpOn) return; lerpOn = false; player.pos.copy(lerpNow); for (const m of mobs) if (m._ln) m.pos.copy(m._ln); }
 
+  // ---------- distance culling of the scattered trees, rocks and props ----------
+  // they are instanced across the whole map, and drawing every one each frame (and again for each shadow cascade) came
+  // to millions of triangles. Every few tenths of a second each instanced set keeps only the copies near the hero; the
+  // dusty haze hides what lies past them. A set's outline shares its instance buffer, so the two move together.
+  const CULL = [], culled = new Set(); let scanT = 99;
+  function cullScan() {   // models load in the background, so new sets are picked up as they arrive
+    const byBuf = new Map();
+    scene.traverse(o => { if (o.isInstancedMesh && o.count >= 8 && !culled.has(o.instanceMatrix)) { const k = o.instanceMatrix; if (!byBuf.has(k)) byBuf.set(k, []); byBuf.get(k).push(o); } });
+    for (const [buf, list] of byBuf) {
+      culled.add(buf); const n = list[0].count, src = buf.array.slice(0, n * 16), col = list[0].instanceColor ? list[0].instanceColor.array.slice(0, n * 3) : null;
+      const P = new Float32Array(n * 2); for (let i = 0; i < n; i++) { P[i * 2] = src[i * 16 + 12]; P[i * 2 + 1] = src[i * 16 + 14]; }
+      list.forEach(o => { if (!o.boundingSphere) o.computeBoundingSphere(); });
+      // shadows: every cascade would draw every kept copy again, so a set's shadow comes from a twin that holds only the
+      // copies close to the hero and is seen by the shadow cameras alone (layer 1); far copies are drawn without one
+      const shadows = [];
+      for (const o of list) if (o.castShadow && o.parent) { const t = new THREE.InstancedMesh(o.geometry, o.material, n); t.layers.set(1); t.castShadow = true; t.receiveShadow = false;
+        if (o.customDepthMaterial) t.customDepthMaterial = o.customDepthMaterial; t.position.copy(o.position); t.quaternion.copy(o.quaternion); t.scale.copy(o.scale); t.frustumCulled = false; t.count = 0; o.parent.add(t); o.castShadow = false; shadows.push(t); }
+      CULL.push({ list, buf, n, src, col, P, shadows });
+    }
+    return byBuf.size;
+  }
+  let cullT = 1, cullX = 1e9, cullZ = 1e9;
+  function cullInstances(dt, force) {
+    if ((scanT += dt) > 3) { scanT = 0; if (cullScan()) force = true; }
+    if (!CULL.length) return; cullT += dt;
+    const px = player.pos.x, pz = player.pos.z; if (!force && (cullT < 0.35 || Math.hypot(px - cullX, pz - cullZ) < 3)) return;
+    cullT = 0; cullX = px; cullZ = pz; const R = quality === 0 ? 120 : quality === 1 ? 150 : 185, R2 = R * R;
+    for (const c of CULL) {
+      const a = c.buf.array, ca = c.col && c.list[0].instanceColor ? c.list[0].instanceColor.array : null; let k = 0;
+      for (let i = 0; i < c.n; i++) { const dx = c.P[i * 2] - px, dz = c.P[i * 2 + 1] - pz; if (dx * dx + dz * dz > R2) continue;
+        a.set(c.src.subarray(i * 16, i * 16 + 16), k * 16); if (ca) ca.set(c.col.subarray(i * 3, i * 3 + 3), k * 3);
+        k++; }
+      c.buf.needsUpdate = true; if (ca) c.list[0].instanceColor.needsUpdate = true;
+      for (const o of c.list) o.count = k;
+      if (c.shadows.length) { const SR2 = (quality === 2 ? 75 : 55) ** 2; let j = 0; const sa = c.shadows[0].instanceMatrix.array;
+        for (let i = 0; i < c.n; i++) { const dx = c.P[i * 2] - px, dz = c.P[i * 2 + 1] - pz; if (dx * dx + dz * dz > SR2) continue; sa.set(c.src.subarray(i * 16, i * 16 + 16), j * 16); j++; }
+        c.shadows.forEach((t, q) => { if (q) t.instanceMatrix.array.set(sa.subarray(0, j * 16)); t.count = j; t.instanceMatrix.needsUpdate = true; }); }
+    }
+  }
+  cullInstances(0, true);
   mark('ready');
   return {
     start() { if (running) return; running = true; lastT = 0; resize(); hudUpdate(); raf = requestAnimationFrame(frame); canvas.focus && canvas.focus(); },
@@ -1473,6 +1528,6 @@ export function create(root, api) {
     warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
     _t: { qaCam(c) { qaCam = c || null; }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get quality() { return quality; },
-      get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, get walkBVH() { return walkBVH; }, surfaceAt, height, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes }
+      get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, get walkBVH() { return walkBVH; }, surfaceAt, height, ARCH, solids, vfx, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes, scene, renderer, camera, perf }
   };
 }
