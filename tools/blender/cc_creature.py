@@ -285,7 +285,7 @@ if MODE == 'snake':
     def wave(t, per, amp, lift=0.0):
         r = {}
         for i, n in enumerate(TN):   # a wave from the root to the tail tip, growing toward the tail
-            ph = TAU * (t / per - i / 5.0); a = amp * (0.55 + 0.6 * i / NT)
+            ph = TAU * (t / per - i / 3.4); a = amp * (0.6 + 0.7 * i / NT)
             r[n] = [(Z, a * sn(ph)), (tuple(side), lift * sn(ph + 1.2))]
         for i, n in enumerate(NK):   # the raised neck answers the body's sway and the head stays steady on the prey
             r[n] = [(Z, -0.5 * amp * sn(TAU * t / per + 1.0 + i * 0.6))]
@@ -295,7 +295,7 @@ if MODE == 'snake':
         r = wave(t, 3.0, 0.05); r['neck'] += [(tuple(side), 0.04 * sn(TAU * t / 1.5))]
         return r, {'root': (0, 0, 0.004 * H * sn(TAU * t / 1.5))}
     def walk(t):
-        r = wave(t, 1.2, 0.27, 0.04); return r, {'root': tuple(side * (0.03 * H * sn(TAU * t / 1.2)))}
+        r = wave(t, 1.2, 0.4, 0.05); return r, {'root': tuple(side * (0.03 * H * sn(TAU * t / 1.2)))}
     def attack(t):
         k = min(1, t / 0.35); l = max(0, min(1, (t - 0.35) / 0.12)); b = max(0, min(1, (t - 0.55) / 0.35)); back = k * (1 - l); st = l * (1 - b)
         r = wave(t, 0.9, 0.06)

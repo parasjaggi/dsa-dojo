@@ -53,7 +53,7 @@ function material(kind, inst, toon, detail, cel, maps) {
   if (S.wisp) P.vertexColors = true;   // only the alpha is used: it holds the cut
   const mat = toon ? new THREE.MeshToonMaterial({ ...P, gradientMap: ramp || (ramp = toonRamp()) })
     : new THREE.MeshStandardMaterial({ ...P, roughness: src ? src.roughness : S.r, metalness: src ? src.metalness : S.m, envMapIntensity: src ? 1.2 : 0.8 });
-  if (src && kind === 'cloth' && !toon) { mat.metalness = 0; mat.metalnessMap = null; mat.roughnessMap = null; mat.roughness = 0.88; mat.envMapIntensity = 0.6; }   // a modelled robe is cloth, never polished metal
+  if (src && kind === 'cloth' && !toon) { mat.metalness = 0; mat.metalnessMap = null; mat.roughnessMap = null; mat.roughness = 0.94; mat.envMapIntensity = 0.32; if ("sheen" in mat) { mat.sheen = 0.35; mat.sheenColor = new THREE.Color(0x3a3530); mat.sheenRoughness = 0.7; } }   // a modelled robe is cloth, never polished metal
   if (S.both || (src && src.side === THREE.DoubleSide)) mat.side = THREE.DoubleSide;
   const relief = !maps && !toon && detail && S.set && TEX[S.set];
   mat.onBeforeCompile = sh => {
@@ -71,7 +71,7 @@ function material(kind, inst, toon, detail, cel, maps) {
     sh.fragmentShader = 'uniform mat3 uHue; uniform float uFlash, uGlow; uniform vec3 uFlashCol;\n' + (relief ? 'uniform sampler2D uRel; uniform float uRelK, uRelB;' + PARS : '') + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = clamp(uHue * diffuseColor.rgb, 0.0, 1.0);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (src ? ' roughnessFactor = max(roughnessFactor, 0.45);' : ''))   // sculpted armour reads as worn metal, not chrome
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uGlow + uFlashCol * uFlash;' +
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uGlow + uFlashCol * uFlash * (uFlashCol.g < 0.5 ? 0.12 + 1.5 * pow(1.0 - clamp(dot(normal, normalize(-vViewPosition)), 0.0, 1.0), 2.0) : 1.0);   // a wind-up glows red round the rim, a hit flashes the whole body' +
         (src ? '\n totalEmissiveRadiance += vec3(1.0, 0.69, 0.44) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * 0.25;' : ''))   // a warm rim, so dark armour never turns into a cut-out
       .replace('#include <normal_fragment_maps>', relief ? `#include <normal_fragment_maps>
         { vec3 w = pow(abs(normalize(vBindN)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 p = vBind * uRelK;
