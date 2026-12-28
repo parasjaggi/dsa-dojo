@@ -85,7 +85,10 @@ function material(kind, inst, toon, detail, cel, maps) {
 // make one creature. opts: hue (degrees), height (metres), toon, detail (surface relief), shadows
 export function makeCreature(gltf, opts = {}) {
   const root = new THREE.Group(), body = SU.clone(gltf.scene); root.add(body);
-  const inst = { hue: { value: hueMatrix(opts.hue || 0) }, flash: { value: 0 }, flashCol: { value: new THREE.Color(1, 1, 1) } };
+  // a sculpted (cc.) model keeps its own colours: a hue turn made for the painted body plans would turn its brown
+  // cloth coral or its steel green, so only the hand-painted creatures take the region's hue
+  let sculpted = false; gltf.scene.traverse(o => { if (o.isMesh && [].concat(o.material).some(m => /^cc\./.test(m.name || '') && m.map)) sculpted = true; });
+  const inst = { hue: { value: hueMatrix(sculpted && !opts.toon ? 0 : opts.hue || 0) }, flash: { value: 0 }, flashCol: { value: new THREE.Color(1, 1, 1) } };
   const mats = {};
   body.traverse(o => {
     if (!o.isMesh) return;
@@ -123,7 +126,7 @@ export function makeCreature(gltf, opts = {}) {
       mixer.update(dt);
     },
     setFlash(v, r = 1, g = 1, b = 1) { inst.flash.value = v; inst.flashCol.value.setRGB(r, g, b); },
-    setHue(deg) { inst.hue.value = hueMatrix(deg); },
+    setHue(deg) { inst.hue.value = hueMatrix(sculpted && !opts.toon ? 0 : deg); },
     get dead() { return dead; }
   };
   return C;

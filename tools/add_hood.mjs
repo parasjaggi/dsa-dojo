@@ -97,7 +97,7 @@ const hoodTris = idx.length / 3;
 const sayaNode = R.listNodes().find(n => n.getName() === 'saya'); if (sayaNode) for (const p of sayaNode.getMesh().listPrimitives()) {
   const P = p.getAttribute('POSITION'), e = []; for (let i = 0; i < P.getCount(); i++) { P.getElement(i, e); verts.push({ p: V(e[0], e[1], e[2]).applyMatrix4(D), bone: 'chest', mat: 'cc.saya' }); } }
 const torso = verts.filter(v => /^(chest|spine|neck|upperarm\.[LR])$/.test(v.bone) && Math.abs(v.p.x) < 0.26 && v.mat !== 'armor.armor').map(v => v.p);
-const NA = 48, yTop = neckP.y - 0.055, LEN_B = 0.34, LEN_F = 0.16, MR = 10, MS = 40;
+const NA = 48, yTop = neckP.y - 0.055, LEN_B = 0.27, LEN_F = 0.16, MR = 10, MS = 40;
 const reachAt = (y, phi) => { let r = 0.1; for (const q of torso) { if (Math.abs(q.y - y) > 0.035) continue; const dx = q.x, dz = q.z - neckP.z, a = Math.atan2(dx, dz);
   if (Math.abs(Math.atan2(Math.sin(a - phi), Math.cos(a - phi))) < 0.16) r = Math.max(r, Math.hypot(dx, dz)); } return r; };
 // it drapes from the left of the back, across the back and over the right shoulder to the right of the chest, the way
@@ -108,9 +108,10 @@ for (let r = 0; r <= MR; r++) {
   for (let s = 0; s <= MS; s++) {
     const u = s / MS, phi = PH0 + (PH1 - PH0) * u, back = 0.5 - 0.5 * Math.cos(phi);   // 0 at the front, 1 at the back
     const len = (LEN_F + (LEN_B - LEN_F) * back) * (1 + 0.1 * Math.sin(phi * 5 + 1.3)), y = yTop - len * v;   // a ragged, uneven hem
-    // from the neck outward and down over the shoulder: never closer to the body than the step before, so it drapes
-    let rr = Math.max(v === 0 ? 0.13 : prevR[s] + 0.006, reachAt(y, phi) + 0.028); prevR[s] = rr;
-    rr += (0.008 + 0.03 * v) * Math.sin(phi * 9 + 0.6) * (0.5 + 0.5 * back);          // sculpted folds, deeper towards the hem
+    // from the neck outward and down over the shoulder; below the shoulder it falls back in toward the body (a little each
+    // row), so the back reads as hanging cloth over the scabbard, not a board standing off it
+    const reach = reachAt(y, phi) + 0.024; let rr = v === 0 ? Math.max(0.13, reach) : Math.max(reach, prevR[s] - 0.012); prevR[s] = rr;
+    rr += (0.01 + 0.036 * v) * Math.sin(phi * 11 + 0.6 + 1.5 * v) * (0.5 + 0.5 * back) + 0.012 * v * Math.sin(phi * 4.3 + 2);   // sculpted folds, deeper and twisting toward the hem
     const p = V(neckP.x + Math.sin(phi) * rr, y, neckP.z + Math.cos(phi) * rr);
     // the shoulder edges ride partly with the upper arms, so a raised arm lifts the cloth instead of cutting through it
     const side = Math.sin(phi), wa = 0.45 * smooth(0.55, 0.95, Math.abs(side)) * smooth(0.0, 0.5, v);

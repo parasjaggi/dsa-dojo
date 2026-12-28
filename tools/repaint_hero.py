@@ -77,10 +77,12 @@ for sfx in ('', '_1k'):
     a = a * (1 - s2) + np.array([255, 225, 0], np.float32) * s2  # linen: rough, no metal
     Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(p, quality=92)
     # head: the mask and the lash line
-    p = os.path.join(hero, 'head_albedo' + sfx + '.jpg'); im = Image.open(p); S = im.size; mm = mask(maskT, S, 3)
+    p = os.path.join(hero, 'head_albedo' + sfx + '.jpg'); im = Image.open(p); S = im.size
+    # the mask grows a few pixels past its own triangles to hide the seams, but never into the skin's islands
+    skinA = mask(tris(hs, lambda i: True), S, 0); mm = np.maximum(mask(maskT, S, 0), mask(maskT, S, 3) * (1 - skinA))
     a = np.asarray(im.convert('RGB'), np.float32); n = (rng.random(a.shape[:2]) - 0.5)[..., None] * 6
     a = a * (1 - mm[..., None]) + (np.array([46, 44, 47], np.float32) + n) * mm[..., None]
-    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); im = darken(im, mask(lash, S, 1), 0.38); im.save(p, quality=92)
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); im = darken(im, mask(lash, S, 0) * skinA, 0.45); im.save(p, quality=92)
     p = os.path.join(hero, 'head_normal' + sfx + '.jpg'); im = flat(Image.open(p), mm, (128, 128, 255)); im.save(p, quality=92)
     p = os.path.join(hero, 'head_orm' + sfx + '.jpg'); im = flat(Image.open(p), mm, (255, 220, 0)); im.save(p, quality=92)
 print('repainted', hero)
