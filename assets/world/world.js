@@ -1223,7 +1223,12 @@ export function create(root, api) {
     fogColor.lerp(tmp3.set(r ? fogOf(r.biome) : FOG0), Math.min(1, dt * 0.8)); scene.fog.color.copy(fogColor); if (!REAL) sky.material.uniforms.uHorizon.value.copy(fogColor);
 
     // monsters
-    if (mode === 'explore') for (const m of mobs) mobUpdate(m, dt);
+    // monsters far from the hero (most of the map) wait where they are: thinking, path-finding and colliding for all of
+    // them every step made the browser stop to clean up memory several times a second. Their respawn clocks still run.
+    if (mode === 'explore') for (const m of mobs) {
+      if (Math.abs(m.pos.x - player.pos.x) > 95 || Math.abs(m.pos.z - player.pos.z) > 95) { if (m.state === 'dead' && !m.guardian) m.respawn -= dt; continue; }
+      mobUpdate(m, dt);
+    }
   }
   const tmp3 = new THREE.Color();
   // ---------------- physics: Jolt for the hero's ragdoll and the crates and barrels by the houses ----------------
@@ -1262,10 +1267,11 @@ export function create(root, api) {
   }, 1200);
   // head for (tx, tz) along a Detour path when the navigation mesh is ready, else straight; result in steerOut
   function steer(m, tx, tz, speed, dt) {
-    if (nav) {
+    // a route is worth finding only for a monster closing in on the hero; one wandering near its home walks straight
+    if (nav && m.state === 'chase') {
       m.pathT = (m.pathT || 0) - dt; m.pathGoal = m.pathGoal || new THREE.Vector2(1e9, 0);
       if (m.pathT <= 0 || Math.hypot(tx - m.pathGoal.x, tz - m.pathGoal.y) > 1.5) {
-        m.pathT = 0.35 + Math.random() * 0.25; m.pathGoal.set(tx, tz);
+        m.pathT = 0.5 + Math.random() * 0.3; m.pathGoal.set(tx, tz);
         navA.x = m.pos.x; navA.y = m.pos.y; navA.z = m.pos.z; navB.x = tx; navB.y = height(tx, tz); navB.z = tz;
         m.path = nav.path(navA, navB); m.pathI = 1;
       }
@@ -1500,13 +1506,13 @@ export function create(root, api) {
     for (const c of CULL) {
       const a = c.buf.array, ca = c.col && c.list[0].instanceColor ? c.list[0].instanceColor.array : null; let k = 0;
       for (let i = 0; i < c.n; i++) { const dx = c.P[i * 2] - px, dz = c.P[i * 2 + 1] - pz; if (dx * dx + dz * dz > R2) continue;
-        a.set(c.src.subarray(i * 16, i * 16 + 16), k * 16); if (ca) ca.set(c.col.subarray(i * 3, i * 3 + 3), k * 3);
+        for (let q = 0, i16 = i * 16, k16 = k * 16; q < 16; q++) a[k16 + q] = c.src[i16 + q]; if (ca) { ca[k * 3] = c.col[i * 3]; ca[k * 3 + 1] = c.col[i * 3 + 1]; ca[k * 3 + 2] = c.col[i * 3 + 2]; }
         k++; }
       c.buf.needsUpdate = true; if (ca) c.list[0].instanceColor.needsUpdate = true;
       for (const o of c.list) o.count = k;
       if (c.shadows.length) { const SR2 = (quality === 2 ? 75 : 55) ** 2; let j = 0; const sa = c.shadows[0].instanceMatrix.array;
-        for (let i = 0; i < c.n; i++) { const dx = c.P[i * 2] - px, dz = c.P[i * 2 + 1] - pz; if (dx * dx + dz * dz > SR2) continue; sa.set(c.src.subarray(i * 16, i * 16 + 16), j * 16); j++; }
-        c.shadows.forEach((t, q) => { if (q) t.instanceMatrix.array.set(sa.subarray(0, j * 16)); t.count = j; t.instanceMatrix.needsUpdate = true; }); }
+        for (let i = 0; i < c.n; i++) { const dx = c.P[i * 2] - px, dz = c.P[i * 2 + 1] - pz; if (dx * dx + dz * dz > SR2) continue; for (let q = 0, i16 = i * 16, j16 = j * 16; q < 16; q++) sa[j16 + q] = c.src[i16 + q]; j++; }
+        c.shadows.forEach((t, q) => { if (q) { const ta = t.instanceMatrix.array; for (let z = 0; z < j * 16; z++) ta[z] = sa[z]; } t.count = j; t.instanceMatrix.needsUpdate = true; }); }
     }
   }
   cullInstances(0, true);

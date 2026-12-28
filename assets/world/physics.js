@@ -26,8 +26,9 @@ export async function createPhysics(height) {
   }
   // the ground as a static triangle patch, made once per 16 m cell when something physical arrives there
   const grounds = new Set();
+  let lastCell = '';
   function groundAt(x, z) {
-    const C = 16, gx = Math.floor(x / C), gz = Math.floor(z / C);
+    const C = 16, gx = Math.floor(x / C), gz = Math.floor(z / C); if (gx * 100003 + gz === lastCell) return; lastCell = gx * 100003 + gz;   // same 16 m cell as last time: nothing new to build
     for (let a = gx - 1; a <= gx + 1; a++) for (let c = gz - 1; c <= gz + 1; c++) {
       const key = a + ',' + c; if (grounds.has(key)) continue; grounds.add(key);
       const tl = new Jolt.TriangleList(), S = 2, n = C / S, x0 = a * C, z0 = c * C, P = (i, j) => V(x0 + i * S, height(x0 + i * S, z0 + j * S), z0 + j * S);
@@ -130,10 +131,14 @@ export async function createPhysics(height) {
     for (const p of Object.values(rag.parts)) { bi.RemoveBody(p.b.GetID()); bi.DestroyBody(p.b.GetID()); }
     rag = null;
   }
+  const stepPos = new Jolt.RVec3(0, 0, 0), stepRot = new Jolt.Quat(0, 0, 0, 1);
   function step(dt, playerPos) {
-    if (playerPos) { groundAt(playerPos.x, playerPos.z); bi.MoveKinematic(playerBody.GetID(), RV(playerPos.x, playerPos.y + 0.95, playerPos.z), new Jolt.Quat(0, 0, 0, 1), Math.max(dt, 1 / 120)); }
+    // the kinematic capsule's target is written into one reused position and rotation: a new Jolt vector each step
+    // was never freed (WebAssembly memory) and gave the browser garbage to clean up 60 times a second
+    if (playerPos) { groundAt(playerPos.x, playerPos.z); stepPos.Set(playerPos.x, playerPos.y + 0.95, playerPos.z); bi.MoveKinematic(playerBody.GetID(), stepPos, stepRot, Math.max(dt, 1 / 120)); }
     jolt.Step(Math.min(dt, 1 / 30), dt > 1 / 55 ? 2 : 1);
-    for (const p of props) { const P = p.b.GetPosition(), R = p.b.GetRotation(); p.mesh.position.set(P.GetX(), P.GetY(), P.GetZ()); p.mesh.quaternion.set(R.GetX(), R.GetY(), R.GetZ(), R.GetW()); }
+    // only a crate or barrel that is still moving needs its mesh moved; a resting one would make two throwaway wrappers a step
+    for (const p of props) { if (!p.b.IsActive()) continue; const P = p.b.GetPosition(), R = p.b.GetRotation(); p.mesh.position.set(P.GetX(), P.GetY(), P.GetZ()); p.mesh.quaternion.set(R.GetX(), R.GetY(), R.GetZ(), R.GetW()); }
   }
   return { Jolt, step, staticBox, addProp, impulse, shove, ragdollStart, ragdollApply, ragdollStop, get ragdoll() { return !!rag; }, props };
 }
