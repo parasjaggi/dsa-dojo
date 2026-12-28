@@ -55,6 +55,7 @@ function material(kind, inst, toon, detail, cel, maps) {
     : new THREE.MeshStandardMaterial({ ...P, roughness: src ? src.roughness : S.r, metalness: src ? src.metalness : S.m, envMapIntensity: src ? 1.2 : 0.8 });
   if (src && kind === 'cloth' && !toon) { mat.metalness = 0; mat.metalnessMap = null; mat.roughnessMap = null; mat.roughness = 0.94; mat.envMapIntensity = 0.32; if ("sheen" in mat) { mat.sheen = 0.35; mat.sheenColor = new THREE.Color(0x3a3530); mat.sheenRoughness = 0.7; } }   // a modelled robe is cloth, never polished metal
   if (S.both || (src && src.side === THREE.DoubleSide)) mat.side = THREE.DoubleSide;
+  if (src && src.transparent) { mat.transparent = true; mat.depthWrite = false; }   // see-through insect wings: blended over the body, never hiding what is behind them
   const relief = !maps && !toon && detail && S.set && TEX[S.set];
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uHue: inst.hue, uFlash: inst.flash, uFlashCol: inst.flashCol, uGlow: { value: S.glow || 0 } });
@@ -97,7 +98,7 @@ export function makeCreature(gltf, opts = {}) {
       if (/^cc\./.test(m.name || '') && m.map) { const k = m.name; return mats[k] || (mats[k] = material(k.split('.')[1].replace(/\d+$/, ''), inst, opts.toon, opts.detail, opts.cel, { src: m })); }
       const k = (m.name || 'skin').split('.')[0]; return mats[k] || (mats[k] = material(k, inst, opts.toon, opts.detail, opts.cel, gltf.userData.maps)); });
     o.material = Array.isArray(o.material) ? nm : nm[0];
-    o.castShadow = opts.shadows !== false; o.receiveShadow = true; o.frustumCulled = false;
+    o.castShadow = opts.shadows !== false && !(Array.isArray(o.material) ? o.material : [o.material]).some(m => m.transparent); o.receiveShadow = true; o.frustumCulled = false;
   });
   if (opts.toon || opts.cel) addOutlines(body, opts.cel ? 0.012 : 0.02, 0x0a0a12);
   // stand it on its feet at the wanted size

@@ -2,6 +2,8 @@
 <style>body{margin:0;background:#000}canvas{display:block}</style></head><body><script type="module">
 // Monster preview in the game's own golden-hour light (PR 4): ?k=demon,demon_df shows the creatures side by side,
 // with the game's materials, the golden-hour sky, a sandstone floor and a rim light from behind.
+// Also: az turns the camera round the creatures (radians), ry turns them, cx/fov frame the shot; the game's cool indigo
+// fill light from opposite the sun is in, so a creature seen against the sun looks as it does in the world.
 import * as THREE from 'three';
 import * as REALS from '../../assets/world/realistic.js';
 import { KINDS, loadCreature, makeCreature } from '../../assets/world/creatures.js';
@@ -12,17 +14,17 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, innerWidt
 await REALS.loadRealistic(false);
 scene.background = PORT ? null : REALS.sky; const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.45;
 const sun = new THREE.DirectionalLight(0xffad62, 3.6); sun.position.copy(REALS.sunDir).multiplyScalar(12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
-scene.add(new THREE.HemisphereLight(0x4656b8, 0x8a5a34, 0.9));
+scene.add(new THREE.HemisphereLight(0x4656b8, 0x8a5a34, 0.9)); { const SD = REALS.sunDir; const fill = new THREE.DirectionalLight(0x5a6ad8, 0.5); fill.position.copy(SD).multiplyScalar(-1).setY(Math.abs(SD.y) + 0.4); scene.add(fill); }
 const rim = new THREE.DirectionalLight(0x9ad8ff, 2.2); rim.position.set(0, 4, -8); scene.add(rim);   // a cool rim from behind, as the game's monsters get
 const g = new THREE.Mesh(new THREE.CircleGeometry(30, 64), REALS.sandstonePBR(new THREE.MeshStandardMaterial({ color: 0xe8d2bc, roughness: 1 }))); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; if (!PORT) scene.add(g);
 const made = [];
 for (let i = 0; i < kinds.length; i++) {
   const gl = await loadCreature(kinds[i]); if (!gl) continue;
-  const c = makeCreature(gl, { height: +(q.get('h') || 2.6), detail: true }); c.root.position.x = (i - (kinds.length - 1) / 2) * 2.4; c.root.rotation.y = yaw * (i ? -1 : 1); scene.add(c.root);
-  if (anim === 'walk') c.walkSpeed = 1.6; else if (anim !== 'idle') c.act(anim); made.push(c);
+  const c = makeCreature(gl, { height: +((q.get('h') || '2.6').split(',')[i] || q.get('h') || 2.6), detail: true }); c.root.position.x = (i - (kinds.length - 1) / 2) * 2.4; c.root.rotation.y = yaw * (i ? -1 : 1); scene.add(c.root);
+  if (q.get('ry')) c.root.rotation.y = +q.get('ry'); if (anim === 'walk') c.walkSpeed = 1.6; else if (anim !== 'idle') c.act(anim); made.push(c);
 }
 for (let i = 0; i < Math.round(+(q.get('t') || 1.3) * 30); i++) for (const c of made) c.update(1 / 30, c.walkSpeed || 0);
-cam.position.set(0, +(q.get('ch') || 1.5), +(q.get('cz') || 7.5)); cam.lookAt(0, +(q.get('cy') || 1.35), 0);
+{ const az = +(q.get('az') || 0), R = +(q.get('cz') || 7.5); cam.position.set(Math.sin(az) * R, +(q.get('ch') || 1.5), Math.cos(az) * R); } cam.lookAt(+(q.get('cx') || 0), +(q.get('cy') || 1.35), 0); if (q.get('fov')) { cam.fov = +q.get('fov'); cam.updateProjectionMatrix(); }
 if (PORT) {   // a boss portrait
   const key = new THREE.DirectionalLight(0xffe2c0, 2.2); key.position.set(3, 4, 8); scene.add(key);   // the creature alone, framed tight, on a clear background
   const bb = new THREE.Box3(); for (const c of made) { c.root.updateMatrixWorld(true); c.root.traverse(o => { if (o.isSkinnedMesh) { o.computeBoundingBox(); const b = o.boundingBox.clone().applyMatrix4(o.matrixWorld); bb.union(b); } else if (o.isMesh) bb.expandByObject(o); }); }
