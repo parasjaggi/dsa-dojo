@@ -126,6 +126,7 @@ export function makeCreature(gltf, opts = {}) {
       mixer.update(dt);
     },
     setFlash(v, r = 1, g = 1, b = 1) { inst.flash.value = v; inst.flashCol.value.setRGB(r, g, b); },
+    setShadow(on) { if (root.userData.sh === on) return; root.userData.sh = on; body.traverse(o => { if (o.isMesh && o.userData.cs === undefined) o.userData.cs = o.castShadow; if (o.isMesh) o.castShadow = on && o.userData.cs; }); },
     setHue(deg) { inst.hue.value = hueMatrix(sculpted && !opts.toon ? 0 : deg); },
     get dead() { return dead; }
   };
