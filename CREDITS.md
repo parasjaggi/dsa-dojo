@@ -10,7 +10,10 @@ Third-party art used in Dojo World. Everything else is made for this project.
 
 Changed for the game: reduced to under 16k triangles, 1K textures, rigged with a new skeleton and skin weights, animated
 (`tools/blender/cc_creature.py`, `tools/blender/build_creature.sh`); the wasp re-textured to dark bronze; the boss
-cards are new renders of these models.
+cards are new renders of these models. Later polish: the humanoids re-weighted with bone-heat skin weights
+(`tools/monster_weights.mjs`, `tools/blender/heat_weights.py`), the assassin's colour map brightened, the wasp's wings
+made translucent with an alpha from their own veins, and the colossus's smeared cape and back triangles given new UVs
+(`tools/polish_monsters.mjs`).
 
 - **The Oni (horned ogre):** "HELLFORGED BEHEMOTH // The Infernal Titan" (https://sketchfab.com/3d-models/hellforged-behemoth-the-infernal-titan-15974ef004ff4df680a22cd30b2a90c0) by 6 (Atahan3D) (https://sketchfab.com/Atahan3D), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).
 - **The Colossus (giant dark knight):** "VARKHEN // The Obsidian Oathbreaker" (https://sketchfab.com/3d-models/varkhen-the-obsidian-oathbreaker-c06ecee8c0094af0a7ed643b261a2ca5) by 6 (Atahan3D) (https://sketchfab.com/Atahan3D), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).

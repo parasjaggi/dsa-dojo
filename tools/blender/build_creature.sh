@@ -13,6 +13,11 @@
 #   elder    old sage    humanoid 14000 1024 0 1.85 cloth  Breathing_Idle / Walking / talk: Standing_Idle / Hit_Reaction / Dying
 #   wolf     hound       quad 16000 1024 0 1.6 skin;  chimera flame bull quad 16000 1024 90 2.0 skin
 #   serpent  snake       snake 14000 1024 90 1.4 skin; swarm wasp wasp 12000 1024 90 0.9 armor 1.1 (TINT=0.3,0.62,0.5,0.38)
+# Then, on the built glbs (art polish):
+#   oni knight colossus assassin demon wraith: tools/monster_weights.mjs dump -> tools/blender/heat_weights.py -> apply (6 passes)
+#   then tools/polish_monsters.mjs assassin (assassin.glb), colossus (colossus.glb) and swarm (swarm.glb)
+#   then tools/monster_rig_fix.sh oni / knight / colossus / assassin / wraith (mesh onto rig, arm joints fitted, capes,
+#   robes and weapons weighted; check with tools/monster_motion.mjs + tools/blender/render_motion.py + tools/motion_sheet.mjs)
 set -e
 N=$1; B=${BLENDER_PY:-python3}; T=$(cd "$(dirname "$0")/.." && pwd); O=${OUT:-/tmp/cc}; mkdir -p $O
 GT=${GLTF_TRANSFORM:-npx gltf-transform}
