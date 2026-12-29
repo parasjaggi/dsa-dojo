@@ -16,6 +16,8 @@
 # Then, on the built glbs (art polish):
 #   oni knight colossus assassin demon wraith: tools/monster_weights.mjs dump -> tools/blender/heat_weights.py -> apply (6 passes)
 #   then tools/polish_monsters.mjs assassin (assassin.glb), colossus (colossus.glb) and swarm (swarm.glb)
+#   then tools/monster_rig_fix.sh oni / knight / colossus / assassin / wraith (mesh onto rig, arm joints fitted, capes,
+#   robes and weapons weighted; check with tools/monster_motion.mjs + tools/blender/render_motion.py + tools/motion_sheet.mjs)
 set -e
 N=$1; B=${BLENDER_PY:-python3}; T=$(cd "$(dirname "$0")/.." && pwd); O=${OUT:-/tmp/cc}; mkdir -p $O
 GT=${GLTF_TRANSFORM:-npx gltf-transform}
