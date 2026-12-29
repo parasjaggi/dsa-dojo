@@ -24,10 +24,13 @@ export function loadHeroMaps(low = false) {
   const R = ['body', 'armor', 'head'];
   // the hair cards' strand mask (fine tapered strands), read through the cards' second UV set
   const strand = LOAD.track(L.loadAsync(base + 'strand_alpha.png').then(t => { t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 1; t.anisotropy = 8; return t; }));
-  heroMaps = Promise.all([...R.flatMap(r => [ld(r + '_albedo' + sfx, true), ld(r + '_normal' + sfx), ld(r + '_orm' + sfx), ld(r + '_glow' + sfx, true)]), det('weave'), det('grain'), det('brushed'), strand])
+  // the gear set (polish PR 2): the gloves, the boots and the shoulder mantle at an even texel density; no glow map
+  const gear = ['albedo', 'normal', 'orm'].map(k => ld('gear_' + k + sfx, k === 'albedo'));
+  heroMaps = Promise.all([...R.flatMap(r => [ld(r + '_albedo' + sfx, true), ld(r + '_normal' + sfx), ld(r + '_orm' + sfx), ld(r + '_glow' + sfx, true)]), det('weave'), det('grain'), det('brushed'), strand, ...gear])
     .then(a => { const M = { low }; R.forEach((r, i) => { M[r] = { albedo: a[i * 4], normal: a[i * 4 + 1], orm: a[i * 4 + 2], glow: a[i * 4 + 3] }; }); M.detail = { weave: a[12], grain: a[13], brushed: a[14] }; M.strand = a[15];
+      M.gear = { albedo: a[16], normal: a[17], orm: a[18], glow: null };
       // the hero opens with 1K maps; a capable device swaps in the 2K ones a few seconds later, in place
-      if (!low) setTimeout(() => R.forEach(r => ['albedo', 'normal', 'orm', 'glow'].forEach(k => { const im = new Image(); im.decoding = 'async'; im.onload = () => { const t = M[r][k]; t.image = im; t.needsUpdate = true; }; im.src = base + r + '_' + k + '.jpg'; })), 6000);
+      if (!low) setTimeout(() => [...R, 'gear'].forEach(r => ['albedo', 'normal', 'orm', 'glow'].forEach(k => { const t = M[r][k]; if (!t) return; const im = new Image(); im.decoding = 'async'; im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = base + r + '_' + k + '.jpg'; })), 6000);
       return M; });
   return heroMaps;
 }
@@ -44,14 +47,17 @@ const SURF = {
   accent: { detail: 'weave', scale: 38, k: 0.5, phys: m => { m.sheen = 1; m.sheenColor = new THREE.Color(0xc04848); m.sheenRoughness = 0.5; } },
   skin: { detail: null, phys: m => { m.sheen = 0.35; m.sheenColor = new THREE.Color(0xffb8a0); m.sheenRoughness = 0.6; m.envMapIntensity = 0.7; } },
   // polish PR: dark leather gloves (the hands) and a woven cloth half-mask
-  glove: { detail: 'grain', scale: 46, k: 0.9, phys: m => { m.clearcoat = 0.2; m.clearcoatRoughness = 0.45; m.envMapIntensity = 0.8; } },
-  mask: { detail: 'weave', scale: 60, k: 1.0, phys: m => { m.sheen = 0.6; m.sheenColor = new THREE.Color(0x3a3a40); m.sheenRoughness = 0.6; m.envMapIntensity = 0.5; } },
+  glove: { detail: 'grain', scale: 30, k: 0.6, phys: m => { m.clearcoat = 0.2; m.clearcoatRoughness = 0.45; m.envMapIntensity = 0.8; } },
+  mask: { detail: 'weave', scale: 60, k: 0.7, phys: m => { m.sheen = 0.6; m.sheenColor = new THREE.Color(0x3a3a40); m.sheenRoughness = 0.6; m.envMapIntensity = 0.5; } },
+  // polish PR 2 (the gear set): worn leather boots, and the hood's shoulder mantle in the same twill
+  boot: { detail: 'grain', scale: 26, k: 0.6, phys: m => { m.clearcoat = 0.12; m.clearcoatRoughness = 0.55; m.envMapIntensity = 0.8; } },
+  mantle: { detail: 'weave', scale: 45, k: 0.45, phys: m => { m.sheen = 0.8; m.sheenColor = new THREE.Color(0x4a4e5c); m.sheenRoughness = 0.5; m.envMapIntensity = 0.6; } },
   eye: { detail: null, phys: m => { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } },
   iris: { detail: null, phys: m => { m.clearcoat = 1; m.clearcoatRoughness = 0.04; } },
 };
 export function heroMaterial(name, M, glow, U) {
   const [reg, type] = (name || 'body.cloth').split('.'), T = M[reg] || M.body, S = SURF[type] || SURF.cloth;
-  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(glow), emissiveIntensity: type === 'glow' ? 4 : type === 'strand' ? 1.3 : type === 'skin' || type === 'eye' || type === 'iris' || type === 'glove' || type === 'mask' ? 0 : 2.2 };
+  const P = { map: T.albedo, normalMap: T.normal, roughnessMap: T.orm, metalnessMap: T.orm, aoMap: T.orm, roughness: 1, metalness: 1, emissiveMap: T.glow, emissive: new THREE.Color(T.glow ? glow : 0), emissiveIntensity: !T.glow ? 0 : type === 'glow' ? 4 : type === 'strand' ? 1.3 : type === 'skin' || type === 'eye' || type === 'iris' || type === 'glove' || type === 'mask' ? 0 : 2.2 };
   if (type === 'strand' && M.strand) Object.assign(P, { alphaMap: M.strand, alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide });   // see-through hair cards: fine strands, soft tips
   if (type === 'iris') P.color = new THREE.Color(0.28, 0.25, 0.24);   // deep, dark-brown irises for a sharp gaze
   if (type === 'spark') Object.assign(P, { emissive: new THREE.Color(0xffffff), emissiveMap: null, emissiveIntensity: 3.2 });   // the catchlight in each eye, crisp even in the hood's shade
@@ -73,17 +79,21 @@ export function heroMaterial(name, M, glow, U) {
 }
 // spring bones: each chain (scarf, sash, helmet ribbons, ponytail) swings with the body's motion and settles under gravity
 export function makeSprings(bones, root) {
-  const chains = [], CH = { scarf: [0.55, 0.12, 1.6], sash: [0.5, 0.18, 1.6], ribbon: [0.35, 0.1, 1.6], hair: [0.3, 0.12, 1.2], coatf: [0.62, 0.16, 0.85], coatb: [0.55, 0.14, 0.95], tunicf: [0.7, 0.18, 0.7], tunicb: [0.66, 0.16, 0.8] };   // [stiffness, drag, widest swing from rest (radians)]
+  const chains = [], CH = { scarf: [0.55, 0.12, 1.6], sash: [0.5, 0.18, 1.6], ribbon: [0.35, 0.1, 1.6], hair: [0.3, 0.12, 1.2], coatf: [0.62, 0.16, 0.85], coatb: [0.55, 0.14, 0.95], tunicf: [0.7, 0.18, 0.7], tunicb: [0.66, 0.16, 0.8], mantle: [0.75, 0.22, 0.3] };   // [stiffness, drag, widest swing from rest (radians)]
   // coatf/coatb: the four tails of Killer Paras's long coat; tunicf/tunicb: the tunic's hem panels under it
-  for (const c of ['scarfL', 'scarfR', 'sashL', 'sashR', 'ribbonL', 'ribbonR', 'hairC', 'coatfL', 'coatfR', 'coatbL', 'coatbR', 'tunicfC', 'tunicbC']) {
+  // mantle (B: the centre of the back, S: over the scabbard): the shoulder mantle's back hem, a small sway that only
+  // ever lifts away from the body (never swings in through the back or the scabbard)
+  for (const c of ['scarfL', 'scarfR', 'sashL', 'sashR', 'ribbonL', 'ribbonR', 'hairC', 'coatfL', 'coatfR', 'coatbL', 'coatbR', 'tunicfC', 'tunicbC', 'mantleB', 'mantleS']) {
     const base = c.slice(0, -1), side = c.slice(-1), list = [];
     for (let i = 1; bones[base + i + side]; i++) list.push(bones[base + i + side]);
     if (!list.length) continue;
     const [stiff, drag, maxA] = CH[base];
-    chains.push({ stiff, drag, cosMax: Math.cos(maxA), joints: list.map((b, i) => ({ b, len: (list[i + 1] ? list[i + 1].position.length() : list[i].position.length() || 0.1) || 0.1, tail: null, prev: null, rest: b.quaternion.clone() })) });
+    const out = base === 'mantle' ? new THREE.Vector3(list[0].position.x, 0, list[0].position.z).normalize() : null;   // outward from the chest, in the chest's frame
+    chains.push({ stiff, drag, cosMax: Math.cos(maxA), out, joints: list.map((b, i) => ({ b, len: (list[i + 1] ? list[i + 1].position.length() : list[i].position.length() || 0.1) || 0.1, tail: null, prev: null, rest: b.quaternion.clone() })) });
   }
   const cols = [['chest', 0.2, 0.02], ['spine', 0.18, 0], ['hips', 0.19, -0.02], ['thighL', 0.12, -0.18], ['thighR', 0.12, -0.18], ['shinL', 0.1, 0.0], ['shinR', 0.1, 0.0]].filter(c => bones[c[0]]).map(([n, r, dy]) => ({ b: bones[n], r, dy }));
   const _root = new THREE.Vector3(), _rootPrev = new THREE.Vector3(), _d = new THREE.Vector3(); let rooted = false;
+  const _o = new THREE.Vector3(), _oq = new THREE.Quaternion();
   const _c = new THREE.Vector3(), _h = new THREE.Vector3(), _t = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), G = new THREE.Vector3(0, -1, 0);
   function update(dt) {
     if (!chains.length) return;
@@ -92,6 +102,7 @@ export function makeSprings(bones, root) {
     root.getWorldPosition(_root); _d.copy(_root).sub(_rootPrev); if (!rooted || _d.length() > 2) _d.set(0, 0, 0); _rootPrev.copy(_root); rooted = true;
     for (const ch of chains) for (const j of ch.joints) {
       const b = j.b; b.quaternion.copy(j.rest); b.updateMatrixWorld(true);
+      if (ch.out) ch.joints[0].b.parent.getWorldQuaternion(_oq), _o.copy(ch.out).applyQuaternion(_oq);
       b.getWorldPosition(_h); b.parent.getWorldQuaternion(_pq);
       _r.copy(Y).applyQuaternion(_q.copy(_pq).multiply(j.rest)).multiplyScalar(j.len);   // where the tail would rest
       if (!j.tail) { j.tail = _h.clone().add(_r); j.prev = j.tail.clone(); }
@@ -99,13 +110,14 @@ export function makeSprings(bones, root) {
       _v.copy(j.tail).sub(j.prev).multiplyScalar(1 - ch.drag);
       j.prev.copy(j.tail);
       j.tail.add(_v).addScaledVector(_r.normalize(), ch.stiff * dt * 6).addScaledVector(G, 0.9 * dt);
-      for (const c of cols) {   // keep cloth outside the body
+      for (const c of ch.out ? [] : cols) {   // keep cloth outside the body (the mantle has its own one-sided limit below)
         c.b.getWorldPosition(_c); _c.y += c.dy; _v.copy(j.tail).sub(_c); const d = _v.length();
         if (d < c.r) j.tail.copy(_c).addScaledVector(_v.normalize(), c.r);
       }
       _t.copy(j.tail).sub(_h).normalize(); if (_t.y > 0.5) { _t.y = 0.5; _t.normalize(); }
       // a coat tail or hem panel swings within a cone round where it hangs, so a sprint never kicks it out sideways like a board
       { const ca = _t.dot(_r); if (ca < ch.cosMax) { _v.copy(_t).addScaledVector(_r, -ca); if (_v.lengthSq() < 1e-8) _v.set(1, 0, 0); _v.normalize(); _t.copy(_r).multiplyScalar(ch.cosMax).addScaledVector(_v, Math.sqrt(1 - ch.cosMax * ch.cosMax)); } }
+      if (ch.out) { _v.copy(_r).normalize(); const inw = _t.dot(_o) - _v.dot(_o); if (inw < 0) { _t.addScaledVector(_o, -inw).normalize(); } }   // never in toward the body
       j.tail.copy(_h).addScaledVector(_t, j.len);
       // rotate the bone so its +Y points at the simulated tail
       _v.copy(_t).applyQuaternion(_q.copy(_pq).invert());
