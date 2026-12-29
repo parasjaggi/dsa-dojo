@@ -1,7 +1,7 @@
 // Anime-style scenery and the final look of the frame:
 //   - a painted sky: clear blue gradient with soft, cel-shaded clouds that drift
 //   - layered mountain silhouettes that fade into the haze (atmospheric perspective, like a painted backdrop)
-//   - landmarks that make each road memorable: torii gates, stone lanterns and a pagoda
+//   - landmarks that make each road memorable: carved sandstone gateways, braziers on stone pedestals and a temple spire
 //   - cel shading for PBR materials (light falls off in bands, not gradients)
 //   - depth of field that keeps the hero sharp and softens the far background, then colour grading
 import * as THREE from 'three';
@@ -81,47 +81,144 @@ export function addCel(mat) {
 }
 
 // ---------- landmarks ----------
+// Original sandstone landmarks for the ancient Indian/Persian world, all modelled here in code:
+//   gatewayGeos()  a carved gateway over the road into each land: two tiered piers carrying a thick cusped (scalloped)
+//                  arch, a frieze on corbels, a sloping stone eave, a parapet of stepped merlons, and a small domed
+//                  pavilion with a brass finial on each pier
+//   brazierPedestalGeo()  the stepped stone pedestal a brass brazier stands on
+//   brazierPostGeos()     a simple stone post with a brass bowl and a glow, for the toon look (or if the kit fails to load)
+//   templeGeos()   the village's landmark: a small stepped-plinth temple with a curved, banded spire (shikhara),
+//                  four half-spires against its faces, a ribbed crowning stone and a brass finial, and a pillared porch
+// Each returns one merged geometry per material ({ stone, trim, brass, ... }), so a whole set of them draws in a few calls.
 const toonCache = {};
 export function celMat(color, emissive) {
   const k = color + ':' + (emissive || 0); if (toonCache[k]) return toonCache[k];
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.85, emissive: emissive || 0, emissiveIntensity: emissive ? 2.5 : 0 }); addCel(m);
   return (toonCache[k] = m);
 }
-function box(w, h, d, x, y, z) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; }
-function cyl(r1, r2, h, x, y, z, seg = 10) { const g = new THREE.CylinderGeometry(r1, r2, h, seg); g.translate(x, y, z); return g; }
-export function makeTorii() {
-  const g = new THREE.Group(), red = celMat(0xd8342c), black = celMat(0x1a1a1e);
-  g.add(new THREE.Mesh(mergeGeometries([cyl(0.32, 0.38, 6.4, -2.9, 3.2, 0), cyl(0.32, 0.38, 6.4, 2.9, 3.2, 0), box(7.2, 0.5, 0.55, 0, 4.9, 0)]), red));
-  const top = new THREE.BoxGeometry(9.2, 0.55, 0.9); top.translate(0, 6.45, 0); const p = top.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, p.getY(i) + (x * x) * 0.012); } top.computeVertexNormals();
-  g.add(new THREE.Mesh(mergeGeometries([top, box(0.35, 1.0, 0.4, 0, 5.6, 0)]), black));
-  g.add(new THREE.Mesh(mergeGeometries([box(0.9, 0.25, 0.9, -2.9, 0.12, 0), box(0.9, 0.25, 0.9, 2.9, 0.12, 0)]), black));
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return g;
+// every part is reduced to position + normal and made non-indexed, so any mix of parts merges into one geometry
+function clean(g) { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); return g; }
+function merged(list) { const g = mergeGeometries(list.map(clean)); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
+function box(w, h, d, x, y, z, ws = 1) { const g = new THREE.BoxGeometry(w, h, d, ws, 1, 1); g.translate(x, y, z); return g; }
+function cyl(r1, r2, h, x, y, z, seg = 10, rotY = 0) { const g = new THREE.CylinderGeometry(r1, r2, h, seg); if (rotY) g.rotateY(rotY); g.translate(x, y, z); return g; }
+function lathe(prof, seg, x = 0, y = 0, z = 0) { const g = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), seg); g.translate(x, y, z); return g; }
+// a disc whose face looks down the z axis (scroll ends, rosettes)
+function disc(r, depth, x, y, z, seg = 14) { const g = new THREE.CylinderGeometry(r, r, depth, seg); g.rotateX(Math.PI / 2); g.translate(x, y, z); return g; }
+// bend a beam so its ends lift (a lintel that rises gently towards its tips)
+function lift(g, k) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, p.getY(i) + x * x * k); } g.computeVertexNormals(); return g; }
+// a brass pot finial (a round pot, a lotus collar and a short spire)
+const POT = [[0.0, 0], [0.16, 0], [0.2, 0.05], [0.12, 0.1], [0.24, 0.22], [0.27, 0.34], [0.22, 0.46], [0.1, 0.52], [0.16, 0.57], [0.06, 0.62], [0.08, 0.7], [0.03, 0.9], [0.0, 0.98]];
+function potFinial(s, x, y, z, seg = 12) { return lathe(POT.map(([r, h]) => [r * s, h * s]), seg, x, y, z); }
+
+// a plan outline: a square of half-size 1 whose faces step out towards the middle (the stepped "ratha" plan of a temple);
+// steps = [[from, out], ...] with from the half-width where each projection starts (largest first) and out how far it stands proud
+function planOutline(steps) {
+  const face = [[-1, 1]]; for (const [w, o] of steps) face.push([-w, face[face.length - 1][1]], [-w, 1 + o]);
+  for (let i = steps.length - 1; i >= 0; i--) { const [w] = steps[i]; const z0 = i ? 1 + steps[i - 1][1] : 1; face.push([w, 1 + steps[i][1]], [w, z0]); }
+  const pts = []; for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); for (const [x, z] of face) pts.push([x * c + z * s, -x * s + z * c]); }
+  return pts;   // corners repeat where faces meet; the zero-area strip they make is harmless
 }
-export function makeLantern() {
-  const g = new THREE.Group(), stone = celMat(0xa9a59c), glow = celMat(0x332010, 0xffc060);
-  g.add(new THREE.Mesh(mergeGeometries([cyl(0.38, 0.45, 0.25, 0, 0.12, 0, 6), cyl(0.12, 0.16, 1.0, 0, 0.75, 0, 6), box(0.7, 0.12, 0.7, 0, 1.3, 0), cyl(0.05, 0.62, 0.42, 0, 1.95, 0, 6), cyl(0.06, 0.06, 0.18, 0, 2.24, 0, 6)]), stone));
-  g.add(new THREE.Mesh(box(0.42, 0.42, 0.42, 0, 1.56, 0), glow));
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return g;
-}
-export function makePagoda() {
-  const g = new THREE.Group(), wall = celMat(0xf0e6d2), wood = celMat(0xb8382c), roof = celMat(0x2b3a4a), gold = celMat(0xe0b050);
-  const walls = [], posts = [], roofs = [];
-  let y = 0.6, w = 7;
-  walls.push(box(9, 0.6, 9, 0, 0.3, 0));
-  for (let f = 0; f < 4; f++) {
-    walls.push(box(w, 2.6, w, 0, y + 1.3, 0));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) posts.push(box(0.35, 2.6, 0.35, sx * w / 2, y + 1.3, sz * w / 2));
-    const r = new THREE.CylinderGeometry(w * 0.32, w * 0.95, 1.0, 4, 1); r.rotateY(Math.PI / 4); r.translate(0, y + 3.05, 0);
-    const p = r.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < y + 3.0) p.setY(i, p.getY(i) + 0.25); r.computeVertexNormals(); roofs.push(r);
-    y += 3.55; w *= 0.8;
+// loft an outline through rings [y, scale]: side walls (flat-shaded, like cut stone) and, if asked, a flat cap on top
+function loft(outline, rings, half, cap = false) {
+  const pos = [], n = outline.length, P = (r, i) => [outline[i % n][0] * r[1] * half, r[0], outline[i % n][1] * r[1] * half];
+  for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < n; i++) {
+    const a = P(rings[k], i), b = P(rings[k], i + 1), c = P(rings[k + 1], i), d = P(rings[k + 1], i + 1);
+    pos.push(...a, ...b, ...c, ...b, ...d, ...c);
   }
-  g.add(new THREE.Mesh(mergeGeometries(walls), wall), new THREE.Mesh(mergeGeometries(posts), wood), new THREE.Mesh(mergeGeometries(roofs.map(r => r.toNonIndexed())), roof));
-  g.add(new THREE.Mesh(mergeGeometries([cyl(0.08, 0.14, 3.2, 0, y + 1.0, 0, 8), new THREE.SphereGeometry(0.25, 10, 8).translate(0, y + 2.7, 0)].map(x => x.index ? x.toNonIndexed() : x)), gold));
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return g;
+  if (cap) { const r = rings[rings.length - 1]; for (let i = 0; i < n; i++) pos.push(0, r[0], 0, ...P(r, i), ...P(r, i + 1)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+
+// the gateway: two piers at x = ±4.2 (the road runs along z between them) carry a thick cusped arch, a carved frieze
+// on small corbels, a sloping stone eave, a parapet of stepped merlons with a raised centre panel, and a little domed
+// pavilion on each pier; about 11.6 m to the tip of the finials
+export function gatewayGeos() {
+  const stone = [], trim = [], plaster = [], brass = [];
+  for (const sx of [-1, 1]) {
+    const x = sx * 4.2;
+    stone.push(box(1.9, 0.5, 1.9, x, 0.25, 0), box(1.6, 0.35, 1.6, x, 0.675, 0));                 // stepped plinth
+    trim.push(box(1.3, 1.35, 1.3, x, 1.525, 0), box(1.44, 0.14, 1.44, x, 2.27, 0),                 // square foot of the pier and a moulding
+      cyl(0.7, 0.7, 2.3, x, 3.49, 0, 8, Math.PI / 8), cyl(0.76, 0.76, 0.14, x, 4.7, 0, 16),          // octagonal shaft, then a band
+      box(1.5, 0.3, 1.5, x, 4.92, 0), box(1.3, 2.6, 1.3, x, 6.37, 0));                               // the impost the arch springs from, and the upper pier
+    // a domed pavilion on the pier: a base, four slender posts, a slab eave, a drum and a plaster dome with a brass finial
+    trim.push(box(1.5, 0.2, 1.5, x, 8.75, 0), box(1.8, 0.12, 1.8, x, 10.0, 0), cyl(0.6, 0.62, 0.16, x, 10.14, 0, 12));
+    for (const px of [-0.56, 0.56]) for (const pz of [-0.56, 0.56]) trim.push(cyl(0.075, 0.09, 1.1, x + px, 9.4, pz, 8));
+    plaster.push(lathe([[0.6, 0], [0.7, 0.15], [0.69, 0.36], [0.54, 0.6], [0.3, 0.79], [0.1, 0.9], [0.0, 0.93]], 12, x, 10.22, 0));
+    brass.push(potFinial(0.62, x, 11.1, 0, 10));
+  }
+  // the arch: a stone screen 1 m thick between the upper piers, its opening cut in seven scallops
+  {
+    const x0 = 3.55, y0 = 5.07, y1 = 7.6, rise = 1.95, N = 7, P = t => new THREE.Vector2(-x0 + 2 * x0 * t, y0 + rise * Math.pow(Math.sin(Math.PI * t), 0.7));
+    const sh = new THREE.Shape(); sh.moveTo(-x0, y1); sh.lineTo(-x0, y0);
+    for (let i = 0; i < N; i++) {
+      const a = P(i / N), b = P((i + 1) / N), m = P((i + 0.5) / N), tg = b.clone().sub(a).normalize(), out = new THREE.Vector2(-tg.y, tg.x);   // away from the opening
+      sh.quadraticCurveTo(m.x + out.x * 0.46, m.y + out.y * 0.46, b.x, b.y);
+    }
+    sh.lineTo(x0, y1); sh.lineTo(-x0, y1);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 1.0, bevelEnabled: false, curveSegments: 5 }); g.translate(0, 0, -0.5); trim.push(g);
+  }
+  for (const x of [-2.35, 2.35]) trim.push(disc(0.3, 1.12, x, 7.0, 0, 14), disc(0.15, 1.2, x, 7.0, 0, 10));   // rosettes in the spandrels
+  // the frieze on its corbels, the sloping eave over it and the parapet on top
+  trim.push(box(10.0, 0.55, 1.4, 0, 7.875, 0));
+  for (let x = -4.5; x <= 4.51; x += 1.5) for (const z of [-0.82, 0.82]) trim.push(box(0.2, 0.32, 0.3, x, 7.72, z));
+  { const g = new THREE.BoxGeometry(10.8, 0.14, 2.3, 1, 1, 4); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - Math.abs(p.getZ(i)) * 0.28); g.computeVertexNormals(); g.translate(0, 8.3, 0); trim.push(g); }
+  trim.push(box(9.8, 0.42, 1.0, 0, 8.52, 0));
+  for (const x of [-3.0, -2.33, -1.66, 1.66, 2.33, 3.0]) trim.push(box(0.44, 0.32, 0.3, x, 8.89, 0), box(0.28, 0.22, 0.3, x, 9.16, 0), cyl(0.0, 0.15, 0.24, x, 9.39, 0, 4, Math.PI / 4));   // stepped merlons
+  trim.push(box(2.3, 0.85, 1.0, 0, 9.15, 0), box(2.5, 0.14, 1.12, 0, 9.64, 0), disc(0.3, 1.1, 0, 9.12, 0, 14));   // the raised centre panel with a rosette
+  brass.push(potFinial(1.0, 0, 9.71, 0));
+  return { stone: merged(stone), trim: merged(trim), plaster: merged(plaster), brass: merged(brass) };
+}
+// a brazier's stone pedestal; the brazier stands on its top, 0.87 m up
+export const PEDESTAL_TOP = 0.87;
+export function brazierPedestalGeo() { return merged([box(1.05, 0.22, 1.05, 0, 0.11, 0), box(0.8, 0.53, 0.8, 0, 0.485, 0), box(0.96, 0.12, 0.96, 0, 0.81, 0)]); }
+// the toon look's brazier: a stone pedestal, a shallow brass bowl and a warm glow in it
+export function brazierPostGeos() {
+  return { trim: brazierPedestalGeo(), brass: merged([cyl(0.12, 0.2, 0.3, 0, PEDESTAL_TOP + 0.15, 0, 10), lathe([[0.1, 0], [0.42, 0.12], [0.55, 0.34], [0.5, 0.36], [0.0, 0.3]], 12, 0, PEDESTAL_TOP + 0.28, 0)]),
+    glow: merged([lathe([[0.0, 0], [0.4, 0.02], [0.22, 0.32], [0.0, 0.55]], 8, 0, PEDESTAL_TOP + 0.6, 0)]) };
+}
+// the village temple: plinth 10 m square, spire tip about 17 m up; the door faces +z
+export function templeGeos() {
+  const stone = [], trim = [], brass = [], dark = [];
+  const plan3 = planOutline([[0.36, 0.08]]), plan5 = planOutline([[0.62, 0.06], [0.3, 0.13]]);
+  // the plinth: three stepped tiers, and steps up to the door
+  stone.push(loft(plan3, [[0, 1], [0.5, 1], [0.5, 0.92], [0.98, 0.92], [0.98, 0.84], [1.45, 0.84]], 5.0, true));
+  for (let k = 0; k < 3; k++) stone.push(box(2.4, 0.49 * (k + 1), 0.55, 0, 0.245 * (k + 1), 5.95 - k * 0.5));
+  // the sanctum's walls, with mouldings at the foot and a cornice at the top
+  stone.push(loft(plan5, [[1.45, 1.1], [1.72, 1.1], [1.72, 1.04], [1.95, 1.04], [1.95, 1.0], [5.0, 1.0]], 2.9));
+  trim.push(loft(plan5, [[5.0, 1.0], [5.0, 1.08], [5.36, 1.08], [5.36, 0.98]], 2.9));
+  // the spire: nine bands, each with a small projecting ledge, curving inwards towards the top
+  const H = 7.8, NB = 9, sc = t => 0.98 - 0.56 * Math.pow(t, 1.6), rings = [];
+  for (let b = 0; b < NB; b++) {
+    const t0 = b / NB, t1 = (b + 1) / NB, y0 = 5.36 + t0 * H, y1 = 5.36 + t1 * H;
+    rings.push([y0, sc(t0) * 1.045], [y0 + 0.1, sc(t0)], [y1 - 0.16, sc(t1)], [y1 - 0.16, sc(t1) * 1.045]);
+  }
+  rings.push([5.36 + H, sc(1) * 1.045], [5.36 + H, sc(1) * 0.8]);
+  trim.push(loft(planOutline([[0.4, 0.12]]), rings, 2.9, true));
+  const top = 5.36 + H;
+  // four half-spires leaning on the main one, over the middle of each face
+  for (let q = 0; q < 4; q++) {
+    const rr = [], h = 3.6, s = t => 1 - 0.5 * Math.pow(t, 1.5);
+    for (let b = 0; b < 4; b++) { const t0 = b / 4, t1 = (b + 1) / 4; rr.push([5.36 + t0 * h, s(t0) * 1.06], [5.36 + t0 * h + 0.08, s(t0)], [5.36 + t1 * h - 0.1, s(t1)]); }
+    rr.push([5.36 + h, s(1) * 1.06], [5.36 + h, 0]);
+    const g = loft(planOutline([]), rr, 0.95); const a = q * Math.PI / 2; g.translate(0, 0, 2.55); g.rotateY(a); trim.push(g);
+    const am = lathe([[0.0, 0], [0.3, 0.02], [0.42, 0.14], [0.3, 0.27], [0.0, 0.3]], 10); am.translate(0, 5.36 + h, 2.55); am.rotateY(a); trim.push(am);
+  }
+  // the crowning stone: a neck, then a flat ribbed disc, then the brass pot finial
+  trim.push(cyl(0.85, 0.95, 0.35, 0, top + 0.17, 0, 12));
+  { const g = lathe([[0.7, 0], [1.15, 0.08], [1.38, 0.3], [1.38, 0.42], [1.15, 0.64], [0.7, 0.72]], 40), p = g.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const seg = Math.round((Math.atan2(v.x, v.z) / (Math.PI * 2) + 1) * 40) % 2; const k = seg ? 0.93 : 1.0; p.setXYZ(i, v.x * k, v.y, v.z * k); }
+    g.computeVertexNormals(); g.translate(0, top + 0.35, 0); trim.push(g); }
+  trim.push(cyl(0.5, 0.62, 0.22, 0, top + 1.18, 0, 12));
+  brass.push(potFinial(2.0, 0, top + 1.28, 0, 14));
+  // the doorway and its pillared porch on the front
+  const fz = 2.9 * 1.13;
+  dark.push(box(1.3, 2.2, 0.05, 0, 3.05, fz + 0.01));
+  trim.push(box(0.26, 2.45, 0.3, -0.78, 3.17, fz + 0.06), box(0.26, 2.45, 0.3, 0.78, 3.17, fz + 0.06), box(1.9, 0.3, 0.34, 0, 4.42, fz + 0.06));
+  for (const x of [-1.05, 1.05]) trim.push(box(0.5, 0.28, 0.5, x, 1.59, 4.25), cyl(0.2, 0.2, 2.3, x, 2.88, 4.25, 8, Math.PI / 8),
+    lathe([[0.2, 0], [0.3, 0.1], [0.32, 0.22], [0.22, 0.3], [0.36, 0.36]], 10, x, 4.0, 4.25), box(0.62, 0.16, 0.62, x, 4.44, 4.25));
+  trim.push(box(3.0, 0.3, 1.9, 0, 4.67, 3.95), box(2.6, 0.22, 1.5, 0, 4.93, 3.95));
+  brass.push(potFinial(0.7, 0, 5.04, 3.95, 10));
+  return { stone: merged(stone), trim: merged(trim), brass: merged(brass), dark: merged(dark) };
 }
 
 // ---------- post: depth of field, grading, NaN guard ----------
