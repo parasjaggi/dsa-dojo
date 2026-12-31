@@ -511,17 +511,81 @@ body.learn-open{overflow:hidden}
 .us-probs a{text-decoration:none;color:inherit;padding:7px 10px;border:1px solid rgba(212,167,101,.35);border-radius:9px;font-size:.92em}
 .us-probs a:hover{border-color:#d4a765}
 .us-probs small{opacity:.7;margin-left:4px}
-.usch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:18px}
-.usch-card{display:flex;flex-direction:column;gap:10px}
-.usch-card h3{margin:0;font-size:1.25em}
+.usch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-bottom:14px}
+.usch-card{display:flex;flex-direction:column;gap:12px}
+.usch-card h3{margin:0 0 6px;font-size:1.25em}
+.usch-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .usch-card .usch-stats{display:flex;gap:14px;flex-wrap:wrap}
 .usch-card .usch-stats div{display:flex;flex-direction:column}
 .usch-card .usch-stats b{font-size:1.3em}
-.usch-card .usch-stats small{opacity:.7}
+.usch-card .usch-stats small{color:var(--muted)}
 .usch-btns{display:flex;gap:8px;flex-wrap:wrap}
-.usch-prob{border:1px solid rgba(212,167,101,.35);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.usch-prob a.usch-open{font-weight:600}
+.usch-start{align-self:flex-start}
+.usch-ring{--p:0;--ring:var(--green);width:64px;height:64px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;background:conic-gradient(var(--ring) calc(var(--p)*1%),#2a3649 0)}
+.usch-ring>div{width:calc(100% - 12px);height:calc(100% - 12px);border-radius:50%;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.usch-ring b{font-size:17px}.usch-ring small{font-size:9px;color:var(--muted)}
+.usch-ring.big{width:96px;height:96px}.usch-ring.big b{font-size:24px}.usch-ring.big small{font-size:10px}
+.usch-bronze .usch-ring{--ring:#d79b6b}.usch-silver .usch-ring{--ring:#c7d0da}.usch-gold .usch-ring{--ring:#e8c25e}
+.usch-draw{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.usch-drawhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.usch-chips{display:flex;gap:4px;flex-wrap:wrap}
+.usch-chip{border:1px solid var(--line);background:#1a2435;color:var(--text);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:650;cursor:pointer}
+.usch-chip small{color:var(--muted);font-weight:600;margin-left:2px}
+.usch-chip.on{background:#2f3e57;border-color:#7f95b8}.usch-chip.on small{color:#d5deeb}
+.usch-ticket{border:1px dashed #5b6b85;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#161f2d;min-height:118px}
+.usch-ticket.done{border-style:solid;border-color:#4f9a7d;background:#172821}
+.usch-ticket.empty{justify-content:center;align-items:flex-start}.usch-ticket.empty p{margin:0;color:var(--muted);font-size:12px}
+.usch-ticket.rolling{border-style:solid;border-color:var(--gold);justify-content:center}
+.usch-roll-name{font-size:17px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.usch-ticket.land{animation:uschLand .45s ease-out}
+@keyframes uschLand{0%{transform:scale(.96);box-shadow:0 0 0 0 #f4c96b66}60%{transform:scale(1.02);box-shadow:0 0 0 8px #f4c96b22}100%{transform:none;box-shadow:none}}
+.usch-tk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.usch-tk-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+a.usch-open{font-weight:700;font-size:16px;color:#cfe3ff}
+.usch-ticket.done a.usch-open{color:#bfe8d2}
 .usch-bronze{border-top:3px solid #c9895a}.usch-silver{border-top:3px solid #b8c0c8}.usch-gold{border-top:3px solid #e2b84e}
+.pill.usd-easy{background:#1f3d33;color:#a8e6c6}.pill.usd-medium{background:#3d3520;color:#f1d79a}.pill.usd-hard{background:#45262d;color:#ffbcc6}.pill.usd-pick{background:#24364f;color:#c4ddff}
+.usd-card{margin-bottom:14px}.usd-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.usd-list{display:grid;gap:6px}
+.usd-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#18212f;flex-wrap:wrap}
+.usd-row.done{background:#172821;border-color:#2f5a48}
+.usd-row a{font-weight:650;color:#d7e4f5;flex:1 1 160px}.usd-row.done a{color:#bfe8d2}
+.usd-meta{display:flex;gap:6px;flex-wrap:wrap}
+.usd-check{width:24px;height:24px;border-radius:7px;border:1.5px solid #7f8ea6;background:transparent;color:#0d1a14;font-weight:900;font-size:13px;cursor:pointer;display:grid;place-items:center;padding:0;flex:0 0 auto}
+.usd-row.done .usd-check{background:#7be2b8;border-color:#7be2b8}
+.usd-div{font-size:15px}
+.usb{display:flex;flex-direction:column;gap:14px;margin-bottom:18px}
+.usb-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.usb-tab{position:relative;overflow:hidden;border:1px solid var(--line);background:#182233;color:var(--text);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px}
+.usb-tab small{color:var(--muted);font-weight:600}.usb-tab i{position:absolute;left:0;bottom:0;height:3px;background:var(--green)}
+.usb-tab.on{background:#26344b;border-color:#8093b3}.usb-tab.on small{color:#dbe4f1}
+.usb-tab-bronze i{background:#d79b6b}.usb-tab-silver i{background:#c7d0da}.usb-tab-gold i{background:#e8c25e}
+.usb-sum{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.usb-sum .usch-ring{--ring:var(--green)}
+.usb-bars{flex:1 1 220px;display:grid;gap:8px}
+.usb-bar{display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:8px;font-size:12px}.usb-bar b{text-align:right;font-size:12px}
+.usb-bar .bar{height:8px;border-radius:6px;background:#2a3649;overflow:hidden}.usb-bar .bar span{display:block;height:100%;border-radius:6px}
+.usd-fill-easy{background:#7bd3a8}.usd-fill-medium{background:#e6c46e}.usd-fill-hard{background:#f08f9d}
+.usb-next{flex:0 1 240px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.usb-next p{margin:0;font-size:12px}
+.usb-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.usb-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.usb-seg button{border:0;background:#172131;color:var(--muted);padding:7px 11px;font-size:12px;font-weight:650;cursor:pointer}
+.usb-seg button+button{border-left:1px solid var(--line)}
+.usb-seg button.on{background:#2f3e57;color:var(--text)}
+.usb-search{flex:1 1 160px}
+.usb-list{display:grid;gap:4px;max-height:520px;overflow:auto;padding-right:4px}
+.usb-row{display:grid;grid-template-columns:22px 26px minmax(0,1fr) auto auto 110px;gap:10px;align-items:center;padding:5px 10px;min-height:38px;box-sizing:border-box;border-radius:10px;border:1px solid transparent;background:#161f2c}
+.usb-row:hover{border-color:var(--line)}
+.usb-row.done{background:#152520}.usb-row.done .usb-name{color:#bfe8d2}
+.usb-row.pick{border-color:#5a7bb0;background:#1a2638}
+.usb-check{width:17px;height:17px;accent-color:#7be2b8;cursor:pointer}
+.usb-name{font-weight:650;color:#d7e4f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usb-src{font-size:11px;color:var(--muted);white-space:nowrap}
+.usb-state{display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.usb-date{font-size:11px;color:#9ed7b6;font-weight:700;white-space:nowrap}
+.usb-row .btn.usb-pickbtn{padding:3px 9px;font-size:11px;opacity:0;transition:opacity .15s}.usb-row:hover .usb-pickbtn,.usb-row:focus-within .usb-pickbtn{opacity:1}@media(hover:none){.usb-row .btn.usb-pickbtn{opacity:1}}
+@media(max-width:700px){.usb-tabs{grid-template-columns:1fr}.usb-row{display:flex;flex-wrap:wrap;gap:6px 10px;padding:8px 10px}.usb-row .hi-num,.usb-row .usb-src{display:none}.usb-name{flex:1 1 calc(100% - 40px);min-width:0;white-space:normal}.usb-row>.pill{margin-left:32px}.usb-state{margin-left:auto}.usb-state:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.usch-ticket.land{animation:none}}
 .rv-search{flex:1;min-width:200px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0b1422;color:var(--text);font:inherit}
 .rv-world{margin:24px 0 10px;font-size:16px;color:var(--gold)}
 .rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
@@ -952,7 +1016,7 @@ main a{color:#9fe2d9;text-decoration-color:#9fe2d955;text-underline-offset:3px}m
   <div class="nav-label">Prepare</div>
   <button class="nav-btn" data-view="resume"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Interview Prep</span></button>
  </nav>
- <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 50 · Cleaner monsters</p></div>
+ <div class="side-bottom"><b>Small daily wins</b><p>Clean patterns. Interview-ready thinking.</p><p class="side-ver">Version 51 · USACO board</p></div>
 </aside>
 <main class="main">
  <header class="topbar">
@@ -1279,7 +1343,7 @@ main a{color:#9fe2d9;text-decoration-color:#9fe2d955;text-underline-offset:3px}m
    <div><h3>USACO Guide</h3><p>Bronze → Silver → Gold → Platinum → Advanced. Links open the C++ version on usaco.guide.</p></div>
    <span class="sub" id="usProgress">0 / 0 modules completed</span>
   </div>
-  <div class="section-title"><div><h3>Challenge</h3><p>Pick a division. Questions come at random from it until you lose 3 hearts, and your best score is saved. Or draw a random real USACO problem from it to solve.</p></div></div>
+  <div class="section-title"><div><h3>Challenge</h3><p>Pick a division and answer random questions until you lose 3 hearts. Or draw a random real USACO problem, solve it on usaco.org and tick it off here.</p></div></div>
   <div id="usChallenges"></div>
   <div class="hi-hero card">
    <div class="eyebrow">COMPETITIVE PROGRAMMING TRACK · USACO.GUIDE</div>
@@ -1676,7 +1740,7 @@ document.getElementById('resetBtn').addEventListener('click',()=>{
 });
 document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({questions:data,patterns,helloInterview:hiState,systemDesign:sdState,usaco:usState,usch:typeof usCh==='object'?usCh:undefined,game,build:typeof buildState==='object'?buildState:undefined,cc:typeof ccState==='object'?ccState:undefined,dailyTarget:dailyTarget(),backupDate:new Date().toISOString(),scheduleDate:localStorage.getItem(KEY+'_schedule_date')||dateStamp(new Date())},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dsa-dojo-progress-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded')});
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
-document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());const fitQ=qFit(x.questions);if(!fitQ)throw Error('This backup does not match this question bank.');data=fitQ.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(Number(x.dailyTarget)>=TARGET_MIN&&Number(x.dailyTarget)<=TARGET_MAX){localStorage.setItem(TARGET_KEY,String(Math.round(x.dailyTarget)));document.getElementById('targetInput').value=dailyTarget();}if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.usaco&&typeof x.usaco==='object'){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();renderUsaco();}if(x.usch&&typeof x.usch==='object'){usCh={best:x.usch.best||{},runs:x.usch.runs||{},solved:x.usch.solved||{},pick:x.usch.pick||{}};usChSave();}if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);gameSave();}if(x.build&&typeof x.build==='object'&&typeof buildNorm==='function'){buildState=buildNorm(x.build);buildPersist();renderBuild();}if(x.cc&&typeof x.cc==='object'&&typeof ccNorm==='function'){ccState=ccNorm(x.cc);ccPersist();ccRender();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
+document.getElementById('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());const fitQ=qFit(x.questions);if(!fitQ)throw Error('This backup does not match this question bank.');data=fitQ.map(q=>({...q,url:q.url?String(q.url).split('?')[0]:q.url}));if(Array.isArray(x.patterns))patterns=x.patterns;if(Number(x.dailyTarget)>=TARGET_MIN&&Number(x.dailyTarget)<=TARGET_MAX){localStorage.setItem(TARGET_KEY,String(Math.round(x.dailyTarget)));document.getElementById('targetInput').value=dailyTarget();}if(x.helloInterview&&typeof x.helloInterview==='object'){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();renderHelloInterview();}if(x.usaco&&typeof x.usaco==='object'){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();renderUsaco();}if(x.usch&&typeof x.usch==='object'){usCh=usChNorm(x.usch);usChSave();}if(x.game&&typeof x.game==='object'){game=gameNorm(x.game);gameSave();}if(x.build&&typeof x.build==='object'&&typeof buildNorm==='function'){buildState=buildNorm(x.build);buildPersist();renderBuild();}if(x.cc&&typeof x.cc==='object'&&typeof ccNorm==='function'){ccState=ccNorm(x.cc);ccPersist();ccRender();}if(x.systemDesign&&typeof x.systemDesign==='object'){sdState={days:x.systemDesign.days||{},weeklyReview:x.systemDesign.weeklyReview||''};document.querySelectorAll('.sd-day').forEach(c=>{const v=sdState.days[c.dataset.sdDay]||{};c.querySelector('.sd-done').checked=!!v.done;c.querySelector('.sd-notes').value=v.notes||'';});document.getElementById('sdWeeklyReview').value=sdState.weeklyReview;localStorage.setItem(SD_KEY,JSON.stringify(sdState));updateSystemDesignProgress();}rescheduleOutstanding(data,new Date(),false);localStorage.setItem(KEY,JSON.stringify({questions:data}));localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));localStorage.setItem(KEY+'_schedule_date',dateStamp(new Date()));localStorage.setItem(KEY+'_schedule_version','three-per-day-v2');renderAll();toast('Backup restored; unfinished tasks rescheduled from today')}catch(err){alert('Could not restore backup: '+err.message)}e.target.value=''});
 window.addEventListener('focus',()=>{if(ensureScheduleDate())renderAll()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ensureScheduleDate())renderAll()});
 
@@ -5742,7 +5806,7 @@ function syncApply(x){
   if(Array.isArray(x.patterns)){patterns=x.patterns;localStorage.setItem(KEY+'_patterns',JSON.stringify(patterns));}
   if(x.helloInterview){hiState={done:x.helloInterview.done||{},notes:x.helloInterview.notes||{}};hiPersist();}
   if(x.usaco){usState={done:x.usaco.done||{},notes:x.usaco.notes||{}};usPersist();}
-  if(x.usch&&typeof x.usch==='object'){usCh={best:x.usch.best||{},runs:x.usch.runs||{},solved:x.usch.solved||{},pick:x.usch.pick||{}};usChSave();}
+  if(x.usch&&typeof x.usch==='object'){usCh=usChNorm(x.usch);usChSave();}
   if(x.build&&typeof x.build==='object'){buildState=buildNorm(x.build);buildPersist();}
   if(x.behav&&typeof x.behav==='object'&&typeof bhNorm==='function'){bhState=bhNorm(x.behav);bhPersist();}
   if(x.probs&&typeof x.probs==='object'&&typeof probNorm==='function'){probState=probNorm(x.probs);probPersist();if(probUI.sd.open===null)probRender('sd');if(probUI.dp.open===null)probRender('dp');}
@@ -5870,12 +5934,27 @@ function rvFilter(){
 }
 (function(){const b=document.querySelector('.nav-btn[data-view="revnotes"]');if(b)b.addEventListener('click',renderRevise);})();
 
-/* ===== USACO challenges: random questions and random real problems per division ===== */
+/* ===== USACO challenges: random questions, random real problems and a problem board per division ===== */
 const US_CH={bronze:{n:'Bronze',i:'🥉',w:[0]},silver:{n:'Silver',i:'🥈',w:[1,2,3,4]},gold:{n:'Gold',i:'🥇',w:[5,6,7,8,9,10,11]}};
-const US_CH_KEY=KEY+'_us_ch',US_CH_XP_Q=3,US_CH_XP_SOLVE=40;
-let usCh={best:{},runs:{},solved:{},pick:{}};
-try{const x=JSON.parse(localStorage.getItem(US_CH_KEY)||'null');if(x&&typeof x==='object')usCh={best:x.best||{},runs:x.runs||{},solved:x.solved||{},pick:x.pick||{}};}catch(e){}
+const US_CH_KEY=KEY+'_us_ch',US_CH_XP_Q=3,US_CH_XP_SOLVE=40,US_HIST_MAX=12,US_BOARD_KEY=KEY+'_us_board';
+const US_DIFF={easy:{n:'Easy',m:['Very Easy','Easy']},medium:{n:'Medium',m:['Medium']},hard:{n:'Hard',m:['Hard','Very Hard','Insane']}};
+const usDiffOf=p=>Object.keys(US_DIFF).find(g=>US_DIFF[g].m.includes(p[3]))||'medium';
+// Older saves only had best, runs, solved and pick: keep them and add the draw history.
+function usChNorm(x){
+ x=x&&typeof x==='object'?x:{};const o=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+ const r={best:o(x.best),runs:o(x.runs),solved:o(x.solved),pick:o(x.pick),hist:[],xp:o(x.xp),diff:o(x.diff)};
+ const divs=['bronze','silver','gold'];
+ if(Array.isArray(x.hist))r.hist=x.hist.filter(h=>h&&typeof h.k==='string'&&divs.includes(h.d)).slice(0,12);
+ else Object.entries(r.pick).forEach(([d,k])=>{if(divs.includes(d)&&typeof k==='string')r.hist.push({k,d,at:0});});
+ Object.keys(r.solved).forEach(k=>{r.xp[k]=1;});
+ return r;
+}
+let usCh=usChNorm(null);
+try{usCh=usChNorm(JSON.parse(localStorage.getItem(US_CH_KEY)||'null'));}catch(e){}
 function usChSave(){localStorage.setItem(US_CH_KEY,JSON.stringify(usCh));}
+let usBoard={div:'silver',f:'all',d:'any',q:''};
+try{const b=JSON.parse(localStorage.getItem(US_BOARD_KEY)||'null');if(b&&US_CH[b.div])usBoard=Object.assign(usBoard,{div:b.div,f:['all','open','done'].includes(b.f)?b.f:'all',d:b.d==='any'||US_DIFF[b.d]?b.d:'any'});}catch(e){}
+function usBoardSave(){localStorage.setItem(US_BOARD_KEY,JSON.stringify({div:usBoard.div,f:usBoard.f,d:usBoard.d}));}
 function usChPool(div){return shuffle(US_LESSONS.filter(l=>US_CH[div].w.includes(l.w)).flatMap(l=>learnBuildQs(l,'learn').map(q=>Object.assign(q,{src:l.t,mod:l.mod}))));}
 function usChStart(div){
  if(!US_CH[div])return;
@@ -5892,27 +5971,111 @@ function usChEnd(){
  if(newBest&&score)celebrate({xp,title:`New ${US_CH[div].n} best!`,sub:`${score} right answers`,sound:'win'});
 }
 const usProbKey=p=>p[2];
-function usChDraw(div){
- const all=US_PROB_POOL[div]||[];if(!all.length)return;
- const open=all.filter(p=>!usCh.solved[usProbKey(p)]&&usProbKey(p)!==usCh.pick[div]);
- const from=open.length?open:all;
- usCh.pick[div]=usProbKey(from[Math.floor(Math.random()*from.length)]);usChSave();renderUsChallenges();
+const usProb=(div,k)=>(US_PROB_POOL[div]||[]).find(x=>usProbKey(x)===k);
+const usDivOfKey=k=>Object.keys(US_CH).find(d=>usProb(d,k));
+const usDay=s=>{const d=new Date(s+'T00:00:00');return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric'});};
+function usWhen(at){
+ if(!at)return '';const a=new Date(at),t=new Date();a.setHours(0,0,0,0);t.setHours(0,0,0,0);
+ const n=Math.round((t-a)/864e5);return n<=0?'today':n===1?'yesterday':`${n} days ago`;
 }
-function usChSolved(div){
- const k=usCh.pick[div];if(!k||usCh.solved[k])return;
- usCh.solved[k]=dateStamp(new Date());usChSave();
- const p=(US_PROB_POOL[div]||[]).find(x=>usProbKey(x)===k);
- gameLog({t:'usch',xp:US_CH_XP_SOLVE,div,solved:p?p[0]:k});gameSave();
- celebrate({xp:US_CH_XP_SOLVE,title:'Problem solved!',sub:p?`${p[0]} · ${p[1]}`:'',sound:'solve'});
- usChDraw(div);if(gameReady)renderGame();
+function usSolvedSince(days){const c=new Date();c.setHours(0,0,0,0);c.setDate(c.getDate()-days+1);const s=dateStamp(c);return Object.values(usCh.solved).filter(d=>typeof d==='string'&&d>=s).length;}
+function usChCandidates(div){
+ const all=US_PROB_POOL[div]||[],g=usCh.diff[div]||'any',inDiff=g==='any'?all:all.filter(p=>usDiffOf(p)===g);
+ const open=inDiff.filter(p=>!usCh.solved[usProbKey(p)]);
+ const fresh=open.filter(p=>usProbKey(p)!==usCh.pick[div]);
+ return fresh.length?fresh:open.length?open:inDiff.length?inDiff:all;
+}
+function usChSetPick(div,k){
+ usCh.pick[div]=k;usCh.hist=[{k,d:div,at:Date.now()}].concat(usCh.hist.filter(h=>h.k!==k)).slice(0,US_HIST_MAX);usChSave();
+}
+const usRoll={};
+function usChDraw(div){
+ if(usRoll[div]||!US_CH[div])return;
+ const from=usChCandidates(div);if(!from.length)return;
+ const p=from[Math.floor(Math.random()*from.length)],k=usProbKey(p);
+ const land=()=>{usRoll[div]=0;usChSetPick(div,k);renderUsChallenges();const t=document.querySelector(`.usch-${div} .usch-ticket`);if(t&&!reduceMotion())t.classList.add('land');playSound('quest');};
+ if(reduceMotion()){land();return;}
+ usRoll[div]=1;renderUsCards();
+ const el=document.querySelector(`.usch-${div} .usch-roll-name`),all=US_PROB_POOL[div];let n=0;
+ const iv=setInterval(()=>{n++;if(el)el.textContent=all[Math.floor(Math.random()*all.length)][0];if(n%3===0)playSound('tick');if(n>=14){clearInterval(iv);land();}},70);
+}
+function usChToggle(k){
+ const div=usDivOfKey(k);if(!div)return;const p=usProb(div,k);
+ if(usCh.solved[k]){delete usCh.solved[k];usChSave();renderUsChallenges();toast(`${p[0]} is marked not done`);return;}
+ usCh.solved[k]=dateStamp(new Date());const first=!usCh.xp[k];usCh.xp[k]=1;usChSave();
+ if(first){gameLog({t:'usch',xp:US_CH_XP_SOLVE,div,solved:p[0]});gameSave();}
+ renderUsChallenges();
+ celebrate({xp:first?US_CH_XP_SOLVE:0,title:'Problem solved!',sub:`${p[0]} · ${US_CH[div].n}`,sound:'solve'});
+ if(gameReady)renderGame();
+}
+function usChSolved(div){const k=usCh.pick[div];if(k&&!usCh.solved[k])usChToggle(k);}
+const usDiffPill=p=>`<span class="pill usd-${usDiffOf(p)}">${esc(p[3]||'Medium')}</span>`;
+const usStatusPill=k=>usCh.solved[k]?`<span class="pill done">✓ Done ${esc(usDay(usCh.solved[k]))}</span>`:'<span class="pill todo">○ Not done yet</span>';
+function usRing(done,total,big){const pct=total?done/total*100:0;return `<div class="usch-ring${big?' big':''}" style="--p:${pct.toFixed(1)}" role="img" aria-label="${done} of ${total} solved"><div><b>${done}</b><small>of ${total}</small></div></div>`;}
+function usTicket(div,D){
+ if(usRoll[div])return `<div class="usch-ticket rolling" aria-live="polite"><span class="sub">DRAWING A ${esc(D.n.toUpperCase())} PROBLEM…</span><strong class="usch-roll-name">…</strong></div>`;
+ const k=usCh.pick[div],p=k&&usProb(div,k);
+ if(!p)return `<div class="usch-ticket empty"><p>No problem drawn yet. Draw one and it waits here until you solve it.</p><button class="btn primary" type="button" data-act="draw" data-div="${div}">🎲 Draw a ${esc(D.n)} problem</button></div>`;
+ const done=!!usCh.solved[k],h=usCh.hist.find(x=>x.k===k),when=h&&usWhen(h.at);
+ return `<div class="usch-ticket${done?' done':''}" aria-live="polite"><div class="usch-tk-top"><span class="sub">YOUR ${esc(D.n.toUpperCase())} PROBLEM</span>${usStatusPill(k)}</div><a class="usch-open" href="${esc(p[2])}" target="_blank" rel="noopener">${esc(p[0])} ↗</a><div class="usch-tk-meta">${usDiffPill(p)}<span class="sub">${esc(p[1])}${when?` · drawn ${esc(when)}`:''}</span></div><div class="usch-btns">${done?`<button class="btn ghost" type="button" data-act="toggle" data-k="${esc(k)}">↩ Mark not done</button><button class="btn primary" type="button" data-act="draw" data-div="${div}">🎲 Draw next</button>`:`<button class="btn primary" type="button" data-act="toggle" data-k="${esc(k)}">✓ I solved it${usCh.xp[k]?'':` (+${US_CH_XP_SOLVE} XP)`}</button><button class="btn ghost" type="button" data-act="draw" data-div="${div}">🎲 Draw another</button>`}</div></div>`;
+}
+function renderUsCards(){
+ const box=document.getElementById('usChCards');if(!box)return;
+ box.innerHTML=Object.entries(US_CH).map(([div,D])=>{
+  const nq=US_LESSONS.filter(l=>D.w.includes(l.w)).reduce((a,l)=>a+l.q.length,0),all=US_PROB_POOL[div]||[],solved=all.filter(p=>usCh.solved[usProbKey(p)]).length,g=usCh.diff[div]||'any';
+  const chips=[['any','Any']].concat(Object.entries(US_DIFF).map(([id,x])=>[id,x.n])).map(([id,n])=>{const left=(id==='any'?all:all.filter(p=>usDiffOf(p)===id)).filter(p=>!usCh.solved[usProbKey(p)]).length;return `<button type="button" class="usch-chip${g===id?' on':''}" aria-pressed="${g===id}" data-act="diff" data-div="${div}" data-g="${id}">${n} <small>${left}</small></button>`;}).join('');
+  return `<div class="card usch-card usch-${div}"><div class="usch-head"><div><h3>${D.i} ${esc(D.n)}</h3><div class="usch-stats"><div><b>${Number(usCh.best[div])||0}</b><small>Best score</small></div><div><b>${nq}</b><small>Questions</small></div></div></div>${usRing(solved,all.length)}</div><button class="btn primary usch-start" type="button" data-act="start" data-div="${div}">⚡ Start ${esc(D.n)} challenge</button><div class="usch-draw"><div class="usch-drawhead"><span class="sub">DRAW FROM</span><div class="usch-chips" role="group" aria-label="Difficulty to draw from">${chips}</div></div>${usTicket(div,D)}</div></div>`;
+ }).join('');
+}
+function renderUsDraws(){
+ const box=document.getElementById('usChDraws');if(!box)return;
+ const rows=usCh.hist.map(h=>{const p=usProb(h.d,h.k);return p&&{h,p};}).filter(Boolean);
+ if(!rows.length){box.innerHTML='';return;}
+ const done=rows.filter(r=>usCh.solved[r.h.k]).length;
+ box.innerHTML=`<div class="card usd-card"><div class="usd-head"><h3>🎲 Your recent draws</h3><span class="sub">${done} of ${rows.length} done</span></div><div class="usd-list">${rows.map(({h,p})=>{const d=!!usCh.solved[h.k];return `<div class="usd-row${d?' done':''}"><button type="button" class="usd-check" data-act="toggle" data-k="${esc(h.k)}" aria-pressed="${d}" aria-label="${d?'Mark '+esc(p[0])+' not done':'Mark '+esc(p[0])+' done'}">${d?'✓':''}</button><span class="usd-div" title="${esc(US_CH[h.d].n)}">${US_CH[h.d].i}</span><a href="${esc(p[2])}" target="_blank" rel="noopener">${esc(p[0])} ↗</a><span class="usd-meta">${usDiffPill(p)}${usStatusPill(h.k)}</span></div>`;}).join('')}</div></div>`;
+}
+function renderUsBoardList(){
+ const box=document.getElementById('usbList');if(!box)return;
+ const div=usBoard.div,all=US_PROB_POOL[div]||[],q=usBoard.q.trim().toLowerCase(),pick=usCh.pick[div];
+ const rows=all.map((p,i)=>({p,i})).filter(({p})=>{const k=usProbKey(p),d=!!usCh.solved[k];
+  return (usBoard.f==='all'||(usBoard.f==='done')===d)&&(usBoard.d==='any'||usDiffOf(p)===usBoard.d)&&(!q||(p[0]+' '+p[1]).toLowerCase().includes(q));});
+ const ct=document.getElementById('usbCount');if(ct)ct.textContent=`${rows.length} ${rows.length===1?'problem':'problems'}`;
+ box.innerHTML=rows.length?rows.map(({p,i})=>{const k=usProbKey(p),d=!!usCh.solved[k],pk=k===pick;
+  return `<div class="usb-row${d?' done':''}${pk?' pick':''}"><input type="checkbox" class="usb-check" data-k="${esc(k)}"${d?' checked':''} aria-label="Mark ${esc(p[0])} done"><span class="hi-num">${String(i+1).padStart(2,'0')}</span><a class="usb-name" href="${esc(p[2])}" target="_blank" rel="noopener">${esc(p[0])} ↗</a><span class="usb-src">${esc(p[1])}</span>${usDiffPill(p)}<span class="usb-state">${pk?'<span class="pill usd-pick">🎲 Your pick</span>':''}${d?`<span class="usb-date">✓ ${esc(usDay(usCh.solved[k]))}</span>`:pk?'':`<button class="btn ghost usb-pickbtn" type="button" data-act="setpick" data-k="${esc(k)}">Pick this</button>`}</span></div>`;}).join(''):'<div class="empty">No problems match. Try another filter.</div>';
+}
+function renderUsBoard(){
+ const box=document.getElementById('usChBoard');if(!box)return;
+ const div=usBoard.div,all=US_PROB_POOL[div]||[],solvedOf=list=>list.filter(p=>usCh.solved[usProbKey(p)]).length;
+ const total=Object.values(US_PROB_POOL).reduce((a,l)=>a+l.length,0),totalDone=Object.keys(US_PROB_POOL).reduce((a,d)=>a+solvedOf(US_PROB_POOL[d]),0);
+ const tabs=Object.entries(US_CH).map(([d,D])=>{const l=US_PROB_POOL[d]||[],s=solvedOf(l);return `<button type="button" role="tab" class="usb-tab usb-tab-${d}${d===div?' on':''}" aria-selected="${d===div}" data-act="btab" data-div="${d}"><span>${D.i} ${esc(D.n)}</span><small>${s} / ${l.length}</small><i style="width:${l.length?s/l.length*100:0}%"></i></button>`;}).join('');
+ const bars=Object.entries(US_DIFF).map(([g,x])=>{const l=all.filter(p=>usDiffOf(p)===g),s=solvedOf(l);return `<div class="usb-bar"><span>${x.n}</span><div class="bar"><span class="usd-fill-${g}" style="width:${l.length?s/l.length*100:0}%"></span></div><b>${s} / ${l.length}</b></div>`;}).join('');
+ const seg=(key,opts)=>`<div class="usb-seg" role="group">${opts.map(([v,n])=>`<button type="button" class="${usBoard[key]===v?'on':''}" aria-pressed="${usBoard[key]===v}" data-act="b${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
+ const left=all.length-solvedOf(all),cur=usCh.pick[div]&&usProb(div,usCh.pick[div]);
+ box.innerHTML=`<div class="section-title"><div><h3>Problem board</h3><p>Every real USACO problem in a division. Tick the ones you have solved. Your random pick is marked 🎲.</p></div><span class="sub">${totalDone} / ${total} solved · ${usSolvedSince(7)} this week</span></div>
+<div class="card usb"><div class="usb-tabs" role="tablist">${tabs}</div>
+<div class="usb-sum">${usRing(solvedOf(all),all.length,true)}<div class="usb-bars">${bars}</div><div class="usb-next"><span class="sub">${left?`${left} ${US_CH[div].n} problems left`:`Every ${US_CH[div].n} problem solved!`}</span>${cur&&!usCh.solved[usProbKey(cur)]?`<p>Your pick: <a href="${esc(cur[2])}" target="_blank" rel="noopener">${esc(cur[0])} ↗</a></p>`:''}<button class="btn primary" type="button" data-act="draw" data-div="${div}">🎲 Draw a ${esc(US_CH[div].n)} problem</button></div></div>
+<div class="usb-tools">${seg('f',[['all','All'],['open','Not done'],['done','Done']])}${seg('d',[['any','Any'],['easy','Easy'],['medium','Medium'],['hard','Hard']])}<input class="field usb-search" type="search" placeholder="Search problems" aria-label="Search problems" value="${esc(usBoard.q)}"><span class="sub" id="usbCount"></span></div>
+<div class="usb-list" id="usbList"></div></div>`;
+ renderUsBoardList();
 }
 function renderUsChallenges(){
  const box=document.getElementById('usChallenges');if(!box)return;
- box.innerHTML=`<div class="usch-grid">${Object.entries(US_CH).map(([div,D])=>{
-  const nq=US_LESSONS.filter(l=>D.w.includes(l.w)).reduce((a,l)=>a+l.q.length,0),all=US_PROB_POOL[div]||[],solved=all.filter(p=>usCh.solved[usProbKey(p)]).length;
-  const pk=usCh.pick[div],p=pk&&all.find(x=>usProbKey(x)===pk);
-  return `<div class="card usch-card usch-${div}"><h3>${D.i} ${esc(D.n)} challenge</h3><div class="usch-stats"><div><b>${Number(usCh.best[div])||0}</b><small>Best score</small></div><div><b>${nq}</b><small>Questions</small></div><div><b>${solved}/${all.length}</b><small>Problems solved</small></div></div><div class="usch-btns"><button class="btn primary" type="button" onclick="usChStart('${div}')">⚡ Start challenge</button><button class="btn ghost" type="button" onclick="usChDraw('${div}')">🎲 Random problem</button></div>${p?`<div class="usch-prob"><span class="sub">YOUR ${esc(D.n.toUpperCase())} PROBLEM</span><a class="usch-open" href="${esc(p[2])}" target="_blank" rel="noopener">${esc(p[0])} · ${esc(p[1])}${p[3]?` · ${esc(p[3])}`:''} ↗</a><div class="usch-btns">${usCh.solved[pk]?'<span class="pill done">Solved</span>':`<button class="btn ghost" type="button" onclick="usChSolved('${div}')">✓ I solved it (+${US_CH_XP_SOLVE} XP)</button>`}<button class="btn ghost" type="button" onclick="usChDraw('${div}')">↻ Another</button></div></div>`:''}</div>`;}).join('')}</div>`;
+ if(!document.getElementById('usChCards'))box.innerHTML='<div class="usch-grid" id="usChCards"></div><div id="usChDraws"></div><div id="usChBoard"></div>';
+ renderUsCards();renderUsDraws();renderUsBoard();
 }
+(function(){const box=document.getElementById('usChallenges');if(!box)return;
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!box.contains(b))return;const a=b.dataset.act,div=b.dataset.div;
+  if(a==='start')usChStart(div);
+  else if(a==='draw')usChDraw(div);
+  else if(a==='toggle')usChToggle(b.dataset.k);
+  else if(a==='diff'){usCh.diff[div]=b.dataset.g;usChSave();renderUsCards();}
+  else if(a==='setpick'){const d=usDivOfKey(b.dataset.k);if(d){usChSetPick(d,b.dataset.k);renderUsChallenges();toast(`${usProb(d,b.dataset.k)[0]} is your ${US_CH[d].n} pick`);}}
+  else if(a==='btab'){usBoard.div=div;usBoardSave();renderUsBoard();}
+  else if(a==='bf'||a==='bd'){usBoard[a.slice(1)]=b.dataset.v;usBoardSave();renderUsBoard();}
+ });
+ box.addEventListener('change',e=>{if(e.target.classList.contains('usb-check'))usChToggle(e.target.dataset.k);});
+ box.addEventListener('input',e=>{if(e.target.classList.contains('usb-search')){usBoard.q=e.target.value;renderUsBoardList();}});
+})();
 /* ===== Ninja Quest: train with levels, loot items, duel the monsters of bad design, defend the kingdom ===== */
 const NJ_REALMS={sd:{name:'Kingdom of Uptime',i:'🏯',intro:'Welcome, young ninja. Monsters of bad system design attack the Kingdom of Uptime. Train in each region, collect gear, and defeat its guardian.'},dp:{name:'Pattern Forest',i:'🌲',intro:'The Pattern Forest is overgrown with tangled code. Learn the old techniques, then cut down the beasts that live in it.'}};
 // [name, body shape, colour, taunt, what beats it]
@@ -8440,7 +8603,7 @@ function worldEnter(){
 document.getElementById('worldEnter').addEventListener('click',worldEnter);
 // keep the world's big files (models, textures, sky, engine) in an offline cache so later visits open it at once.
 // The number must change with every release that changes those files (it names the cache); keep it equal to the version above.
-try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=50').catch(()=>{});}catch(e){}
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js?v=51').catch(()=>{});}catch(e){}
 // after switching the world's look (anime or realistic) the page reloads; reopen the world straight away
 try{if(sessionStorage.getItem('dojoWorldReopen')){sessionStorage.removeItem('dojoWorldReopen');setTimeout(()=>{nav('world');worldEnter();},50);}}catch(e){}
 const _navWorld=nav;
