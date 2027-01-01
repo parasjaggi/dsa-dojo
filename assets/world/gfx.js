@@ -300,8 +300,8 @@ export function burstPool(n = 6, count = 180) {
         void main(){ float t = uAge * (0.6 + aDir.w * 0.7); vec3 p = uOrigin + aDir.xyz * t * uScale - vec3(0.0, 9.0 * t * t, 0.0);
           p += curlN(p * 1.7 + aDir.w * 9.0, uAge * 3.0) * t * t * 1.6 * uScale;   // the sparks swirl as they slow (curl noise)
           vA = clamp(1.0 - t / 0.7, 0.0, 1.0);
-          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = uPix * (2.0 + aDir.w * 3.0) * (40.0 / -mv.z) * vA; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform vec3 uColor; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.1, d) * vA; if (a < 0.02) discard; gl_FragColor = vec4(uColor * 5.0 * a, a); }`,
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = uPix * (1.1 + aDir.w * 1.7) * (40.0 / -mv.z) * vA; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uColor; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.1, d) * vA; if (a < 0.02) discard; gl_FragColor = vec4(uColor * vec3(1.0, 0.82, 0.62) * 2.4 * a, a); }   // small warm embers that bloom a little, not white orbs`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
     });
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; group.add(pts); bursts.push(mat);
