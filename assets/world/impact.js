@@ -14,14 +14,14 @@ const MAX_RINGS = 4;
 
 // the screen-space lens: each ring is a centre (uv), a radius (in screen heights) and a strength
 export const ShockShader = {
-  uniforms: { tDiffuse: { value: null }, uRing: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Vector4()) }, uAspect: { value: 1 }, uFlash: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uRing: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Vector4()) }, uRy: { value: new Array(MAX_RINGS).fill(1) }, uAspect: { value: 1 }, uFlash: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec4 uRing[${MAX_RINGS}]; uniform float uAspect, uFlash; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec4 uRing[${MAX_RINGS}]; uniform float uRy[${MAX_RINGS}], uAspect, uFlash; varying vec2 vUv;
     void main(){
       vec2 off = vec2(0.0); float edge = 0.0;
       for (int i = 0; i < ${MAX_RINGS}; i++) {
         vec4 r = uRing[i]; if (r.w <= 0.0) continue;
-        vec2 d = vUv - r.xy; d.x *= uAspect; float l = max(length(d), 1e-4);
+        vec2 d = vUv - r.xy; d.x *= uAspect; d.y *= uRy[i]; float l = max(length(d), 1e-4);   // the ring lies on the ground, so on screen it is an ellipse
         float w = 0.012 + r.z * 0.22, b = (l - r.z) / w;
         float g = exp(-b * b) * r.w;                   // a thin lens band at the ring's front
         off += (d / l) * b * g * 0.016;                // bends outward ahead of the front and inward behind it, like a lens
@@ -32,7 +32,7 @@ export const ShockShader = {
       vec2 ca = off * 0.35;
       vec3 c = vec3(texture2D(tDiffuse, vUv + off + ca).r, texture2D(tDiffuse, vUv + off).g, texture2D(tDiffuse, vUv + off - ca).b);
       c += vec3(1.0, 0.92, 0.78) * min(edge, 1.0) * 0.06;            // the compressed air catches a little light
-      c = mix(c, c * 1.35 + vec3(0.08, 0.07, 0.06), uFlash);          // impact flash: a lift, never a white-out
+      c *= 1.0 + 0.12 * uFlash;                                        // impact flash: a slight lift, never a white-out
       gl_FragColor = vec4(c, texture2D(tDiffuse, vUv).a);
     }`
 };
@@ -52,12 +52,12 @@ export const CURL_GLSL = `
                 0.7 * cos(0.7 * p.z - 1.1 * t) - 1.2 * cos(1.2 * p.x - 0.6 * t),
                 0.9 * cos(0.9 * p.x + 1.3 * t) - 1.3 * cos(1.3 * p.y + t)); }`;
 
-function scorchTextures() {
-  const S = 128, mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
-  const a = mk(), e = mk(), ga = a.getContext('2d'), ge = e.getContext('2d');
-  ga.fillStyle = '#000'; ga.fillRect(0, 0, S, S); ge.fillStyle = '#000'; ge.fillRect(0, 0, S, S);
+function scorchTextures(variant = 0) {
+  const S = 128, mk = (n = S) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+  const a = mk(), e = mk(256), ga = a.getContext('2d'), ge = e.getContext('2d');
+  ga.fillStyle = '#000'; ga.fillRect(0, 0, S, S); ge.fillStyle = '#000'; ge.fillRect(0, 0, 256, 256); ge.scale(2, 2);   // embers at twice the resolution, so flecks stay round
   // char: a dark, ragged blot with streaks flung outward; alpha map, so grey on black
-  let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let seed = 7 + variant * 7919; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const gr = ga.createRadialGradient(64, 64, 0, 64, 64, 60);
   gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.8, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   ga.fillStyle = gr; ga.beginPath();
@@ -68,12 +68,12 @@ function scorchTextures() {
   // speckle so it is never a clean disc
   for (let i = 0; i < 500; i++) { const x = r() * S, y = r() * S, d = Math.hypot(x - 64, y - 64); if (d > 60) continue; ga.fillStyle = `rgba(0,0,0,${0.25 * r()})`; ga.fillRect(x, y, 2, 2); }
   // embers: hot flecks and cracks near the middle (this map is drawn additively and cools first)
-  for (let i = 0; i < 90; i++) { const th = r() * Math.PI * 2, d = Math.pow(r(), 1.3) * 42; const x = 64 + Math.cos(th) * d, y = 64 + Math.sin(th) * d, z = 0.5 + r() * 0.9; ge.fillStyle = `rgba(255,${90 + r() * 90 | 0},40,${0.4 + r() * 0.5})`; ge.beginPath(); ge.arc(x, y, z, 0, 7); ge.fill(); }
-  ge.strokeStyle = 'rgba(255,110,40,0.85)'; ge.lineWidth = 1;   // hairline cracks still glowing from the heat
+  for (let i = 0; i < 90; i++) { const th = r() * Math.PI * 2, d = Math.pow(r(), 1.3) * 42; const x = 64 + Math.cos(th) * d, y = 64 + Math.sin(th) * d, z = 0.6 + r() * 0.8; const gg = ge.createRadialGradient(x, y, 0, x, y, z + 0.6); gg.addColorStop(0, `rgba(255,${120 + r() * 90 | 0},50,${0.5 + r() * 0.4})`); gg.addColorStop(1, 'rgba(255,80,20,0)'); ge.fillStyle = gg; ge.beginPath(); ge.arc(x, y, z + 0.6, 0, 7); ge.fill(); }
+  ge.strokeStyle = 'rgba(255,110,40,0.5)'; ge.lineWidth = 0.55;   // hairline cracks still glowing from the heat
   for (let i = 0; i < 12; i++) { let x = 64 + (r() - 0.5) * 20, y = 64 + (r() - 0.5) * 20, th = r() * Math.PI * 2; ge.beginPath(); ge.moveTo(x, y); for (let j = 0; j < 7; j++) { th += (r() - 0.5) * 1.3; x += Math.cos(th) * 4.5; y += Math.sin(th) * 4.5; ge.lineTo(x, y); } ge.stroke(); }
   // the char's colour: black at the heart, grey-white ash toward the rim, so a mark reads even on grass and shadow
   const cc = mk(), gc = cc.getContext('2d'), rg = gc.createRadialGradient(64, 64, 0, 64, 64, 62);
-  rg.addColorStop(0, '#080604'); rg.addColorStop(0.5, '#15100c'); rg.addColorStop(0.72, '#4a443c'); rg.addColorStop(0.9, '#8a8276'); rg.addColorStop(1, '#8a8276');
+  rg.addColorStop(0, '#050403'); rg.addColorStop(0.55, '#0a0806'); rg.addColorStop(0.74, '#3a352e'); rg.addColorStop(0.9, '#8a8276'); rg.addColorStop(1, '#8a8276');
   gc.fillStyle = rg; gc.fillRect(0, 0, S, S);
   for (let i = 0; i < 400; i++) { const x = r() * S, y = r() * S; gc.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.35)' : 'rgba(170,160,145,0.25)'; gc.fillRect(x, y, 2, 2); }
   const ta = new THREE.CanvasTexture(a), te = new THREE.CanvasTexture(e), tc = new THREE.CanvasTexture(cc); te.colorSpace = tc.colorSpace = THREE.SRGBColorSpace;
@@ -90,18 +90,19 @@ export function makeImpact({ scene, camera, surfaceAt, real = true }) {
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform float uLife, uEnergy, uSeed; uniform vec3 uCol; varying vec2 vUv;
         float h(float n){ return fract(sin(n * 91.7 + uSeed) * 43758.5453); }
-        float n1(float x){ float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+        // noise that repeats a whole number of times round the ring (period P), so there is no seam where u wraps
+        float n1(float x, float P){ float i = floor(x), f = fract(x); return mix(h(mod(i, P)), h(mod(i + 1.0, P)), f * f * (3.0 - 2.0 * f)); }
         float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453); }
-        float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+        float n2(vec2 p, float P){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float x0 = mod(i.x, P), x1 = mod(i.x + 1.0, P);
+          return mix(mix(h2(vec2(x0, i.y)), h2(vec2(x1, i.y)), f.x), mix(h2(vec2(x0, i.y + 1.0)), h2(vec2(x1, i.y + 1.0)), f.x), f.y); }
         void main(){ float a = vUv.x * 40.0, y = vUv.y;
-          float top = 0.3 + 0.7 * n1(a) * n1(a * 0.37 + 5.0);                   // a ragged crest: dust thrown unevenly round the ring
+          float top = 0.3 + 0.7 * n1(a, 40.0) * n1(a * 0.375 + 5.0, 15.0);                   // a ragged crest: dust thrown unevenly round the ring
           float wall = (1.0 - smoothstep(top * 0.35, top, y)) * smoothstep(0.0, 0.16, y);
-          float puff = n2(vec2(vUv.x * 90.0, y * 3.5 - uLife * 2.0)) * 0.6 + n2(vec2(vUv.x * 220.0, y * 7.0)) * 0.4;   // billows, not a painted band
-          if (uEnergy > 0.5) { float band = exp(-pow((y - 0.22) / 0.07, 2.0)) + wall * 0.25;   // a bright seam of light near the ground
-            float k = band * (0.7 + 0.3 * puff) * uLife; gl_FragColor = vec4(uCol * 3.0 * k, k); return; }
+          float puff = n2(vec2(vUv.x * 90.0, y * 3.5 - uLife * 2.0), 90.0) * 0.6 + n2(vec2(vUv.x * 220.0, y * 7.0), 220.0) * 0.4;   // billows, not a painted band
+          if (uEnergy > 0.5) { float band = exp(-pow((y - 0.22 - 0.09 * (n1(a * 0.5, 20.0) - 0.5)) / 0.07, 2.0)) + wall * 0.25;   // a bright seam of light near the ground, rising and dipping
+            float k = band * (0.55 + 0.45 * n1(a * 0.325 + 3.0, 13.0)) * (0.7 + 0.3 * puff) * uLife; gl_FragColor = vec4(uCol * 3.0 * k, k); return; }
           float k = wall * smoothstep(0.2, 0.75, puff) * uLife;
-          gl_FragColor = vec4(uCol * (0.68 + 0.5 * y), min(1.0, k * 1.1)); }` });
+          gl_FragColor = vec4(uCol * (0.68 + 0.5 * y) * 0.55, min(1.0, k * 1.1)); }` });   // dust sits in the scene's light: no brighter than the ground it came from
     const m = new THREE.Mesh(ringGeo, mat); m.visible = false; m.renderOrder = 4; m.userData.noAO = true; m.frustumCulled = false; scene.add(m);
     rings.push({ m, mat, t: 0, life: 0, size: 1, lens: 0, tall: 0.8, pos: new THREE.Vector3() });
   }
@@ -112,14 +113,15 @@ export function makeImpact({ scene, camera, surfaceAt, real = true }) {
   let lightK = 0, lightPeak = 0;
 
   // ---------- burn marks ----------
-  const { alpha, ember, char: charMap } = scorchTextures();
+  const SCORCH = [0, 1, 2].map(scorchTextures);   // three different burns, so no two marks side by side look alike
   const decals = [];
   for (let i = 0; i < 10; i++) {
     const geo = new THREE.PlaneGeometry(1, 1, 6, 6); geo.rotateX(-Math.PI / 2);
-    const char = new THREE.MeshBasicMaterial({ map: charMap, alphaMap: alpha, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
-    const glow = new THREE.MeshBasicMaterial({ map: ember, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 });
+    const S = SCORCH[i % SCORCH.length], char = new THREE.MeshLambertMaterial({ map: S.char, alphaMap: S.alpha, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+    const glow = new THREE.MeshBasicMaterial({ map: S.ember, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 });
     const a = new THREE.Mesh(geo, char), b = new THREE.Mesh(geo, glow);
     for (const o of [a, b]) { o.visible = false; o.frustumCulled = false; o.userData.noAO = true; o.renderOrder = 1; scene.add(o); }
+    a.receiveShadow = true;   // the char sits in the scene light and shade, so its ash rim never glows in shadow
     decals.push({ a, b, geo, t: 0, life: 0 });
   }
   let di = 0;
@@ -166,7 +168,7 @@ export function makeImpact({ scene, camera, surfaceAt, real = true }) {
 
   // ---------- the screen pass's state ----------
   let pass = null, flash = 0;
-  const v = new THREE.Vector3(), w = new THREE.Vector3(), right = new THREE.Vector3();
+  const v = new THREE.Vector3(), w = new THREE.Vector3(), right = new THREE.Vector3(), fwd = new THREE.Vector3();
 
   // a blow: kind 'dust' (steel on the ground), 'energy' (a Ki blast) or 'slam' (a monster's weight)
   function shock(pos, { size = 4, life = 0.45, color = 0xdcc6a0, energy = false, lens = 1, light: li = 0, lightColor = 0xffc080 } = {}) {
@@ -175,7 +177,7 @@ export function makeImpact({ scene, camera, surfaceAt, real = true }) {
     r.size = size; r.life = life; r.t = 0; r.lens = lens; r.m.visible = true;
     r.mat.uniforms.uCol.value.set(color); r.mat.uniforms.uEnergy.value = energy ? 1 : 0;
     r.m.material.blending = energy ? THREE.AdditiveBlending : THREE.NormalBlending;
-    if (li > 0) flashLight(pos, li, lightColor);
+    if (li > 0) flashLight(v.copy(r.pos).setY(r.pos.y + 1.35), li, lightColor);   // above the ground, so it never burns a hotspot into it
   }
   function flashLight(pos, peak = 40, color = 0xffc080) {
     if (peak < lightPeak * lightK) return;   // a brighter flash already burning keeps the light
@@ -210,7 +212,10 @@ export function makeImpact({ scene, camera, surfaceAt, real = true }) {
         v.copy(r.pos).setY(r.pos.y + 0.75).project(camera);
         if (v.z < 1 && Math.abs(v.x) < 1.6 && Math.abs(v.y) < 1.6) {
           right.set(1, 0, 0).applyQuaternion(camera.quaternion); w.copy(r.pos).setY(r.pos.y + 0.75).addScaledVector(right, rad).project(camera);
-          const rs = Math.abs(w.x - v.x) * 0.5 * camera.aspect;   // radius in screen heights
+          const rs = Math.abs(w.x - v.x) * 0.5 * camera.aspect;   // radius in screen heights, across
+          fwd.set(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize(); w.copy(r.pos).setY(r.pos.y + 0.75).addScaledVector(fwd, rad).project(camera);
+          const ry = Math.max(0.05, Math.abs(w.y - v.y) * 0.5);      // and up the screen: the ground ring's flattened height
+          pass.uniforms.uRy.value[n] = rs / ry;
           pass.uniforms.uRing.value[n++].set((v.x + 1) / 2, (v.y + 1) / 2, rs, r.lens * (1 - k) * (1 - k));
           any = true;
         }

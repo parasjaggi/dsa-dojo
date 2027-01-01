@@ -741,7 +741,7 @@ export function create(root, api) {
           let hitM = null; for (const m of mobs) { if (m.state === 'dead' || m.state === 'hidden') continue; if (Math.hypot(m.pos.x - b.g.position.x, m.pos.z - b.g.position.z) < (m.guardian ? 2.4 : 1.4)) { hitM = m; break; } }
           if (hitM || b.life <= 0 || gy > b.g.position.y - 0.2) {
             const at = b.g.position.clone(); b.life = 0; b.g.visible = false; b.light.intensity = 0; bursts.fire(at, b.halo.material.color.getHex(), 1.3); shake = Math.max(shake, 0.25);
-            impact.shock(at, { size: 5, life: 0.5, color: b.halo.material.color.getHex(), energy: true, lens: 1.2, light: 70, lightColor: b.halo.material.color.getHex() });
+            impact.shock(at, { size: 5, life: 0.5, color: b.halo.material.color.getHex(), energy: true, lens: 1.2, light: 24, lightColor: b.halo.material.color.getHex() });
             if (at.y - gy < 1.6) impact.burn(v3.set(at.x, gy, at.z), 2.7);   // a blast that bursts near the ground scorches it
             if (phys) phys.impulse(at.x, at.y, at.z, 4.5, 14);
             for (const m of mobs) { if (m.state === 'dead' || m.state === 'hidden') continue; const d = Math.hypot(m.pos.x - at.x, m.pos.z - at.z); if (d < (m.guardian ? 3.6 : 2.4)) hurtMob(m, player.atk * 1.9 * atkMul(), tmp2.set(m.pos.x - at.x, m.pos.z - at.z).normalize(), false, 'blast'); }
@@ -870,7 +870,7 @@ export function create(root, api) {
     floatText(v3.copy(m.pos).setY(m.pos.y + (m.guardian ? 4.5 : 2.6)), (crit ? 'CRIT ' : '') + dmg, crit ? 'crit' : '');
     bursts.fire(m.pos.clone().setY(m.pos.y + (m.guardian ? 2.5 : 1.3)), crit ? 0xfff0a0 : 0xffa040, crit ? 1.3 : 0.9);
     { const big = kind === 'heavy' || kind === 'finisher' || kind === 'blast', at = v3.copy(m.pos).setY(m.pos.y + (m.guardian ? 2.2 : 1.2));
-      impact.flashLight(at, big ? 40 : crit ? 32 : 22, kind === 'blast' ? heroColor() : crit ? 0xfff0c0 : 0xffc080);   // the contact lights the monster and the ground for a blink
+      impact.flashLight(at, big ? 14 : crit ? 10 : 7, kind === 'blast' ? heroColor() : crit ? 0xfff0c0 : 0xffc080);   // the contact lights the monster and the ground for a blink
       impact.kickFrom(kbDir.x, kbDir.y, kind === 'heavy' ? 1.6 : big ? 1.1 : crit ? 0.8 : 0.45);                     // and jolts the camera along the blow
       if (kind === 'heavy' || kind === 'finisher') { impact.shock(m.pos, { size: m.guardian ? 5 : 3.6, life: 0.42, lens: kind === 'heavy' ? 0.9 : 0.6 }); impact.flash(kind === 'heavy' ? 0.55 : 0.35); } }
     if (!player.awakenT) player.ki = Math.min(100, player.ki + (kind === 'heavy' ? 12 : kind === 'blast' ? 0 : 7)); api.sound('hit');
@@ -880,7 +880,7 @@ export function create(root, api) {
   function killMob(m) {
     m.state = 'dead'; m.respawn = m.guardian ? 0 : 75; m.telegraph.visible = false; if (m.cre) { m.cre.die(); m.fadeT = 2.2; } else if (m.sprite) m.sprite.mesh.visible = false; if (m.contact) m.contact.visible = false; if (m.bubble) m.bubble.visible = false;
     bursts.fire(m.pos.clone().setY(m.pos.y + 1.5), 0xff6a3a, m.guardian ? 2.2 : 1.2); bursts.fire(m.pos.clone().setY(m.pos.y + 1), 0xffe080, 1);
-    impact.shock(m.pos, { size: m.guardian ? 9 : 4.5, life: m.guardian ? 0.8 : 0.5, color: 0xffb060, energy: true, lens: m.guardian ? 1.6 : 0.8, light: m.guardian ? 90 : 45, lightColor: 0xffa050 }); if (m.guardian) { impact.flash(0.8); impact.burn(m.pos, 3.2, 20); }
+    impact.shock(m.pos, { size: m.guardian ? 9 : 4.5, life: m.guardian ? 0.8 : 0.5, color: 0xffb060, energy: true, lens: m.guardian ? 1.6 : 0.8, light: m.guardian ? 30 : 16, lightColor: 0xffa050 }); if (m.guardian) { impact.flash(0.8); impact.burn(m.pos, 3.2, 20); }
     if (!player.awakenT) player.ki = Math.min(100, player.ki + 15);
     if (m.guardian) { const res = api.guardianBeaten(m.r); m.r.beaten = true; refreshStats(); celebrate(`${m.r.boss.name} defeated!`, `+${res.xp} XP · +${res.gold} gold · the gate is open`); api.sound('win'); }
     else { const xp = 6 + m.r.idx * 2, gold = 4 + m.r.idx * 2; api.reward(xp, gold); floatText(v3.copy(m.pos).setY(m.pos.y + 2), `+${xp} XP`, 'xp'); if (Math.random() < 0.12) { api.reward(0, 0, 1); floatText(v3.copy(m.pos).setY(m.pos.y + 3), '+1 potion', 'xp'); } refreshStats(); }
@@ -949,7 +949,7 @@ export function create(root, api) {
     player.heavyCd = 1.1; player.actT = 0.62; player.combo = 0; player.comboT = 0; player.atkT = 0;
     lockOn(5); heroPlay('heavy'); api.sound('swish');
     pending.push({ t: 0.3, fn: () => { strikeArc(3.8, -0.2, 2.5, 'heavy', 3); shake = Math.max(shake, 0.4);
-      { const at = v3.set(player.pos.x + player.faceDir.x * 1.8, player.pos.y, player.pos.z + player.faceDir.y * 1.8); impact.shock(at, { size: 4.2, life: 0.45, lens: 0.7, light: 30, lightColor: player.awakenT > 0 ? 0xffe070 : 0xbfefff }); if (player.awakenT > 0) impact.burn(at, 2.6); } bursts.fire(player.pos.clone().add(v3.set(player.faceDir.x * 1.8, 0.3, player.faceDir.y * 1.8)), player.awakenT > 0 ? 0xffe070 : 0xbfefff, 1.1); } });
+      { const at = v3.set(player.pos.x + player.faceDir.x * 1.8, player.pos.y, player.pos.z + player.faceDir.y * 1.8); impact.shock(at, { size: 4.2, life: 0.45, lens: 0.7, light: 12, lightColor: player.awakenT > 0 ? 0xffe070 : 0xbfefff }); if (player.awakenT > 0) impact.burn(at, 2.6); } bursts.fire(player.pos.clone().add(v3.set(player.faceDir.x * 1.8, 0.3, player.faceDir.y * 1.8)), player.awakenT > 0 ? 0xffe070 : 0xbfefff, 1.1); } });
   }
   function kiBlast() {
     if (player.dead || player.blastCd > 0 || player.actT > 0.12) return;
@@ -967,7 +967,7 @@ export function create(root, api) {
     if (player.ki < 100) { banner('Fill Ki to 100 by fighting, then press E to Awaken'); return; }
     const r = curRegion || (near[0] && near[0].r) || L.regions[0];
     askQuestion(r, ok => {
-      if (ok) { player.ki = 0; player.awakenT = 15; shake = 0.6; hitStop = 0.1; impact.shock(player.pos, { size: 10, life: 0.9, color: 0xffe070, energy: true, lens: 1.8, light: 90, lightColor: 0xffe070 }); impact.flash(1); heroPlay('awaken'); player.actT = 0.9; bursts.fire(player.pos.clone().setY(player.pos.y + 1), 0xffe070, 2.6); bursts.fire(player.pos.clone().setY(player.pos.y + 2), 0xffffff, 1.8); celebrate('AWAKENED', 'Faster and stronger for 15 seconds');
+      if (ok) { player.ki = 0; player.awakenT = 15; shake = 0.6; hitStop = 0.1; impact.shock(player.pos, { size: 10, life: 0.9, color: 0xffe070, energy: true, lens: 1.8, light: 30, lightColor: 0xffe070 }); impact.flash(1); heroPlay('awaken'); player.actT = 0.9; bursts.fire(player.pos.clone().setY(player.pos.y + 1), 0xffe070, 2.6); bursts.fire(player.pos.clone().setY(player.pos.y + 2), 0xffffff, 1.8); celebrate('AWAKENED', 'Faster and stronger for 15 seconds');
         for (const m of mobs) if (m.state !== 'dead' && m.state !== 'hidden' && m.pos.distanceTo(player.pos) < 6.5) hurtMob(m, player.atk * 2.5, tmp2.set(m.pos.x - player.pos.x, m.pos.z - player.pos.z).normalize(), true, 'heavy'); }
       else { player.ki = 50; banner('The power slips away. Learn it and try again'); }
     }, 'AWAKENING · answer right to awaken your power', 'Awaken!');
@@ -1429,7 +1429,7 @@ export function create(root, api) {
           m.telegraph.visible = false;
           if (m.charge) { m.state = 'charge'; m.t = 0.45; }
           else { m.state = 'recover'; m.t = m.guardian ? 0.9 : 0.7; shake = Math.max(shake, m.guardian ? 0.3 : 0.12); bursts.fire(m.pos.clone().setY(m.pos.y + 0.3), 0xff6a3a, m.guardian ? 1.4 : 0.6);
-            impact.shock(m.pos, { size: m.guardian ? 6.5 : 3, life: m.guardian ? 0.55 : 0.4, lens: m.guardian ? 1 : 0.35, light: m.guardian ? 40 : 0, lightColor: 0xff7a40 }); if (m.guardian) impact.burn(m.pos, 3.4); if (d < (m.guardian ? 3.8 : 2.3)) hurtPlayer(m.atk * (0.85 + Math.random() * 0.3), m.pos); }
+            impact.shock(m.pos, { size: m.guardian ? 6.5 : 3, life: m.guardian ? 0.55 : 0.4, lens: m.guardian ? 1 : 0.35, light: m.guardian ? 14 : 0, lightColor: 0xff7a40 }); if (m.guardian) impact.burn(m.pos, 3.4); if (d < (m.guardian ? 3.8 : 2.3)) hurtPlayer(m.atk * (0.85 + Math.random() * 0.3), m.pos); }
         }
         break; }
       case 'charge':
