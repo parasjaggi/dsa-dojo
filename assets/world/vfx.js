@@ -6,7 +6,10 @@ import { curl } from './impact.js';
 const BASE = new URL('./tex/', import.meta.url).href;
 export function makeVFX(scene, max = 64) {
   const L = new THREE.TextureLoader(), tex = {};
-  for (const k of ['fire', 'flame', 'smoke']) L.load(BASE + 'fx_' + k + '.png', t => { t.colorSpace = THREE.SRGBColorSpace; tex[k] = t; for (const p of pool) if (p.kind === k && !p.m.map) { p.m.map = t.clone(); p.m.map.repeat.set(0.25, 0.25); p.m.needsUpdate = true; } });
+  // every sprite gets a flipbook as soon as the first one loads, so all of them share one shader from the start (a
+  // sprite that switched from no picture to a picture had its shader rebuilt mid-fight); ready says when all three are in
+  const ready = Promise.all(['fire', 'flame', 'smoke'].map(k => L.loadAsync(BASE + 'fx_' + k + '.png').then(t => { t.colorSpace = THREE.SRGBColorSpace; tex[k] = t;
+    for (const p of pool) if (p.kind === k || !p.m.map) { p.m.map = t.clone(); p.m.map.repeat.set(0.25, 0.25); p.kind = k; p.m.needsUpdate = true; } }).catch(() => {})));
   const pool = [];
   for (let i = 0; i < max; i++) {
     const m = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: true });
@@ -40,5 +43,5 @@ export function makeVFX(scene, max = 64) {
       else { cool.copy(p.col).multiplyScalar(1.4); p.m.color.copy(hot).lerp(cool, Math.min(1, a * 2.2)).multiplyScalar(2.2 * (1 - a * 0.85)); p.m.opacity = 1; }
     }
   }
-  return { spawn, update, pool };
+  return { spawn, update, pool, ready };
 }
