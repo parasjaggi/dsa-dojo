@@ -335,7 +335,16 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const strideBones = [[bones.thighL, 1], [bones.thighR, 1], [bones.shinL, 0.5], [bones.shinR, 0.5]].filter(([b]) => b).map(([b, k]) => [b, b.quaternion.clone(), k]);
   const _wq1 = new THREE.Quaternion(), _we = new THREE.Euler();
   function warpPitch(b, rest, k) { _wq1.copy(rest).invert().multiply(b.quaternion); _we.setFromQuaternion(_wq1, 'XYZ'); _we.x *= k; b.quaternion.copy(rest).multiply(_wq1.setFromEuler(_we)); }
-  let strideK = 1, airPrev = 0, airV = 0, landK = 0, landT = 0, snapLoops = false;
+  let strideK = 1, airPrev = 0, airV = 0, landK = 0, landT = 0, gripW = 0, snapLoops = false;
+  // which way each swing turns the body (the kinetic chain's twist)
+  const CHAIN = { slash1: 1, slash2: -1, slash3: 1, heavy: 1 };
+  // the blade's direction in the sword bone's own frame, from the steel mesh (for the left hand's grip point)
+  const _gp = new THREE.Vector3(), _gd = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gh = new THREE.Vector3(), _go = new THREE.Vector3(), _tq = new THREE.Quaternion(), _Y = new THREE.Vector3(0, 1, 0);
+  const bladeDir = (() => { const m = blades.find(o => o.isMesh && !o.userData.isOutline); if (!m || !bones.sword) return null;
+    if (!m.isSkinnedMesh) { model.updateMatrixWorld(true); m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(m.matrixWorld).applyMatrix4(bones.sword.matrixWorld.clone().invert()); return c.lengthSq() > 1e-6 ? c.normalize() : null; }   // a rigid blade on the bone
+    const i = m.skeleton.bones.indexOf(bones.sword); if (i < 0) return null;
+    m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(m.bindMatrix).applyMatrix4(m.skeleton.boneInverses[i]);   // the steel's middle in the sword bone's frame
+    return c.lengthSq() > 1e-6 ? c.normalize() : null; })();
   // ---------- foot locking ----------
   const locks = [bones.footL, bones.footR].map((f, i) => ({ f, th: i ? bones.thighR : bones.thighL, sh: i ? bones.shinR : bones.shinL, on: false, armed: true, w: 0, p: new THREE.Vector3(), prevY: 0 }));
   const _fp = new THREE.Vector3(), _ft = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fpq = new THREE.Quaternion();
@@ -410,6 +419,10 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     A.run.time = (A.walk.time / walkDur) * runDur;
     mixer.update(dt);
     inert.apply(dt);
+    // kinetic chain: a swing starts in the hips, then the spine, then the chest, each a beat after the last, so the
+    // power visibly travels up the body into the blade (a small twist layered on the captured swing)
+    if (shotActive && CHAIN[shot.name] && !s.dead) { const p = shot.a.time / shot.a.getClip().duration, sd = CHAIN[shot.name], pulse = (c, w) => Math.exp(-(((p - c) / w) ** 2));
+      if (bones.hips) { const a = sd * 0.16 * pulse(0.16, 0.1); bones.hips.rotateY(a); _tq.setFromAxisAngle(_Y, -a); if (bones.thighL) bones.thighL.quaternion.premultiply(_tq); if (bones.thighR) bones.thighR.quaternion.premultiply(_tq); } if (bones.spine) bones.spine.rotateY(sd * 0.13 * pulse(0.24, 0.1)); if (bones.chest) bones.chest.rotateY(sd * 0.11 * pulse(0.32, 0.1)); }
     const strideW = (1 - shotW) * wMove * (dash || s.dead ? 0 : 1);
     if (strideW > 0.01 && Math.abs(strideK - 1) > 0.01) for (const [b, r, k] of strideBones) warpPitch(b, r, 1 + (Math.pow(strideK, k) - 1) * strideW);
     // head and neck turn toward a nearby foe (or ahead), within what a neck can do
@@ -462,6 +475,17 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
         stepV[i] = v; stepH[i] = hgt; }
     }
     if (sd) sd.update(dt);
+    // hand IK: on a heavy strike or a finisher the left hand comes onto the grip below the right, a true two-handed
+    // cut; it lets go smoothly as the swing recovers
+    { const two = !!(shotActive && armed && /heavy|slash3/.test(shot.name) && !s.dead), p = two ? shot.a.time / shot.a.getClip().duration : 1;
+      gripW += ((two && p > 0.04 && p < 0.82 ? 1 : 0) - gripW) * Math.min(1, dt * 16);
+      if (gripW > 0.01 && bones.upperarmL && bones.forearmL && bones.handL && bones.handR && bones.sword && bladeDir) {
+        root.updateMatrixWorld(true); bones.sword.getWorldPosition(_gp); bones.sword.getWorldQuaternion(_gq); _gd.copy(bladeDir).applyQuaternion(_gq);
+        _gp.addScaledVector(_gd, -0.1);   // a hand's width below the right fist, toward the pommel
+        bones.handL.getWorldQuaternion(_gq); _go.set(0.015, 0.062, 0).applyQuaternion(_gq); _gp.sub(_go);   // aim the palm, not the wrist, at it
+        solveArm(bones.upperarmL, bones.forearmL, bones.handL, _gp, gripW, _gh.set(0, -1, 0), 0.6);
+        for (const [n, a] of GRIP) { const b = bones[n.replace(/R$/, 'L')]; if (b) b.rotateX(a * gripW); }   // and the fingers close round the grip
+      } }
     springs.update(dt);
     // ghosts
     if (dash && (ghostT -= dt) <= 0) { ghostT = 0.045; spawnGhost(); }
