@@ -5,7 +5,7 @@
 //   - animation blending: idle, walk and run are mixed by speed (feet stay in sync), and attacks play over them
 //   - foot IK on slopes, squash and stretch on dash and landing, and dash afterimages
 import * as THREE from 'three';
-import { gltfLoader, LOAD } from './gltf.js';
+import { gltfLoader, LOAD, queueSwap } from './gltf.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { makeSwordDraw, solveArm } from './sworddraw.js';
 
@@ -30,7 +30,7 @@ export function loadHeroMaps(low = false) {
     .then(a => { const M = { low }; R.forEach((r, i) => { M[r] = { albedo: a[i * 4], normal: a[i * 4 + 1], orm: a[i * 4 + 2], glow: a[i * 4 + 3] }; }); M.detail = { weave: a[12], grain: a[13], brushed: a[14] }; M.strand = a[15];
       M.gear = { albedo: a[16], normal: a[17], orm: a[18], glow: null };
       // the hero opens with 1K maps; a capable device swaps in the 2K ones a few seconds later, in place
-      if (!low) setTimeout(() => [...R, 'gear'].forEach(r => ['albedo', 'normal', 'orm', 'glow'].forEach(k => { const t = M[r][k]; if (!t) return; const im = new Image(); im.decoding = 'async'; im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = base + r + '_' + k + '.jpg'; })), 6000);
+      if (!low) setTimeout(() => [...R, 'gear'].forEach(r => ['albedo', 'normal', 'orm', 'glow'].forEach(k => { const t = M[r][k]; if (t) queueSwap(t, base + r + '_' + k + '.jpg'); })), 6000);
       return M; });
   return heroMaps;
 }

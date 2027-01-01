@@ -3,7 +3,7 @@
 // without UV work. Every set is albedo + normal + ORM (R = ambient occlusion, G = roughness, B = metalness).
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { gltfLoader, LOAD } from './gltf.js';
+import { gltfLoader, LOAD, queueSwap } from './gltf.js';
 
 export const SETS = ['stone', 'rock', 'sand', 'wood', 'metal', 'bark'];
 const BASE = new URL('./tex/', import.meta.url).href;
@@ -66,7 +66,7 @@ function unpack(geo) {
 export function setTextureRes(low) { wantLow = low; if (TEX.stone && TEX.stone.albedo.image) swapRes(low ? '_1k' : ''); }
 function swapRes(want) {
   if (want === res || !TEX.stone) return; res = want;
-  for (const s of SETS) for (const k of ['albedo', 'normal', 'orm']) { const t = TEX[s][k]; loadImg(`${BASE}${s}_${k}${res}.jpg`).then(im => { t.image = im; t.needsUpdate = true; }); }
+  for (const s of SETS) for (const k of ['albedo', 'normal', 'orm']) queueSwap(TEX[s][k], `${BASE}${s}_${k}${res}.jpg`);
 }
 
 // ---------- triplanar PBR ----------
