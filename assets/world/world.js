@@ -1292,7 +1292,7 @@ export function create(root, api) {
       // momentum: the hero accelerates and slows over a fraction of a second instead of snapping to full speed
       const atkSlow = (player.actT > 0 ? 0.3 : 1) * (player.awakenT > 0 ? 1.3 : 1);
       // jump, dodge roll and a skid when a sprint stops suddenly
-      if (pressed.has('jump') && player.air <= 0 && player.rollT <= 0) { player.vy = 7; player.air = 0.001; heroPlay('jump'); api.sound('swish'); }
+      if (pressed.has('jump') && player.air <= 0 && player.rollT <= 0) { player.vy = 7.2; player.air = 0.001; heroPlay('jump'); api.sound('swish'); }
       if (pressed.has('roll') && player.rollCd <= 0 && player.air <= 0) { player.rollT = 0.5; player.rollCd = 0.8; player.inv = Math.max(player.inv, 0.4); player.actT = 0; player.combo = 0; player.dashDir.copy(dir.lengthSq() ? dir : player.faceDir).normalize(); heroPlay('roll'); api.sound('swish'); }
       if (player.speedNow > 5.5) player.runT += dt; else if (dir.lengthSq() > 0.01) player.runT = 0;
       if (!dir.lengthSq() && player.runT > 0.5 && player.skidCd <= 0 && player.air <= 0 && player.actT <= 0 && player.rollT <= 0) { heroPlay('skid'); player.skidCd = 1; player.runT = 0; player.vel.addScaledVector(player.faceDir, 3); }
@@ -1348,7 +1348,7 @@ export function create(root, api) {
     blasts.update(dt); if (phys) phys.step(dt, player.dead ? null : player.pos); if (vfx) vfx.update(dt);
     if (vfx && player.awakenT > 0 && !player.dead && (player.auraT = (player.auraT || 0) - dt) <= 0) { player.auraT = 0.07; const a = Math.random() * Math.PI * 2; vfx.spawn('flame', v3.set(player.pos.x + Math.cos(a) * 0.45, player.pos.y + 0.2 + player.air, player.pos.z + Math.sin(a) * 0.45), 1.5, heroColor(), 0.55, 2.2); }
     if (mode !== 'explore') player.speedNow = 0; player.dashT -= dt; player.dashCd -= dt; player.rollT -= dt; player.rollCd -= dt; player.skidCd -= dt; player.inv -= dt;
-    if (player.air > 0) { player.air += player.vy * dt; player.vy -= 20 * dt; if (player.air <= 0) { player.air = 0; player.vy = 0; } } player.lunge -= dt; player.hurt -= dt;
+    if (player.air > 0) { player.air += player.vy * dt; player.vy -= (player.vy > 2.2 ? 24 : player.vy > -2.2 ? 9 : 30) * dt; if (player.air <= 0) { player.air = 0; player.vy = 0; } }   // hang time: a snappy rise, a float at the top of the jump, a quick drop player.lunge -= dt; player.hurt -= dt;
     { const jump = Math.hypot(player.pos.x - (player.lastX ?? player.pos.x), player.pos.z - (player.lastZ ?? player.pos.z)) > 2;   // a teleport or respawn starts from the ground, not from where it was
       if (jump) player.pos.y = height(player.pos.x, player.pos.z); player.lastX = player.pos.x; player.lastZ = player.pos.z;
       const gy = surfaceAt(player.pos.x, player.pos.z, player.pos.y);   // up a step at once, down off a ledge with gravity
@@ -1680,7 +1680,7 @@ export function create(root, api) {
     // compile every shader up front (in parallel where the GPU driver allows) so the first frames do not stutter
     warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
-    _t: { qaCam(c) { qaCam = c || null; }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get quality() { return quality; },
+    _t: { qaCam(c) { qaCam = c || null; }, stepFrame(d, draw = true) { update(d); if (draw) render(d); }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get quality() { return quality; },
       get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, get walkBVH() { return walkBVH; }, surfaceAt, height, ARCH, solids, vfx, impact, elem, biomeAt, hurtMob, killMob, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes, scene, renderer, camera, perf }
   };
 }

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { gltfLoader, LOAD } from './gltf.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-import { makeSwordDraw } from './sworddraw.js';
+import { makeSwordDraw, solveArm } from './sworddraw.js';
 
 const cache = {};
 export function loadNinja(kind) {
@@ -273,8 +273,11 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const walkDur = A.walk.getClip().duration, runDur = A.run.getClip().duration;
   function play(name) {
     const a = A[name]; if (!a) return 0;
-    if (shot && shot.name !== name) { shot.a.fadeOut(0.06); }
-    a.reset(); a.timeScale = SHOTS[name].speed; a.setEffectiveWeight(1); a.fadeIn(0.05); a.play();
+    // inertialization: the new move takes over at once, and the gap between the pose on screen and the new pose
+    // is carried as an offset that decays to zero, instead of blending two animations (no mushy in-between)
+    if (shot && shot.name !== name) shot.a.stop();
+    inert.capture();
+    a.reset(); a.timeScale = SHOTS[name].speed; a.setEffectiveWeight(1); a.play();
     shot = { name, a, dur: a.getClip().duration / a.timeScale };
     return shot.dur;
   }
@@ -316,6 +319,38 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     return low;
   }
 
+  // ---------- inertialization ----------
+  const inertBones = Object.values(bones).filter(b => b !== bones.sword && b !== bones.sheath), lastMix = inertBones.map(b => b.quaternion.clone()), offs = inertBones.map(() => new THREE.Quaternion());
+  const INERT_T = 0.18; let inertT = INERT_T, inertPending = false; const _iq = new THREE.Quaternion(), _id = new THREE.Quaternion();
+  const inert = {
+    capture() { inertPending = true; },
+    apply(dt) {
+      if (inertPending) { inertPending = false; inertT = 0; inertBones.forEach((b, i) => offs[i].copy(lastMix[i]).multiply(_iq.copy(b.quaternion).invert())); }   // offset = shown pose * inverse(new pose)
+      if (inertT < INERT_T) { inertT += dt; const x = Math.min(1, inertT / INERT_T), f = 1 - x * x * x * (x * (x * 6 - 15) + 10);   // quintic ease to zero, no overshoot
+        inertBones.forEach((b, i) => { _iq.copy(_id).slerp(offs[i], f); b.quaternion.premultiply(_iq); }); }
+      inertBones.forEach((b, i) => lastMix[i].copy(b.quaternion));
+    }
+  };
+  // ---------- stride warping: scale the thighs' and shins' swing about their rest pose ----------
+  const strideBones = [[bones.thighL, 1], [bones.thighR, 1], [bones.shinL, 0.5], [bones.shinR, 0.5]].filter(([b]) => b).map(([b, k]) => [b, b.quaternion.clone(), k]);
+  const _wq1 = new THREE.Quaternion(), _we = new THREE.Euler();
+  function warpPitch(b, rest, k) { _wq1.copy(rest).invert().multiply(b.quaternion); _we.setFromQuaternion(_wq1, 'XYZ'); _we.x *= k; b.quaternion.copy(rest).multiply(_wq1.setFromEuler(_we)); }
+  let strideK = 1, airPrev = 0, airV = 0, landK = 0, landT = 0;
+  // ---------- foot locking ----------
+  const locks = [bones.footL, bones.footR].map((f, i) => ({ f, th: i ? bones.thighR : bones.thighL, sh: i ? bones.shinR : bones.shinL, on: false, w: 0, p: new THREE.Vector3(), prevY: 0 }));
+  const _fp = new THREE.Vector3(), _ft = new THREE.Vector3();
+  function footLock(dt, sp, allowed, ground) {
+    for (const L of locks) {
+      if (!L.f || !L.th || !L.sh) continue;
+      root.updateMatrixWorld(true); L.f.getWorldPosition(_fp);
+      const h = allowed ? _fp.y - ground(_fp.x, _fp.z) : 9, vy = dt > 0 ? (_fp.y - L.prevY) / dt : 0; L.prevY = _fp.y;
+      if (!allowed || h > 0.09) L.on = false;                                           // lifted (or locking not wanted): let go
+      else if (!L.on && h < 0.045 && vy < 0.3) { L.on = true; L.p.copy(_fp); L.w = 1; } // touched down: pin it here
+      if (L.on && _ft.copy(L.p).setY(_fp.y).distanceTo(_fp) > 0.28) L.on = false;       // turning in place stretched it too far
+      if (!L.on) L.w = Math.max(0, L.w - dt / 0.1);                                      // a released foot eases back to the animation
+      if (L.w > 0.001) { _ft.copy(L.p).setY(_fp.y); solveArm(L.th, L.sh, L.f, _ft, L.w); }
+    }
+  }
   function setVisible(v) { root.visible = v; blob.visible = v; }
   // ragdoll: on a fall, Jolt bodies take over the skeleton (physics.js); getting up hands it back to the animations
   let rag = null;
@@ -351,7 +386,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     const loopT = { idle: 1 - wMove, walk: wMove * (1 - wRun), run: wMove * wRun, dash: dash ? 1 : 0 };
     if (dash) { loopT.idle = loopT.walk = loopT.run = 0; }
     const shotActive = shot && (shot.a.isRunning() || shot.name === 'death') && !(shot.name !== 'death' && shot.a.time * 1 >= shot.a.getClip().duration * 0.97);
-    if (shot && !shotActive) { shot.a.fadeOut(0.12); shot = null; }
+    if (shot && !shotActive) { if (shot.name === 'death') shot.a.fadeOut(0.12); else { shot.a.stop(); inert.capture(); } shot = null; }   // back to moving: inertialized too
     // attacks own the upper body, but while moving the legs keep stepping underneath
     const shotW = shotActive ? (shot.name === 'death' || shot.name === 'awaken' || shot.name === 'heavy' || SHOTS[shot.name].full ? 1 : wMove > 0.3 ? 0.75 : 1) : 0;
     for (const n of LOOPS) { W[n] += (loopT[n] * (1 - shotW) - W[n]) * Math.min(1, dt * 14); A[n].setEffectiveWeight(W[n]); }
@@ -360,9 +395,15 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     // the legs and arms cycle about twice a second (four steps), not three times as before, when they pumped faster
     // than the ground passed under them
     const cyc = 1.7 + (3.4 - 1.7) * wRun, hz = sp / cyc;
-    A.walk.timeScale = clamp(hz * walkDur, 0.45, 2.0); A.run.timeScale = A.walk.timeScale * runDur / walkDur;
+    // stride warping: the clip plays within a natural band of its own speed, and the legs swing wider or shorter to
+    // cover the rest, so a slow walk is short steps (not slow motion) and a fast one is long strides (not a blur)
+    const tsWant = hz * walkDur, tsPlay = clamp(tsWant, 0.82, 1.3); strideK = wMove > 0.05 ? clamp(tsWant / tsPlay, 0.6, 1.45) : 1;
+    A.walk.timeScale = tsPlay; A.run.timeScale = A.walk.timeScale * runDur / walkDur;
     A.run.time = (A.walk.time / walkDur) * runDur;
     mixer.update(dt);
+    inert.apply(dt);
+    const strideW = (1 - shotW) * wMove * (dash || s.dead ? 0 : 1);
+    if (strideW > 0.01 && Math.abs(strideK - 1) > 0.01) for (const [b, r, k] of strideBones) warpPitch(b, r, 1 + (Math.pow(strideK, k) - 1) * strideW);
     // head and neck turn toward a nearby foe (or ahead), within what a neck can do
     let ly = 0, lp = 0;
     if (s.look && bones.head && !s.dead) {
@@ -392,7 +433,19 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     if (dash && !wasDash) squash = 1; if (!dash && wasDash) squash = -0.8; wasDash = dash;
     squash *= Math.exp(-dt * 9); const sq = squash > 0 ? squash * 0.16 : squash * 0.12;
     body.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
-    body.position.y = (!dash && !shotActive && !s.dead && s.ground && !(s.air > 0)) ? footIK(s.ground) : 0;
+    // landing recovery: on touching down, both knees give and the hips sink (feet stay planted), then rise back
+    const airNow = s.air > 0 ? s.air : 0;
+    if (dt > 0) { if (airNow > 0) airV = (airNow - airPrev) / dt; else if (airPrev > 0 && !s.dead) { landK = clamp(-airV / 9, 0.25, 1); landT = 0; squash = Math.max(squash, 0.55 * landK);
+      if (opts.onStep) for (const f of [bones.footL, bones.footR]) if (f) { f.getWorldPosition(wp); opts.onStep(wp.clone(), 0.6 + 0.5 * landK); } } airPrev = airNow; }
+    let drop = 0;
+    if (landK > 0 && !s.dead) { landT += dt; const env = landT < 0.05 ? landT / 0.05 : Math.exp(-(landT - 0.05) * 6); const a = landK * 0.65 * env;
+      if (env < 0.01 && landT > 0.1) landK = 0;
+      else if (bones.thighL && bones.shinL && !(s.air > 0)) { for (const [th, sh] of [[bones.thighL, bones.shinL], [bones.thighR, bones.shinR]]) if (th && sh) { th.rotateX(a); sh.rotateX(-2 * a); }
+        if (bones.spine) bones.spine.rotateX(a * 0.35); drop = -LEG * (1 - Math.cos(a)); } }
+    body.position.y = ((!dash && !shotActive && !s.dead && s.ground && !(s.air > 0)) ? footIK(s.ground) : 0) + drop;
+    // foot locking: while walking or standing, a foot that is down stays exactly where it landed (two-bone IK on the
+    // leg) until it lifts, so the soles never skate; a lock that has to stretch too far lets go smoothly
+    footLock(dt, sp, !dash && !shotActive && !s.dead && !!s.ground && !(s.air > 0) && sp < 4.5 && landK === 0, s.ground);
     // footfalls: each foot's lowest point in its stride, on the ground and moving, puffs a little dust (opts.onStep)
     if (opts.onStep && s.ground && sp > 1.5 && !(s.air > 0) && !s.dead) {
       for (const [i, f] of [[0, bones.footL], [1, bones.footR]]) { if (!f) continue;
