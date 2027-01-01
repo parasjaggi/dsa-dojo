@@ -41,6 +41,7 @@ const LOWSPEC = (() => { try { return (navigator.hardwareConcurrency || 8) <= 4 
 // monsters, guardians and elders are rigged 3D creatures; ?creatures=0 brings back the painted cut-outs
 const CREATURES3D = (() => { try { return new URLSearchParams(location.search).get('creatures') !== '0'; } catch (e) { return true; } })();
 export { LOAD } from './gltf.js';
+import { uploadOne } from './gltf.js';
 export function preload() {
   const heroes = REAL ? [loadNinja('armored').then(g => { NINJA.armored = g; }), loadHeroMaps(LOWSPEC).then(m => { NINJA.maps = m; })] : ['sd', 'dp'].map(k => loadNinja(k).then(g => { NINJA[k] = g; }));
   return Promise.all([...heroes.map(p => p.catch(e => console.warn('hero model', e))), REAL ? REALS.loadRealistic(LOWSPEC) : null]);
@@ -456,8 +457,9 @@ export function create(root, api) {
     { const sl = sp.group.children.find(o => o.isLight); if (sl) { sp.group.remove(sl); sp.lightAt = sl.position.clone(); sp.lightCol = sl.color.clone(); } } addFresnelRim(sp.robe.material, REAL ? 0xcbb894 : 0x9ff0ff, REAL ? 0.8 : 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
     const el = { r, spirit: sp, pos: new THREE.Vector3(ex, ey, ez), rune }; elders.push(el);
     // the elder in person: an old master with a staff, who turns to face you and talks with his hands
-    if (CREATURES3D) loadCreature('elder').then(g => { if (!g) return; el.cre = makeCreature(g, { height: 1.95, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC }); el.yaw = 0;
-      sp.group.children.forEach(o => { if (o !== sp.halo && !o.isLight) o.visible = false; }); sp.halo.position.y = 2.35; sp.group.add(el.cre.root); if (!preKinds.has('elder')) { preKinds.add('elder'); prime(el.cre.root); } });
+    // (built when you come near the shrine, see streamActors; until then the spirit stands in)
+    if (CREATURES3D) el.load = () => { el.load = null; return loadCreature('elder').then(g => { if (!g) return; const cre = makeCreature(g, { height: 1.95, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC });
+      return prime(cre.root).then(() => { el.cre = cre; el.yaw = 0; sp.group.children.forEach(o => { if (o !== sp.halo && !o.isLight) o.visible = false; }); sp.halo.position.y = 2.35; sp.group.add(cre.root); }); }); };
     if (r.gate) {
       const gx = r.gate.pos.x, gz = r.gate.pos.y, gy = height(gx, gz), g = new THREE.Group(); g.position.set(gx, gy, gz); g.rotation.y = Math.atan2(r.gate.dir.x, r.gate.dir.y);
       for (const side of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 9, 1.6), stoneMat); p.position.set(side * 8.5, 4.5, 0); p.castShadow = true; g.add(p); const yw = Math.atan2(r.gate.dir.x, r.gate.dir.y); addBox(gx + side * 8.5 * Math.cos(yw), gz - side * 8.5 * Math.sin(yw), yw, 0.8, 0.8); }
@@ -647,20 +649,32 @@ export function create(root, api) {
     const addContact = () => { if (REAL || CREATURES3D) { m.contact = new THREE.Mesh(contactGeo, contactMat); m.contact.rotation.x = -Math.PI / 2; m.contact.scale.setScalar((guardian ? 2.4 : 1.2) * SIZE); m.contact.renderOrder = 2; m.contact.userData.noAO = true; scene.add(m.contact); } };
     const addBubble = () => { if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2 * SIZE, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } };
     m.radius = (guardian ? 1.4 : 0.7) * SIZE;
-    (CREATURES3D ? loadCreature(kind) : Promise.resolve(null)).then(g => {
+    // load as you go: a monster's model is fetched and built only when you come near its land (see streamActors), and
+    // it joins the scene once its shaders are built, so it never stalls the frame it first shows on
+    m.load = () => { m.load = null; return (CREATURES3D ? loadCreature(kind) : Promise.resolve(null)).then(g => {
       if (g) {   // a real 3D monster: rigged, animated, lit by the scene and casting a true shadow
-        m.ckind = kind; m.cre = makeCreature(g, { hue, height: (guardian ? 3.7 : 1.9) * SIZE, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC, shadows: guardian || !LOWSPEC });
-        m.sprite = { mesh: m.cre.root }; m.yaw = 0; scene.add(m.cre.root); m.cre.root.visible = m.state !== 'hidden' && m.state !== 'dead';
-        // build each kind's shaders now, while it is far away, not on the frame it first comes into view (a hitch)
-        const pk = kind + (guardian ? 'G' : ''); if (!preKinds.has(pk)) { preKinds.add(pk); prime(m.cre.root); }
-        addContact(); addBubble(); return;
+        const cre = makeCreature(g, { hue, height: (guardian ? 3.7 : 1.9) * SIZE, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC, shadows: guardian || !LOWSPEC });
+        return prime(cre.root).then(() => {
+          m.ckind = kind; m.cre = cre; m.sprite = { mesh: cre.root }; m.yaw = 0; scene.add(cre.root); cre.root.visible = m.state !== 'hidden' && m.state !== 'dead';
+          if (m.state === 'dead') cre.die && cre.die();
+          addContact(); addBubble(); });
       }
       return Promise.all([tex(art), normalUrl ? texData(normalUrl) : null]).then(([t, nt]) => { if (!t) return; m.sprite = makeSprite(t, guardian ? 4.6 : 2.2, hue, { normal: nt });
       if (REAL) { m.contact = new THREE.Mesh(contactGeo, contactMat); m.contact.rotation.x = -Math.PI / 2; m.contact.scale.setScalar(guardian ? 2.4 : 1.2); m.contact.renderOrder = 2; m.contact.userData.noAO = true; scene.add(m.contact); } addTranslucency(m.sprite.mesh.material, 0.35); m.sprite.mesh.userData.noAO = true; scene.add(m.sprite.mesh); m.sprite.mesh.visible = m.state !== 'hidden' && m.state !== 'dead';
-      if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } }); });
+      if (guardian) { m.bubble = new THREE.Mesh(new THREE.SphereGeometry(3.2, 48, 32), shieldMat); m.bubble.visible = false; m.bubble.userData.noAO = true; scene.add(m.bubble); } }); }); };
     mobs.push(m); return m;
   }
   L.regions.forEach(r => { for (let k = 0; k < 3; k++) addMob(r, k, false); r.guardian = addMob(r, 0, true); });
+  // load as you go: monsters and elders within STREAM_R metres are fetched and built; the rest wait until you come near
+  // (the monsters' own thinking already stops past 95 m, so they are loaded well before they can matter)
+  const STREAM_R = 170;
+  function streamActors() {
+    const out = [];
+    for (const a of mobs) if (a.load && Math.hypot(a.pos.x - player.pos.x, a.pos.z - player.pos.z) < STREAM_R) out.push(a.load());
+    for (const a of elders) if (a.load && Math.hypot(a.pos.x - player.pos.x, a.pos.z - player.pos.z) < STREAM_R) out.push(a.load());
+    return out;
+  }
+  const firstActors = Promise.all(streamActors().map(p => p.catch(() => {})));
 
   // chests appear at the elder when a lesson is cleared for the first time
   function spawnChest(r, item) {
@@ -1614,6 +1628,7 @@ export function create(root, api) {
     const pix = renderer.getPixelRatio() * (canvas.clientHeight / 500); ambient.material.uniforms.uPix.value = pix; bursts.update(dt, pix);
     patches.forEach(p => p.mesh.visible = Math.abs(p.c.x - player.pos.x) < 150);
     propGroups.forEach(g => g.visible = Math.abs(g.userData.cx - player.pos.x) < 130);
+    if ((streamT += dt) > 0.5) { streamT = 0; streamActors(); }
     if ((lmT += dt) > 0.5) { lmT = 0;   // the near gateways (see instanced): pack the copies within 170 m to the front and draw only those
       for (const { im, list } of lmNear) { let c = 0; for (const t of list) if ((t.x - player.pos.x) ** 2 + (t.z - player.pos.z) ** 2 < 170 * 170) im.setMatrixAt(c++, t.m);
         im.count = c; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
@@ -1625,7 +1640,7 @@ export function create(root, api) {
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     composer.render();
   }
-  const tmpLook = new THREE.Vector3(), tmpOff = new THREE.Vector3(); let csmScanT = 0;
+  const tmpLook = new THREE.Vector3(), tmpOff = new THREE.Vector3(); let csmScanT = 0, streamT = 0;
 
   // ---------------- loop with auto quality ----------------
   let slow = 0, quality = LOWSPEC ? 0 : 2, hudT = 0, fAvg = 0.016, resT = 0, resScale = 1;
@@ -1658,6 +1673,7 @@ export function create(root, api) {
     if (bannerT > 0 && (bannerT -= dtReal) <= 0) $('.w-banner').classList.remove('show', 'big');
     if ((saveT += dtReal) > 3) { saveT = 0; api.savePos(player.pos.x, player.pos.z, player.hp); }
     if ((hudT += dtReal) > 0.2) { hudT = 0; hudUpdate(); drawMap(); }
+    uploadOne(renderer);   // the 2K swap sends one big texture to the GPU per frame, not thirty in one (a stall)
     render(dtReal * tsc); lerpRestore();
     const pt2 = performance.now(); perf.upd = perf.upd * 0.95 + (pt1 - pt0) * 0.05; perf.ren = perf.ren * 0.95 + (pt2 - pt1) * 0.05; perf.steps = n; perf.dt = perf.dt * 0.95 + dtReal * 50;
   }
@@ -1737,7 +1753,7 @@ export function create(root, api) {
       const shown = [], dark = [], culled = [];
       const reveal = () => { scene.traverse(o => { if (!o.visible && !o.isLight) { o.visible = true; shown.push(o); } }); scene.traverseVisible(o => { if (o.isLight && !lit.has(o)) { o.visible = false; dark.push(o); } }); };
       const undo = () => { shown.forEach(o => o.visible = false); dark.forEach(o => o.visible = true); culled.forEach(o => o.frustumCulled = true); shown.length = dark.length = culled.length = 0; };
-      return Promise.race([Promise.resolve(vfx && vfx.ready), new Promise(r => setTimeout(r, 4000))])
+      return Promise.race([Promise.all([vfx && vfx.ready, firstActors]), new Promise(r => setTimeout(r, 6000))])   // the effects' pictures and the nearby monsters first
         .then(() => { reveal(); return prime(scene).finally(undo); })
         .then(() => { mark('compiled');
           reveal(); scene.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; culled.push(o); } });
