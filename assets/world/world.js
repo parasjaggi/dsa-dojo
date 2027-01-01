@@ -1568,7 +1568,9 @@ export function create(root, api) {
         if (m.state === 'charge' && m.prevState !== 'charge') C.act('walk', 3);
         if (m.flash > 0.85 && !m.flashSeen) { C.hit(); m.flashSeen = true; } if (m.flash < 0.5) m.flashSeen = false;
         m.prevState = m.state;
-        C.update(dt, Math.hypot(m.mvx || 0, m.mvz || 0));
+        // past 40 m a monster's animation steps at half rate (every other frame, twice the time): it is a few pixels tall there
+        if (md > 40) { m.animAcc = (m.animAcc || 0) + dt; if ((m.animTick = (m.animTick || 0) + 1) % 2 === 0) { C.update(m.animAcc, Math.hypot(m.mvx || 0, m.mvz || 0)); m.animAcc = 0; } }
+        else { C.update(dt + (m.animAcc || 0), Math.hypot(m.mvx || 0, m.mvz || 0)); m.animAcc = 0; }
         const wind = m.state === 'windup' ? 1 - Math.max(0, m.t) : 0;
         if (m.flash > 0.05) C.setFlash(m.flash * 0.5);   // the hit flash: a warm pulse on the body, not a white-out else C.setFlash(m.state === 'windup' ? wind * 0.5 : m.state === 'charge' ? 0.6 : 0, 1, 0.15, 0.1);
         continue;

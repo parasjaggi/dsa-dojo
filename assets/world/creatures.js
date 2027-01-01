@@ -104,6 +104,16 @@ export function makeCreature(gltf, opts = {}) {
   // stand it on its feet at the wanted size
   const box = new THREE.Box3().setFromObject(body), h = Math.max(0.1, box.max.y - box.min.y);
   if (opts.height) body.scale.multiplyScalar(opts.height / h);
+  // frustum culling: each skinned part gets a bounding sphere measured in its standing pose and grown to hold a lunge,
+  // a swing or a fall, so a monster behind the camera is not drawn (it used to be drawn always, with culling off). The
+  // shadow cameras cull with the same sphere, so a monster just off screen still casts its shadow into view.
+  // One sphere for the whole creature: round its standing pose's box, grown so a lunge, a tail strike, wings in
+  // flight and a fall all stay inside it (checked against every frame of every clip), written into each part's own space.
+  root.updateMatrixWorld(true);
+  { const bb = new THREE.Box3().setFromObject(body), ctr = bb.getCenter(new THREE.Vector3()), R = bb.getSize(new THREE.Vector3()).length() * 0.5 * 2.2;
+    const c = new THREE.Vector3(), inv = new THREE.Matrix4(), sc = new THREE.Vector3();
+    body.traverse(o => { if (!o.isSkinnedMesh) return; inv.copy(o.matrixWorld).invert(); c.copy(ctr).applyMatrix4(inv); o.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc);
+      o.boundingSphere = new THREE.Sphere(c.clone(), R / Math.max(1e-6, Math.min(sc.x, sc.y, sc.z))); o.frustumCulled = true; }); }
   const mixer = new THREE.AnimationMixer(body), acts = {};
   for (const c of gltf.animations) { const a = mixer.clipAction(c); acts[c.name.split('.')[0]] = a; }
   for (const n of ['attack', 'hit', 'death', 'talk']) if (acts[n]) { acts[n].setLoop(THREE.LoopOnce); acts[n].clampWhenFinished = true; }
