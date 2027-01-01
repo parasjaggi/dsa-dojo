@@ -129,7 +129,7 @@ export function makeElements({ scene, surfaceAt, impact }) {
           vec3 sw = vec3(-aDir.z, 0.0, aDir.x) * sin(e * 3.1416) * 0.35;                                             // and spirals in
           vec3 p = uO + (aDir.xyz + sw) * uR * (1.0 - e);
           vA = sin(k * 3.1416) * step(0.001, k);
-          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = uPix * (1.3 + aDir.w * 1.5) * (30.0 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = min(uPix * (1.3 + aDir.w * 1.5) * (30.0 / -mv.z), uPix * 5.0); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uCol; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d) * vA; if (a < 0.02) discard; gl_FragColor = vec4(mix(uCol, vec3(1.0), 0.3) * 3.2 * a, a); }` });
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.visible = false; pts.userData.noAO = true; pts.renderOrder = 6; scene.add(pts);
     gathers.push({ pts, mat, t: 0, dur: 0, follow: null, off: new THREE.Vector3() });
