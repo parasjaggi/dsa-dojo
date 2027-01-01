@@ -929,7 +929,7 @@ export function create(root, api) {
     player.warpT = 0; if (!m) return;
     const d = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z), want = (m.radius || 0.7) * (m.guardian ? 1.6 : 1) + gap, D = THREE.MathUtils.clamp(d - want, -0.5, 2.4);
     if (Math.abs(D) < 0.08) return;
-    player.warpD = D; player.warpDur = Math.max(0.12, dur); player.warpT = player.warpDur; player.warpDir = (player.warpDir || new THREE.Vector2()).copy(player.faceDir);
+    player.warpD = D; player.warpDur = Math.max(0.12, dur); player.warpT = player.warpDur; player.warpDir = (player.warpDir || new THREE.Vector2()).copy(player.faceDir); player.warpM = m; player.warpGap = want;
   }
   function strikeArc(reach, cone, mul, kind, arcStyle) {
     const fd = player.faceDir; let hit = false;
@@ -1321,6 +1321,7 @@ export function create(root, api) {
       player.acc = player.acc || new THREE.Vector2(); player.acc.lerp(tmp2.set((player.mvel.x - (player.pmx || 0)) / dt, (player.mvel.y - (player.pmz || 0)) / dt), Math.min(1, dt * 10)); player.pmx = player.mvel.x; player.pmz = player.mvel.y;
       const ox = player.pos.x, oz = player.pos.z;
       let nx = player.pos.x + (player.mvel.x + player.vel.x) * dt, nz = player.pos.z + (player.mvel.y + player.vel.y) * dt;
+      if (player.warpT > 0 && (player.rollT > 0 || player.dashT > 0 || player.hurt > 0 || !player.warpM || player.warpM.state === 'dead' || (player.warpD > 0 && Math.hypot(player.warpM.pos.x - player.pos.x, player.warpM.pos.z - player.pos.z) <= player.warpGap))) player.warpT = 0;   // a roll, a dash, a hit or reaching the foe ends the step-in
       if (player.warpT > 0) { const u = 1 - player.warpT / player.warpDur, v = player.warpD * 6 * u * (1 - u) / player.warpDur;   // smoothstep's speed curve: ease in, ease out
         nx += player.warpDir.x * v * dt; nz += player.warpDir.y * v * dt; player.warpT -= dt; }
       const ok = (x, z) => { if (!walkable(x, z)) return false; const w = walkInfo(x, z); return !(w.branch && w.dPath < 40 && w.s > maxProgress(w.branch)); };
@@ -1328,7 +1329,7 @@ export function create(root, api) {
       if (phys && phys.props.length && player.dashT <= 0) {
         const mvx = nx - ox, mvz = nz - oz, ml = Math.hypot(mvx, mvz);
         if (ml > 1e-4) for (const pr of phys.props) { const P = pr.mesh.position, ddx = P.x - nx, ddz = P.z - nz, dd = Math.hypot(ddx, ddz);
-          if (dd < 0.85 && P.y < player.pos.y + player.air + 1.4 && (ddx * mvx + ddz * mvz) > 0) { phys.shove(pr, ddx / dd, ddz / dd, ml / dt); nx = ox + mvx * 0.35; nz = oz + mvz * 0.35; break; } }
+          if (dd < 0.85 && P.y < player.pos.y + player.air + 1.4 && (ddx * mvx + ddz * mvz) > 0) { phys.shove(pr, ddx / dd, ddz / dd, Math.min(ml / dt, 7)); nx = ox + mvx * 0.35; nz = oz + mvz * 0.35; break; } }
       }
       if (ok(nx, nz)) { player.pos.x = nx; player.pos.z = nz; } else if (ok(nx, player.pos.z)) player.pos.x = nx; else if (ok(player.pos.x, nz)) player.pos.z = nz;
       player.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
