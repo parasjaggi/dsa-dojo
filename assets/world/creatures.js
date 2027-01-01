@@ -108,6 +108,11 @@ export function makeCreature(gltf, opts = {}) {
   for (const c of gltf.animations) { const a = mixer.clipAction(c); acts[c.name.split('.')[0]] = a; }
   for (const n of ['attack', 'hit', 'death', 'talk']) if (acts[n]) { acts[n].setLoop(THREE.LoopOnce); acts[n].clampWhenFinished = true; }
   let cur = null, base = 'idle', busy = 0, dead = false;
+  // hit reactions (the spring half of an active ragdoll): a blow throws the torso, neck and head back along its
+  // direction, and damped angular springs pull them back to the animation, so each hit reads from the side it came
+  const HB = {}; body.traverse(o => { if (o.isBone) HB[o.name] = o; });
+  const hitBones = [['spine', 0.45], ['chest', 0.35], ['neck', 0.25], ['head', 0.2]].map(([n, w]) => [HB[n], w]).filter(([b]) => b);
+  const spring = { a: 0, v: 0, ax: new THREE.Vector3(1, 0, 0), k: 140, c: 13 }, _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hax = new THREE.Vector3();
   const go = (n, fade = 0.2) => { const a = acts[n]; if (!a || a === cur) return a; a.reset().setEffectiveWeight(1).play(); if (cur) cur.crossFadeTo(a, fade, false); cur = a; return a; };
   go('idle', 0);
   const C = {
@@ -125,6 +130,19 @@ export function makeCreature(gltf, opts = {}) {
         if (a && base === 'walk') a.timeScale = THREE.MathUtils.clamp(speed / (C.height * 1.1), 0.5, 2.2); else if (a) a.timeScale = 1;
       }
       mixer.update(dt);
+      if (hitBones.length && (Math.abs(spring.a) > 1e-3 || Math.abs(spring.v) > 1e-3)) {
+        spring.v += (-spring.k * spring.a - spring.c * spring.v) * dt; spring.a += spring.v * dt; spring.a = THREE.MathUtils.clamp(spring.a, -0.7, 0.7);
+        for (const [b, w] of hitBones) {   // the same world-space tilt on each bone, shared out along the chain
+          b.parent.getWorldQuaternion(_hq2); _hax.copy(spring.ax).applyQuaternion(_hq2.invert());
+          b.quaternion.premultiply(_hq.setFromAxisAngle(_hax.normalize(), spring.a * w));
+        }
+      }
+    },
+    // a blow from world direction (dx, dz): strength ~1 for a normal hit; a death blow is slower and heavier
+    push(dx, dz, strength = 1, death = false) {
+      if (!hitBones.length) return; const L = Math.hypot(dx, dz) || 1;
+      spring.ax.set(dz / L, 0, -dx / L);                                   // tip away from the blow: about the horizontal axis across it
+      spring.v += strength * 7; spring.k = death ? 45 : 140; spring.c = death ? 9 : 13;
     },
     setFlash(v, r = 1, g = 1, b = 1) { inst.flash.value = v; inst.flashCol.value.setRGB(r, g, b); },
     setShadow(on) { if (root.userData.sh === on) return; root.userData.sh = on; body.traverse(o => { if (o.isMesh && o.userData.cs === undefined) o.userData.cs = o.castShadow; if (o.isMesh) o.castShadow = on && o.userData.cs; }); },

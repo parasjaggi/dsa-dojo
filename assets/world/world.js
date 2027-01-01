@@ -635,7 +635,7 @@ export function create(root, api) {
     m.radius = (guardian ? 1.4 : 0.7) * SIZE;
     (CREATURES3D ? loadCreature(kind) : Promise.resolve(null)).then(g => {
       if (g) {   // a real 3D monster: rigged, animated, lit by the scene and casting a true shadow
-        m.cre = makeCreature(g, { hue, height: (guardian ? 3.7 : 1.9) * SIZE, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC, shadows: guardian || !LOWSPEC });
+        m.ckind = kind; m.cre = makeCreature(g, { hue, height: (guardian ? 3.7 : 1.9) * SIZE, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC, shadows: guardian || !LOWSPEC });
         m.sprite = { mesh: m.cre.root }; m.yaw = 0; scene.add(m.cre.root); m.cre.root.visible = m.state !== 'hidden' && m.state !== 'dead';
         // build each kind's shaders now, while it is far away, not on the frame it first comes into view (a hitch)
         const pk = kind + (guardian ? 'G' : ''); if (renderer.compileAsync && !preKinds.has(pk)) { preKinds.add(pk); const v = m.cre.root.visible; m.cre.root.visible = true; renderer.compileAsync(m.cre.root, camera, scene).catch(() => {}); m.cre.root.visible = v; }
@@ -794,7 +794,7 @@ export function create(root, api) {
   canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) pressed.add('atk'); });
 
   // ---------------- game state machine: explore, dialog, question, modal, lesson ----------------
-  let mode = 'explore', running = false, raf = 0, acc = 0, lastT = 0, time = 0, hitStop = 0, shake = 0, punch = 0, curRegion = null, saveT = 0;
+  let slowT = 0, slowK = 1; let mode = 'explore', running = false, raf = 0, acc = 0, lastT = 0, time = 0, hitStop = 0, shake = 0, punch = 0, curRegion = null, saveT = 0;
   const S = () => api.stats();
   function refreshStats(keepRatio = true) { const s = S(), ratio = player.maxHp ? player.hp / player.maxHp : 1; player.maxHp = s.hp; player.atk = s.atk; player.def = s.def; player.lv = s.lv; player.hp = keepRatio ? Math.max(1, Math.round(s.hp * ratio)) : s.hp; }
   refreshStats(false); if (Number.isFinite(saved.hp) && saved.hp > 0) player.hp = Math.min(player.maxHp, saved.hp);
@@ -866,7 +866,8 @@ export function create(root, api) {
   }
   function hurtMob(m, dmg, kbDir, crit, kind = 'light') {
     if (m.shield) { floatText(v3.copy(m.pos).setY(m.pos.y + 3), 'SHIELDED', 'blk'); bursts.fire(m.pos.clone().setY(m.pos.y + 2), 0x66ccff, 0.6); return; }
-    dmg = Math.max(1, Math.round(dmg - m.def)); m.hp -= dmg; m.flash = 1;
+    dmg = Math.max(1, Math.round(dmg - m.def)); m.hp -= dmg; m.flash = 1; (m.lastKb = m.lastKb || new THREE.Vector2()).set(kbDir.x, kbDir.y);
+    if (m.cre && m.cre.push && m.hp > 0) m.cre.push(kbDir.x, kbDir.y, (kind === 'heavy' || kind === 'finisher' ? 1.6 : kind === 'blast' ? 1.3 : crit ? 1.1 : 0.7) / (m.guardian ? 2.5 : 1));   // the body reels from the blow (hit reaction springs)
     hitStop = Math.max(hitStop, kind === 'heavy' ? 0.075 : kind === 'finisher' ? 0.06 : 0.035); punch = Math.max(punch, kind === 'heavy' ? 1 : kind === 'finisher' ? 0.8 : crit ? 0.6 : 0.3);
     // a heavy blow or finisher breaks a normal monster's attack: its wind-up is lost and it reels back
     if ((kind === 'heavy' || kind === 'finisher') && !m.guardian && (m.state === 'windup' || m.state === 'chase')) { m.state = 'stagger'; m.t = kind === 'heavy' ? 0.55 : 0.4; m.telegraph.visible = false; } shake = Math.max(shake, kind === 'heavy' ? 0.5 : crit ? 0.32 : kind === 'finisher' ? 0.28 : 0.14);
@@ -883,6 +884,8 @@ export function create(root, api) {
     if (m.hp <= 0) killMob(m);
   }
   function killMob(m) {
+    slowT = m.guardian ? 0.9 : 0.22; slowK = m.guardian ? 0.25 : 0.4;   // the killing blow lands in slow motion for a beat
+    if (m.cre && m.cre.push && m.lastKb) m.cre.push(m.lastKb.x, m.lastKb.y, m.guardian ? 1.2 : 2.2, true);   // and the body is thrown away from it
     m.state = 'dead'; m.respawn = m.guardian ? 0 : 75; m.telegraph.visible = false; if (m.cre) { m.cre.die(); m.fadeT = 2.2; } else if (m.sprite) m.sprite.mesh.visible = false; if (m.contact) m.contact.visible = false; if (m.bubble) m.bubble.visible = false;
     bursts.fire(m.pos.clone().setY(m.pos.y + 1.5), 0xff6a3a, m.guardian ? 2.2 : 1.2); bursts.fire(m.pos.clone().setY(m.pos.y + 1), 0xffe080, 1);
     impact.shock(m.pos, { size: m.guardian ? 9 : 4.5, life: m.guardian ? 0.8 : 0.5, color: 0xffb060, energy: true, lens: m.guardian ? 1.6 : 0.8, light: m.guardian ? 30 : 16, lightColor: 0xffa050 }); if (m.guardian) { impact.flash(0.8); if (snowy(m.pos.x, m.pos.z)) elem.frostSpread(m.pos, 9, { life: 12 }); else impact.burn(m.pos, 3.2, 20); }
@@ -920,6 +923,14 @@ export function create(root, api) {
     return lock;
   }
   const pending = [];
+  // motion warping: through the wind-up, the hero glides to the distance at which the swing actually connects with
+  // the locked-on foe (closing a gap or backing off a crowding one), eased so it reads as a committed step-in
+  function warpTo(m, gap, dur) {
+    player.warpT = 0; if (!m) return;
+    const d = Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z), want = (m.radius || 0.7) * (m.guardian ? 1.6 : 1) + gap, D = THREE.MathUtils.clamp(d - want, -0.5, 2.4);
+    if (Math.abs(D) < 0.08) return;
+    player.warpD = D; player.warpDur = Math.max(0.12, dur); player.warpT = player.warpDur; player.warpDir = (player.warpDir || new THREE.Vector2()).copy(player.faceDir);
+  }
   function strikeArc(reach, cone, mul, kind, arcStyle) {
     const fd = player.faceDir; let hit = false;
     for (const m of mobs) {
@@ -953,13 +964,13 @@ export function create(root, api) {
     if (player.dead || player.actT > 0.12 || player.atkCd > 0) return;
     const step = player.comboT > 0 && player.combo < 3 ? player.combo + 1 : 1, c = COMBO[step - 1];
     player.combo = step; player.comboT = step === 3 ? 0 : 0.8; player.actT = c.lock; player.atkCd = step === 3 ? 0.55 : 0.2; player.atkT = 0; player.lunge = 0.15;
-    lockOn(4.6); heroPlay(c.anim); api.sound('swish');
+    warpTo(lockOn(4.6), 0.95, c.at); heroPlay(c.anim); api.sound('swish');
     pending.push({ t: c.at, fn: () => strikeArc(c.reach, c.cone, c.mul, c.kind, c.arc) });
   }
   function heavyAttack() {
     if (player.dead || player.heavyCd > 0 || player.actT > 0.12) return;
     player.heavyCd = 1.1; player.actT = 0.62; player.combo = 0; player.comboT = 0; player.atkT = 0;
-    lockOn(5); heroPlay('heavy'); api.sound('swish');
+    warpTo(lockOn(5), 1.15, 0.3); heroPlay('heavy'); api.sound('swish');
     { const h = heroes[player.formKey || 'sd']; elem.charge(h.bones && (h.bones.sword || h.bones.handR) || (() => v3.copy(player.pos).setY(player.pos.y + 1.4)), { dur: 0.3, color: player.awakenT > 0 ? 0xffe070 : heroColor(), radius: 1.5 }); }   // anticipation: energy gathers into the blade
     pending.push({ t: 0.3, fn: () => { strikeArc(3.8, -0.2, 2.5, 'heavy', 3); shake = Math.max(shake, 0.4);
       { const at = v3.set(player.pos.x + player.faceDir.x * 1.8, player.pos.y, player.pos.z + player.faceDir.y * 1.8); impact.shock(at, { size: 4.2, life: 0.45, lens: 0.7, light: 12, lightColor: player.awakenT > 0 ? 0xffe070 : 0xbfefff }); if (player.awakenT > 0) impact.burn(at, 2.6);
@@ -1310,6 +1321,8 @@ export function create(root, api) {
       player.acc = player.acc || new THREE.Vector2(); player.acc.lerp(tmp2.set((player.mvel.x - (player.pmx || 0)) / dt, (player.mvel.y - (player.pmz || 0)) / dt), Math.min(1, dt * 10)); player.pmx = player.mvel.x; player.pmz = player.mvel.y;
       const ox = player.pos.x, oz = player.pos.z;
       let nx = player.pos.x + (player.mvel.x + player.vel.x) * dt, nz = player.pos.z + (player.mvel.y + player.vel.y) * dt;
+      if (player.warpT > 0) { const u = 1 - player.warpT / player.warpDur, v = player.warpD * 6 * u * (1 - u) / player.warpDur;   // smoothstep's speed curve: ease in, ease out
+        nx += player.warpDir.x * v * dt; nz += player.warpDir.y * v * dt; player.warpT -= dt; }
       const ok = (x, z) => { if (!walkable(x, z)) return false; const w = walkInfo(x, z); return !(w.branch && w.dPath < 40 && w.s > maxProgress(w.branch)); };
       // crates and barrels are solid: walking into one slows you and shoves it along instead of passing through
       if (phys && phys.props.length && player.dashT <= 0) {
@@ -1507,11 +1520,15 @@ export function create(root, api) {
         const fighting = m.state !== 'idle', fx = fighting ? player.pos.x - m.pos.x : m.mvx || 0, fz = fighting ? player.pos.z - m.pos.z : m.mvz || 0;
         if (m.state !== 'charge' && Math.hypot(fx, fz) > 0.05) { let want = Math.atan2(fx, fz), dy = want - m.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.yaw += dy * Math.min(1, dt * (fighting ? 8 : 4)); }
         C.root.rotation.order = 'YXZ'; C.root.rotation.y = m.yaw;
+        // surface normal: four-legged and crawling creatures lie along the slope under them; upright ones lean only a little
+        { const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), r = 0.6, hf = height(m.pos.x + sy * r, m.pos.z + cy * r) - height(m.pos.x - sy * r, m.pos.z - cy * r), hs = height(m.pos.x + cy * r, m.pos.z - sy * r) - height(m.pos.x - cy * r, m.pos.z + sy * r);
+          const kk = /wolf|chimera|serpent|swarm/.test(m.ckind || '') ? 0.9 : 0.25; m.slopeF = (m.slopeF || 0) + (THREE.MathUtils.clamp(-Math.atan2(hf, 2 * r) * kk, -0.32, 0.32) - (m.slopeF || 0)) * Math.min(1, dt * 8);
+          m.slopeS = (m.slopeS || 0) + (THREE.MathUtils.clamp(Math.atan2(hs, 2 * r) * kk, -0.32, 0.32) - (m.slopeS || 0)) * Math.min(1, dt * 8); }
         // lean into acceleration and bank through turns, like a heavy body would
         if (m.vel && dt > 0) { const ax = (m.vel.x - (m.pvx || 0)) / dt, az = (m.vel.y - (m.pvz || 0)) / dt; m.pvx = m.vel.x; m.pvz = m.vel.y;
           const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), aF = ax * sy + az * cy, aL = ax * cy - az * sy, kk = m.guardian ? 0.004 : 0.007;
           m.leanF = (m.leanF || 0) + (THREE.MathUtils.clamp(aF * kk, -0.15, 0.15) - (m.leanF || 0)) * Math.min(1, dt * 6); m.leanL = (m.leanL || 0) + (THREE.MathUtils.clamp(-aL * kk, -0.15, 0.15) - (m.leanL || 0)) * Math.min(1, dt * 6);
-          C.root.rotation.x = m.leanF; C.root.rotation.z = m.leanL; }
+          C.root.rotation.x = m.leanF + (m.slopeF || 0); C.root.rotation.z = m.leanL + (m.slopeS || 0); }
         if (m.state === 'windup' && m.prevState !== 'windup') C.attack(0.47 / (m.guardian ? 1.0 : 0.75));
         if (m.state === 'charge' && m.prevState !== 'charge') C.act('walk', 3);
         if (m.flash > 0.85 && !m.flashSeen) { C.hit(); m.flashSeen = true; } if (m.flash < 0.5) m.flashSeen = false;
@@ -1598,7 +1615,8 @@ export function create(root, api) {
     if (document.body.classList.contains('learn-open')) { lastT = now; return; }
     if (window.NJ3D_FREEZE) { render(0); return; }   // QA captures (scripts, previews): hold the moment still while it is photographed
     if (hitStop > 0) { hitStop -= dtReal; render(0); return; }
-    acc += dtReal; let n = 0;
+    const tsc = slowT > 0 ? slowK : 1; if (slowT > 0) slowT -= dtReal;
+    acc += dtReal * tsc; let n = 0;
     // the game steps at a fixed 60 a second; each drawn frame shows the hero and the monsters between their last two
     // steps, so on a 90 or 120 Hz screen (or a frame that falls between steps) they glide instead of hopping
     const pt0 = performance.now();
@@ -1610,7 +1628,7 @@ export function create(root, api) {
     if (bannerT > 0 && (bannerT -= dtReal) <= 0) $('.w-banner').classList.remove('show', 'big');
     if ((saveT += dtReal) > 3) { saveT = 0; api.savePos(player.pos.x, player.pos.z, player.hp); }
     if ((hudT += dtReal) > 0.2) { hudT = 0; hudUpdate(); drawMap(); }
-    render(dtReal); lerpRestore();
+    render(dtReal * tsc); lerpRestore();
     const pt2 = performance.now(); perf.upd = perf.upd * 0.95 + (pt1 - pt0) * 0.05; perf.ren = perf.ren * 0.95 + (pt2 - pt1) * 0.05; perf.steps = n; perf.dt = perf.dt * 0.95 + dtReal * 50;
   }
   const perf = { upd: 0, ren: 0, steps: 0, dt: 0 }; let resHold = 0;
