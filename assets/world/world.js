@@ -189,6 +189,17 @@ export function create(root, api) {
     m.onBeforeCompile = (sh, r) => { prev && prev.call(m, sh, r); mine.call(m, sh, r); };
     if (!csmOn) { delete m.defines.USE_CSM; delete m.defines.CSM_CASCADES; delete m.defines.CSM_FADE; }
   }
+  // prime: build an object's shaders in the background exactly as the game will draw them, so they are ready before it
+  // is seen. Two things must match or the work is thrown away and redone, with a hitch, on the frame it first shows:
+  // the cascaded-shadow patch (added here first, not a second later by csmScan) and the target. The game draws into
+  // the post-processing buffer, whose colour output differs from the screen's, so the build aims at that buffer.
+  function prime(obj) {
+    if (!renderer.compileAsync) return Promise.resolve();
+    if (csm) obj.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) (Array.isArray(o.material) ? o.material : [o.material]).forEach(csmSetup); });
+    const prev = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer);
+    let p; try { p = renderer.compileAsync(obj, camera, scene); } finally { renderer.setRenderTarget(prev); }
+    return p.catch(() => {});
+  }
   function csmScan() { if (!csm) return; scene.traverse(o => { if (o.isMesh || o.isInstancedMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(csmSetup); }); }
   function setCSM(on) {
     if (!csm || on === csmOn) return; csmOn = on;
@@ -439,11 +450,14 @@ export function create(root, api) {
     const rune = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x7fe8ff, emissiveMap: runeTex, emissiveIntensity: 2.2, transparent: true, opacity: 0.95 }));
     rune.rotation.x = -Math.PI / 2; rune.position.set(ex, ey + 0.37, ez); rune.userData.noAO = true; scene.add(rune);
     for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4, pil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.2, 0.6), stoneMat); pil.position.set(ex + Math.cos(a) * 3.8, ey + 1.7, ez + Math.sin(a) * 3.8); addBlock(pil.position.x, pil.position.z, 0.42); pil.castShadow = true; scene.add(pil); const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), new THREE.MeshStandardMaterial({ color: 0, emissive: 0x7fe8ff, emissiveIntensity: 5 })); cap.position.set(pil.position.x, ey + 3.6, pil.position.z); scene.add(cap); }
-    const sp = makeSpirit(REAL ? 0x8a7050 : 0x7fe8ff); addFresnelRim(sp.robe.material, REAL ? 0xcbb894 : 0x9ff0ff, REAL ? 0.8 : 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
+    const sp = makeSpirit(REAL ? 0x8a7050 : 0x7fe8ff);
+    // the spirit's own glow light leaves the group: two shared lights serve the nearest shrines (see spiritLights), so
+    // every lit surface in the world is not shading 19 far-away lights, and the number of lights never changes
+    { const sl = sp.group.children.find(o => o.isLight); if (sl) { sp.group.remove(sl); sp.lightAt = sl.position.clone(); sp.lightCol = sl.color.clone(); } } addFresnelRim(sp.robe.material, REAL ? 0xcbb894 : 0x9ff0ff, REAL ? 0.8 : 2.2, 2.4); sp.group.position.set(ex, ey + 0.35, ez); scene.add(sp.group);
     const el = { r, spirit: sp, pos: new THREE.Vector3(ex, ey, ez), rune }; elders.push(el);
     // the elder in person: an old master with a staff, who turns to face you and talks with his hands
     if (CREATURES3D) loadCreature('elder').then(g => { if (!g) return; el.cre = makeCreature(g, { height: 1.95, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC }); el.yaw = 0;
-      sp.group.children.forEach(o => { if (o !== sp.halo && !o.isLight) o.visible = false; }); sp.halo.position.y = 2.35; sp.group.add(el.cre.root); });
+      sp.group.children.forEach(o => { if (o !== sp.halo && !o.isLight) o.visible = false; }); sp.halo.position.y = 2.35; sp.group.add(el.cre.root); if (!preKinds.has('elder')) { preKinds.add('elder'); prime(el.cre.root); } });
     if (r.gate) {
       const gx = r.gate.pos.x, gz = r.gate.pos.y, gy = height(gx, gz), g = new THREE.Group(); g.position.set(gx, gy, gz); g.rotation.y = Math.atan2(r.gate.dir.x, r.gate.dir.y);
       for (const side of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 9, 1.6), stoneMat); p.position.set(side * 8.5, 4.5, 0); p.castShadow = true; g.add(p); const yw = Math.atan2(r.gate.dir.x, r.gate.dir.y); addBox(gx + side * 8.5 * Math.cos(yw), gz - side * 8.5 * Math.sin(yw), yw, 0.8, 0.8); }
@@ -638,7 +652,7 @@ export function create(root, api) {
         m.ckind = kind; m.cre = makeCreature(g, { hue, height: (guardian ? 3.7 : 1.9) * SIZE, toon: !REAL, cel: REAL, detail: REAL && !LOWSPEC, shadows: guardian || !LOWSPEC });
         m.sprite = { mesh: m.cre.root }; m.yaw = 0; scene.add(m.cre.root); m.cre.root.visible = m.state !== 'hidden' && m.state !== 'dead';
         // build each kind's shaders now, while it is far away, not on the frame it first comes into view (a hitch)
-        const pk = kind + (guardian ? 'G' : ''); if (renderer.compileAsync && !preKinds.has(pk)) { preKinds.add(pk); const v = m.cre.root.visible; m.cre.root.visible = true; renderer.compileAsync(m.cre.root, camera, scene).catch(() => {}); m.cre.root.visible = v; }
+        const pk = kind + (guardian ? 'G' : ''); if (!preKinds.has(pk)) { preKinds.add(pk); prime(m.cre.root); }
         addContact(); addBubble(); return;
       }
       return Promise.all([tex(art), normalUrl ? texData(normalUrl) : null]).then(([t, nt]) => { if (!t) return; m.sprite = makeSprite(t, guardian ? 4.6 : 2.2, hue, { normal: nt });
@@ -658,7 +672,6 @@ export function create(root, api) {
     const lidM = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.4, 20, 1, false, 0, Math.PI), wood); lidM.rotation.z = Math.PI / 2; lidM.position.z = 0.45; lidM.castShadow = true; lid.add(lidM);
     for (const x of [-0.55, 0, 0.55]) { const band = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.035, 6, 20, Math.PI), gold); band.rotation.y = Math.PI / 2; band.position.set(x, 0, 0.45); lid.add(band); const vb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.77, 0.94), gold); vb.position.set(x, 0.4, 0); g.add(vb); }
     const lock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.08), new THREE.MeshStandardMaterial({ color: 0x302010, emissive: 0xffc860, emissiveIntensity: 3 })); lock.position.set(0, 0.62, 0.47); g.add(lock);
-    const glow = new THREE.PointLight(0xffc060, 5, 6, 2); glow.position.y = 1.6; g.add(glow);
     scene.add(g); chests.push({ g, lid, item, r, open: false });
     bursts.fire(g.position.clone().setY(g.position.y + 1), 0xffd070, 1.2);
   }
@@ -681,6 +694,12 @@ export function create(root, api) {
   // ---------------- particles ----------------
   const ambient = ambientParticles(1600); ambient.userData.noAO = true; scene.add(ambient); if (REAL) { ambient.geometry.setDrawRange(0, 400); ambient.material.uniforms.uGlow.value = 1; }   // the detailed look: fewer, dimmer specks
   const fireLights = REAL && BRAZIERS.length ? [0, 1].map(() => { const l = new THREE.PointLight(0xff8a3a, 7, 8, 2); scene.add(l); return l; }) : [];
+  // fixedLights: every shader is built for an exact number of lights, so a light that is added, removed, shown or
+  // hidden during play makes the GPU rebuild every lit surface's shader on that frame (the first Ki blast froze the game
+  // for seconds). So the lights below are made once, always stay in the scene and visible, and are dimmed to 0 when idle.
+  const spiritLights = [0, 1].map(() => { const l = new THREE.PointLight(0x8a7050, 0, 9, 1.8); scene.add(l); return l; });
+  const chestLight = new THREE.PointLight(0xffc060, 0, 6, 2); scene.add(chestLight);
+  const blastLights = [0, 1].map(() => { const l = new THREE.PointLight(0x66ddff, 0, 7, 2); scene.add(l); return l; });
   const motes = REAL ? sunMotes(900) : null; if (motes) { motes.material.uniforms.uSunDir.value.copy(SUN_DIR); scene.add(motes); }   // golden dust in the sunbeams
   const bursts = burstPool(8, 160); scene.add(bursts.group);
   // Blender-simulated fire, flame and smoke flipbooks on every burst (hits, kills, Ki blast impacts) in the realistic look
@@ -724,14 +743,14 @@ export function create(root, api) {
       const g = new THREE.Group(), core = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })), halo = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: 0x66ddff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
       halo.scale.setScalar(1.9); g.add(core, halo); g.visible = false; g.userData.noAO = true; scene.add(g);
       const trail = []; for (let j = 0; j < 8; j++) { const t = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ color: 0x66ddff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); t.visible = false; t.userData.noAO = true; scene.add(t); trail.push(t); }
-      const light = new THREE.PointLight(0x66ddff, 0, 7, 2); g.add(light);
-      pool.push({ g, halo, trail, light, life: 0, vel: new THREE.Vector3(), tt: 0, ti: 0 });
+      pool.push({ g, halo, trail, light: null, life: 0, vel: new THREE.Vector3(), tt: 0, ti: 0 });   // its light comes from blastLights when it flies
     }
     let k = 0;
     return {
       fire(pos, fd, gold) {
         const b = pool[k++ % pool.length], col = gold ? 0xffd860 : heroColor();
         b.g.position.copy(pos); b.vel.set(fd.x, 0, fd.y).normalize().multiplyScalar(24); b.life = 1.1; b.g.visible = true; b.gold = gold;
+        b.light = blastLights[k % blastLights.length]; b.light.userData.owner = b; b.light.position.copy(pos);
         b.halo.material.color.set(col); b.light.color.set(col); b.light.intensity = 30; b.trail.forEach(t => { t.material.color.set(col); t.material.opacity = 0; t.visible = false; });
         api.sound('swish'); bursts.fire(pos.clone(), col, 0.5);
       },
@@ -739,12 +758,12 @@ export function create(root, api) {
         for (const b of pool) {
           for (const t of b.trail) if (t.visible) { t.material.opacity -= dt * 2.4; t.scale.multiplyScalar(1 - dt * 2); if (t.material.opacity <= 0) t.visible = false; }
           if (b.life <= 0) continue;
-          b.life -= dt; b.g.position.addScaledVector(b.vel, dt); b.halo.scale.setScalar(1.8 + Math.sin(time * 40) * 0.25);
+          b.life -= dt; b.g.position.addScaledVector(b.vel, dt); if (b.light.userData.owner === b) b.light.position.copy(b.g.position); b.halo.scale.setScalar(1.8 + Math.sin(time * 40) * 0.25);
           if ((b.tt -= dt) <= 0) { b.tt = 0.025; const t = b.trail[b.ti++ % b.trail.length]; t.position.copy(b.g.position); t.scale.setScalar(1.3); t.material.opacity = 0.6; t.visible = true; if (vfx && b.ti % 2) vfx.spawn('flame', b.g.position, 1.1, b.halo.material.color.getHex(), 0.3, 0.4); }
           const gy = height(b.g.position.x, b.g.position.z);
           let hitM = null; for (const m of mobs) { if (m.state === 'dead' || m.state === 'hidden') continue; if (Math.hypot(m.pos.x - b.g.position.x, m.pos.z - b.g.position.z) < (m.guardian ? 2.4 : 1.4)) { hitM = m; break; } }
           if (hitM || b.life <= 0 || gy > b.g.position.y - 0.2) {
-            const at = b.g.position.clone(); b.life = 0; b.g.visible = false; b.light.intensity = 0; bursts.fire(at, b.halo.material.color.getHex(), 1.3); shake = Math.max(shake, 0.25);
+            const at = b.g.position.clone(); b.life = 0; b.g.visible = false; if (b.light.userData.owner === b) b.light.intensity = 0; bursts.fire(at, b.halo.material.color.getHex(), 1.3); shake = Math.max(shake, 0.25);
             impact.shock(at, { size: 5, life: 0.5, color: b.halo.material.color.getHex(), energy: true, lens: 1.2, light: 24, lightColor: b.halo.material.color.getHex() });
             if (at.y - gy < 1.6) { if (snowy(at.x, at.z)) elem.frostSpread(v3.set(at.x, gy, at.z), 4.5); else impact.burn(v3.set(at.x, gy, at.z), 2.7); }   // a blast that bursts near the ground scorches it, or frosts it in the snow
             if (b.gold) awakenedBolts(at);
@@ -1581,8 +1600,15 @@ export function create(root, api) {
     ambient.material.uniforms.uTime.value = time; ambient.material.uniforms.uCenter.value.copy(player.pos); dof.uniforms.uTime.value = time;
     if (fireLights.length) {   // firelight: the two lights sit in the braziers nearest the hero and flicker
       const near = BRAZIERS.map(b => [b, (b.x - player.pos.x) ** 2 + (b.z - player.pos.z) ** 2]).sort((a, b) => a[1] - b[1]);
-      fireLights.forEach((l, i) => { const b = near[i] && near[i][0]; l.visible = !!b && near[i][1] < 900; if (!b) return; l.position.set(b.x, b.y + 1.35, b.z);
+      fireLights.forEach((l, i) => { const b = near[i] && near[i][0]; if (!b || near[i][1] >= 900) { l.intensity = 0; return; } l.position.set(b.x, b.y + 1.35, b.z);   // a far light is dimmed, never hidden (see fixedLights)
         l.intensity = 7 * (0.82 + 0.1 * Math.sin(time * 17 + i * 3) + 0.08 * Math.sin(time * 7.3 + i)); });
+    }
+    {   // the shared shrine lights sit at the two nearest spirits, and the chest light over the nearest closed chest
+      let a = null, b = null, da = 3600, db = 3600;
+      for (const e of elders) { if (!e.spirit.lightAt) continue; const d = (e.pos.x - player.pos.x) ** 2 + (e.pos.z - player.pos.z) ** 2; if (d < da) { b = a; db = da; a = e; da = d; } else if (d < db) { b = e; db = d; } }
+      [a, b].forEach((e, i) => { const l = spiritLights[i]; if (!e) { l.intensity = 0; return; } l.color.copy(e.spirit.lightCol); l.position.copy(e.spirit.lightAt); e.spirit.group.localToWorld(l.position); l.intensity = 6; });
+      let c = null, dc = 1600; for (const ch of chests) { if (ch.open) continue; const d = (ch.g.position.x - player.pos.x) ** 2 + (ch.g.position.z - player.pos.z) ** 2; if (d < dc) { c = ch; dc = d; } }
+      if (c) { chestLight.position.copy(c.g.position); chestLight.position.y += 1.6; chestLight.intensity = 5; } else chestLight.intensity = 0;
     }
     if (motes) { motes.material.uniforms.uTime.value = time; motes.material.uniforms.uCenter.value.copy(player.pos); motes.material.uniforms.uPix.value = renderer.getPixelRatio() * (canvas.clientHeight / 500); }
     const pix = renderer.getPixelRatio() * (canvas.clientHeight / 500); ambient.material.uniforms.uPix.value = pix; bursts.update(dt, pix);
@@ -1604,7 +1630,9 @@ export function create(root, api) {
   // ---------------- loop with auto quality ----------------
   let slow = 0, quality = LOWSPEC ? 0 : 2, hudT = 0, fAvg = 0.016, resT = 0, resScale = 1;
   function applyQuality() { setCSM(quality > 0); REALS.setTextureRes(quality === 0); smaa.enabled = quality > 0; renderer.setPixelRatio(quality === 2 ? pixBase : quality === 1 ? Math.min(pixBase, 1) : 0.7); bloom.enabled = quality > 0; mirror.userData.on = quality > 0; mirror.visible = quality > 0 && mirrorNear(); gtao.enabled = quality > 0; dof.enabled = quality > 0; godrays.enabled = quality > 0; grass.geometry.instanceCount = quality === 2 ? 26000 : quality === 1 ? 14000 : 6000; sun.shadow.mapSize.set(quality ? 2048 : 1024, quality ? 2048 : 1024); if (csm) csm.updateFrustums(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } resize(); }
-  function resize() { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); if (csm) csm.updateFrustums(); }
+  // the composer keeps a pixel ratio of its own: it must follow the renderer's, or the scene is always drawn at the starting
+  // size (1.5x) whatever the auto quality and the adaptive resolution choose
+  function resize() { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); if (csm) csm.updateFrustums(); }
   const ro = new ResizeObserver(resize); ro.observe(root); if (quality < 2) applyQuality();
   function frame(now) {
     raf = requestAnimationFrame(frame);
@@ -1698,7 +1726,24 @@ export function create(root, api) {
     },
     times: TIMES,
     // compile every shader up front (in parallel where the GPU driver allows) so the first frames do not stutter
-    warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
+    // Before the loading bar goes: every shader the game can need is built now, not mid-fight. Effects, far monsters,
+    // the other hero form and the lake mirror are hidden at the start, so for a moment everything is shown (lights
+    // excepted: their number is part of every shader, see fixedLights), built in parallel aimed at the real target, and
+    // then one frame of all of it is drawn behind the loading bar, which also builds the shadow, ambient-occlusion and
+    // mirror versions of each shader. Then everything goes back as it was.
+    warm() {
+      csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos);
+      const lit = new Set(); scene.traverseVisible(o => { if (o.isLight) lit.add(o); });
+      const shown = [], dark = [], culled = [];
+      const reveal = () => { scene.traverse(o => { if (!o.visible && !o.isLight) { o.visible = true; shown.push(o); } }); scene.traverseVisible(o => { if (o.isLight && !lit.has(o)) { o.visible = false; dark.push(o); } }); };
+      const undo = () => { shown.forEach(o => o.visible = false); dark.forEach(o => o.visible = true); culled.forEach(o => o.frustumCulled = true); shown.length = dark.length = culled.length = 0; };
+      return Promise.race([Promise.resolve(vfx && vfx.ready), new Promise(r => setTimeout(r, 4000))])
+        .then(() => { reveal(); return prime(scene).finally(undo); })
+        .then(() => { mark('compiled');
+          reveal(); scene.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; culled.push(o); } });
+          const on = composer.passes.map(p => p.enabled); composer.passes.forEach(p => p.enabled = true);   // (the shockwave lens pass is off until a ring shows)
+          try { renderer.shadowMap.needsUpdate = true; composer.render(0); } catch (e) { console.warn('[dojo] warm-up frame', e); } finally { undo(); composer.passes.forEach((p, i) => p.enabled = on[i]); }
+          mark('primed'); }); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
     _t: { qaCam(c) { qaCam = c || null; }, stepFrame(d, draw = true) { update(d); if (draw) render(d); }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get quality() { return quality; },
       get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, get walkBVH() { return walkBVH; }, surfaceAt, height, ARCH, solids, vfx, impact, elem, biomeAt, hurtMob, killMob, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes, scene, renderer, camera, perf }
