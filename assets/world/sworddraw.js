@@ -27,7 +27,7 @@ function aimBone(bone, from, to, w) {
 }
 // two-bone IK: put the hand at `target`, keeping the elbow in the plane the animation already bends it in
 // (or, with a hint, swung toward that world direction: hw 0..1)
-function solveArm(upper, fore, hand, target, w, hint = null, hw = 0) {
+export function solveArm(upper, fore, hand, target, w, hint = null, hw = 0) {
   const S = upper.getWorldPosition(_a), E = fore.getWorldPosition(_b), H = hand.getWorldPosition(_c);
   const la = S.distanceTo(E), lb = E.distanceTo(H), toT = _d.copy(target).sub(S); let d = toT.length();
   if (d < 1e-4) return; d = Math.min(d, la + lb - 1e-3);
