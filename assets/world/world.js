@@ -25,6 +25,7 @@ import * as REALS from './realistic.js';
 import { DUSTY_MOUNTAINS } from './scenery.js';
 import { makeVFX } from './vfx.js';
 import { makeImpact, ShockShader } from './impact.js';
+import { makeElements } from './elements.js';
 import { buildHeightfield, heightTexture, colorTexture, makeGrass, GodRaysShader, installAerialFog, makeCaustics } from './terrain.js';
 
 const STEP = 1 / 60;
@@ -210,6 +211,9 @@ export function create(root, api) {
   // impact effects (impact.js): shockwave rings that bend the picture behind them, an impact light, burn marks, blade
   // sparks, the smooth camera shake and the heavy-hit flash; the lens pass only runs while a ring is on screen
   const impact = makeImpact({ scene, camera, surfaceAt, real: REAL }); { const sp = new ShaderPass(ShockShader); composer.addPass(sp); impact.attach(sp); }
+  // elements (elements.js): branching bolts on Awakened strikes, frost spreading over the snow lands, charge-up motes
+  const elem = makeElements({ scene, surfaceAt, impact });
+  const snowy = (x, z) => biomeAt(x, z).name === 'snow';
   composer.addPass(new ShaderPass(SanitizeShader));
   const bloom = REAL ? new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.4, 0.95) : new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.45, 0.92); composer.addPass(bloom); composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader); composer.addPass(grade);
@@ -742,7 +746,8 @@ export function create(root, api) {
           if (hitM || b.life <= 0 || gy > b.g.position.y - 0.2) {
             const at = b.g.position.clone(); b.life = 0; b.g.visible = false; b.light.intensity = 0; bursts.fire(at, b.halo.material.color.getHex(), 1.3); shake = Math.max(shake, 0.25);
             impact.shock(at, { size: 5, life: 0.5, color: b.halo.material.color.getHex(), energy: true, lens: 1.2, light: 24, lightColor: b.halo.material.color.getHex() });
-            if (at.y - gy < 1.6) impact.burn(v3.set(at.x, gy, at.z), 2.7);   // a blast that bursts near the ground scorches it
+            if (at.y - gy < 1.6) { if (snowy(at.x, at.z)) elem.frostSpread(v3.set(at.x, gy, at.z), 4.5); else impact.burn(v3.set(at.x, gy, at.z), 2.7); }   // a blast that bursts near the ground scorches it, or frosts it in the snow
+            if (b.gold) awakenedBolts(at);
             if (phys) phys.impulse(at.x, at.y, at.z, 4.5, 14);
             for (const m of mobs) { if (m.state === 'dead' || m.state === 'hidden') continue; const d = Math.hypot(m.pos.x - at.x, m.pos.z - at.z); if (d < (m.guardian ? 3.6 : 2.4)) hurtMob(m, player.atk * 1.9 * atkMul(), tmp2.set(m.pos.x - at.x, m.pos.z - at.z).normalize(), false, 'blast'); }
           }
@@ -880,7 +885,7 @@ export function create(root, api) {
   function killMob(m) {
     m.state = 'dead'; m.respawn = m.guardian ? 0 : 75; m.telegraph.visible = false; if (m.cre) { m.cre.die(); m.fadeT = 2.2; } else if (m.sprite) m.sprite.mesh.visible = false; if (m.contact) m.contact.visible = false; if (m.bubble) m.bubble.visible = false;
     bursts.fire(m.pos.clone().setY(m.pos.y + 1.5), 0xff6a3a, m.guardian ? 2.2 : 1.2); bursts.fire(m.pos.clone().setY(m.pos.y + 1), 0xffe080, 1);
-    impact.shock(m.pos, { size: m.guardian ? 9 : 4.5, life: m.guardian ? 0.8 : 0.5, color: 0xffb060, energy: true, lens: m.guardian ? 1.6 : 0.8, light: m.guardian ? 30 : 16, lightColor: 0xffa050 }); if (m.guardian) { impact.flash(0.8); impact.burn(m.pos, 3.2, 20); }
+    impact.shock(m.pos, { size: m.guardian ? 9 : 4.5, life: m.guardian ? 0.8 : 0.5, color: 0xffb060, energy: true, lens: m.guardian ? 1.6 : 0.8, light: m.guardian ? 30 : 16, lightColor: 0xffa050 }); if (m.guardian) { impact.flash(0.8); if (snowy(m.pos.x, m.pos.z)) elem.frostSpread(m.pos, 9, { life: 12 }); else impact.burn(m.pos, 3.2, 20); }
     if (!player.awakenT) player.ki = Math.min(100, player.ki + 15);
     if (m.guardian) { const res = api.guardianBeaten(m.r); m.r.beaten = true; refreshStats(); celebrate(`${m.r.boss.name} defeated!`, `+${res.xp} XP · +${res.gold} gold · the gate is open`); api.sound('win'); }
     else { const xp = 6 + m.r.idx * 2, gold = 4 + m.r.idx * 2; api.reward(xp, gold); floatText(v3.copy(m.pos).setY(m.pos.y + 2), `+${xp} XP`, 'xp'); if (Math.random() < 0.12) { api.reward(0, 0, 1); floatText(v3.copy(m.pos).setY(m.pos.y + 3), '+1 potion', 'xp'); } refreshStats(); }
@@ -933,6 +938,13 @@ export function create(root, api) {
   const bladeV = new THREE.Vector3();
   function bladePath(fd, style) { const sx = -fd.y, sz = fd.x; const [a, b, c] = [[-0.85, -0.5, 0.35], [0.85, 0.55, 0.35], [0, -0.9, 0.45], [-1, 0.05, 0.45]][style] || [0, 0, 1];
     return bladeV.set(sx * a + fd.x * c, b, sz * a + fd.y * c).normalize(); }
+  // Awakened lightning: one bolt from the sky into the strike point, then forks to up to three foes within 7 m
+  const boltA = new THREE.Vector3(), boltB = new THREE.Vector3();
+  function awakenedBolts(at) {
+    elem.bolt(boltA.set(at.x + (Math.random() - 0.5) * 2, at.y + 9, at.z + (Math.random() - 0.5) * 2), boltB.set(at.x, surfaceAt(at.x, at.z, at.y), at.z), { color: 0xfff0b0, spread: 0.22, life: 0.35 });
+    const near = mobs.filter(m => m.state !== 'dead' && m.state !== 'hidden' && Math.hypot(m.pos.x - at.x, m.pos.z - at.z) < 7).slice(0, 3);
+    for (const m of near) elem.bolt(boltA.set(at.x, surfaceAt(at.x, at.z, at.y) + 0.4, at.z), boltB.set(m.pos.x, m.pos.y + (m.guardian ? 2.2 : 1.1), m.pos.z), { color: 0xfff0b0, spread: 0.35, life: 0.28 });
+  }
   const COMBO = [
     { anim: 'slash1', at: 0.17, reach: 3.0, cone: 0.15, mul: 1, kind: 'light', arc: 0, lock: 0.32 },
     { anim: 'slash2', at: 0.17, reach: 3.1, cone: 0.1, mul: 1.1, kind: 'light', arc: 1, lock: 0.32 },
@@ -948,14 +960,18 @@ export function create(root, api) {
     if (player.dead || player.heavyCd > 0 || player.actT > 0.12) return;
     player.heavyCd = 1.1; player.actT = 0.62; player.combo = 0; player.comboT = 0; player.atkT = 0;
     lockOn(5); heroPlay('heavy'); api.sound('swish');
+    { const h = heroes[player.formKey || 'sd']; elem.charge(h.bones && (h.bones.sword || h.bones.handR) || (() => v3.copy(player.pos).setY(player.pos.y + 1.4)), { dur: 0.3, color: player.awakenT > 0 ? 0xffe070 : heroColor(), radius: 1.5 }); }   // anticipation: energy gathers into the blade
     pending.push({ t: 0.3, fn: () => { strikeArc(3.8, -0.2, 2.5, 'heavy', 3); shake = Math.max(shake, 0.4);
-      { const at = v3.set(player.pos.x + player.faceDir.x * 1.8, player.pos.y, player.pos.z + player.faceDir.y * 1.8); impact.shock(at, { size: 4.2, life: 0.45, lens: 0.7, light: 12, lightColor: player.awakenT > 0 ? 0xffe070 : 0xbfefff }); if (player.awakenT > 0) impact.burn(at, 2.6); } bursts.fire(player.pos.clone().add(v3.set(player.faceDir.x * 1.8, 0.3, player.faceDir.y * 1.8)), player.awakenT > 0 ? 0xffe070 : 0xbfefff, 1.1); } });
+      { const at = v3.set(player.pos.x + player.faceDir.x * 1.8, player.pos.y, player.pos.z + player.faceDir.y * 1.8); impact.shock(at, { size: 4.2, life: 0.45, lens: 0.7, light: 12, lightColor: player.awakenT > 0 ? 0xffe070 : 0xbfefff }); if (player.awakenT > 0) impact.burn(at, 2.6);
+        if (player.awakenT > 0) awakenedBolts(at);                            // Awakened: lightning strikes the point and forks to the foes around it
+        if (snowy(at.x, at.z)) elem.frostSpread(at, 5.5); } bursts.fire(player.pos.clone().add(v3.set(player.faceDir.x * 1.8, 0.3, player.faceDir.y * 1.8)), player.awakenT > 0 ? 0xffe070 : 0xbfefff, 1.1); } });
   }
   function kiBlast() {
     if (player.dead || player.blastCd > 0 || player.actT > 0.12) return;
     if (player.ki < 25 && !player.awakenT) { banner('Not enough Ki: land hits to charge it'); return; }
     if (!player.awakenT) player.ki -= 25;
     player.blastCd = 0.7; player.actT = 0.45; lockOn(14); heroPlay('blast');
+    { const h = heroes[player.formKey || 'sd']; elem.charge(h.bones && h.bones.handR || (() => v3.copy(player.pos).setY(player.pos.y + 1.25)), { dur: 0.3, color: player.awakenT > 0 ? 0xffe070 : heroColor(), radius: 1.2 }); }
     pending.push({ t: 0.3, fn: () => blasts.fire(player.pos.clone().add(v3.set(player.faceDir.x * 0.9, 1.25, player.faceDir.y * 0.9)), player.faceDir, player.awakenT > 0) });
   }
   // E: break a guardian's shield with a concept, or Awaken when Ki is full
@@ -1420,7 +1436,8 @@ export function create(root, api) {
         break;
       case 'chase':
         if (d > aggro * 1.6 || homeD > 30 || player.dead) { m.state = 'idle'; m.target.copy(m.home); break; }
-        if (d < reach + 0.4) { m.state = 'windup'; m.t = m.guardian ? 1.0 : 0.75; m.atkCount++; m.charge = m.guardian && m.atkCount % 3 === 0 ? new THREE.Vector2(dx, dz).normalize() : null; m.telegraph.visible = true; break; }
+        if (d < reach + 0.4) { if (m.guardian) { const mm = m; elem.charge(() => v3.copy(mm.pos).setY(mm.pos.y + 2.4), { dur: 1.0, color: 0xff5a3a, radius: 3.2 }); }   // a guardian draws its power in before it slams
+          m.state = 'windup'; m.t = m.guardian ? 1.0 : 0.75; m.atkCount++; m.charge = m.guardian && m.atkCount % 3 === 0 ? new THREE.Vector2(dx, dz).normalize() : null; m.telegraph.visible = true; break; }
         steer(m, player.pos.x, player.pos.z, spd, dt); mx = steerOut.x; mz = steerOut.y; break;
       case 'windup': {
         const k = 1 - Math.max(0, m.t) / (m.guardian ? 1.0 : 0.75);
@@ -1429,7 +1446,7 @@ export function create(root, api) {
           m.telegraph.visible = false;
           if (m.charge) { m.state = 'charge'; m.t = 0.45; }
           else { m.state = 'recover'; m.t = m.guardian ? 0.9 : 0.7; shake = Math.max(shake, m.guardian ? 0.3 : 0.12); bursts.fire(m.pos.clone().setY(m.pos.y + 0.3), 0xff6a3a, m.guardian ? 1.4 : 0.6);
-            impact.shock(m.pos, { size: m.guardian ? 6.5 : 3, life: m.guardian ? 0.55 : 0.4, lens: m.guardian ? 1 : 0.35, light: m.guardian ? 14 : 0, lightColor: 0xff7a40 }); if (m.guardian) impact.burn(m.pos, 3.4); if (d < (m.guardian ? 3.8 : 2.3)) hurtPlayer(m.atk * (0.85 + Math.random() * 0.3), m.pos); }
+            impact.shock(m.pos, { size: m.guardian ? 6.5 : 3, life: m.guardian ? 0.55 : 0.4, lens: m.guardian ? 1 : 0.35, light: m.guardian ? 14 : 0, lightColor: 0xff7a40 }); if (snowy(m.pos.x, m.pos.z)) elem.frostSpread(m.pos, m.guardian ? 8 : 4.5); else if (m.guardian) impact.burn(m.pos, 3.4); if (d < (m.guardian ? 3.8 : 2.3)) hurtPlayer(m.atk * (0.85 + Math.random() * 0.3), m.pos); }
         }
         break; }
       case 'charge':
@@ -1540,7 +1557,7 @@ export function create(root, api) {
     v3.copy(camera.position).addScaledVector(SUN_DIR, 500).project(camera);
     const onScreen = v3.z < 1 ? Math.max(0, 1 - Math.max(Math.abs(v3.x), Math.abs(v3.y) * 0.8) * 0.55) : 0;
     godrays.uniforms.uSun.value.set((v3.x + 1) / 2, (v3.y + 1) / 2); godrays.uniforms.uStrength.value = godrays.enabled ? onScreen * 1.1 : 0;
-    slashes.update(dt); impact.update(dt);
+    slashes.update(dt); impact.update(dt); elem.update(dt, renderer.getPixelRatio() * (canvas.clientHeight / 500), canvas.clientWidth, canvas.clientHeight);
     { const cb = $('.w-combo'); const on = player.hits >= 2 && player.hitsT > 0; cb.classList.toggle('show', on); if (on && cb.firstChild.textContent !== String(player.hits)) { cb.firstChild.textContent = player.hits; cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop'); } }
     ambient.material.uniforms.uTime.value = time; ambient.material.uniforms.uCenter.value.copy(player.pos); dof.uniforms.uTime.value = time;
     if (fireLights.length) {   // firelight: the two lights sit in the braziers nearest the hero and flicker
@@ -1664,6 +1681,6 @@ export function create(root, api) {
     warm() { csmScan(); resize(); camera.position.set(player.pos.x, player.pos.y + 7, player.pos.z + 12); camera.lookAt(player.pos); return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).catch(() => {}).then(() => mark('compiled')); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
     _t: { qaCam(c) { qaCam = c || null; }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get quality() { return quality; },
-      get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, get walkBVH() { return walkBVH; }, surfaceAt, height, ARCH, solids, vfx, impact, hurtMob, killMob, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes, scene, renderer, camera, perf }
+      get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, get walkBVH() { return walkBVH; }, surfaceAt, height, ARCH, solids, vfx, impact, elem, biomeAt, hurtMob, killMob, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes, scene, renderer, camera, perf }
   };
 }
