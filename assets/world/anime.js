@@ -335,7 +335,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const strideBones = [[bones.thighL, 1], [bones.thighR, 1], [bones.shinL, 0.5], [bones.shinR, 0.5]].filter(([b]) => b).map(([b, k]) => [b, b.quaternion.clone(), k]);
   const _wq1 = new THREE.Quaternion(), _we = new THREE.Euler();
   function warpPitch(b, rest, k) { _wq1.copy(rest).invert().multiply(b.quaternion); _we.setFromQuaternion(_wq1, 'XYZ'); _we.x *= k; b.quaternion.copy(rest).multiply(_wq1.setFromEuler(_we)); }
-  let strideK = 1, airPrev = 0, airV = 0, landK = 0, landT = 0, gripW = 0;
+  let strideK = 1, airPrev = 0, airV = 0, landK = 0, landT = 0, gripW = 0, snapLoops = false;
   // which way each swing turns the body (the kinetic chain's twist)
   const CHAIN = { slash1: 1, slash2: -1, slash3: 1, heavy: -1 };
   // the blade's direction in the sword bone's own frame, from the steel mesh (for the left hand's grip point)
@@ -346,18 +346,24 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(m.bindMatrix).applyMatrix4(m.skeleton.boneInverses[i]);   // the steel's middle in the sword bone's frame
     return c.lengthSq() > 1e-6 ? c.normalize() : null; })();
   // ---------- foot locking ----------
-  const locks = [bones.footL, bones.footR].map((f, i) => ({ f, th: i ? bones.thighR : bones.thighL, sh: i ? bones.shinR : bones.shinL, on: false, w: 0, p: new THREE.Vector3(), prevY: 0 }));
-  const _fp = new THREE.Vector3(), _ft = new THREE.Vector3();
+  const locks = [bones.footL, bones.footR].map((f, i) => ({ f, th: i ? bones.thighR : bones.thighL, sh: i ? bones.shinR : bones.shinL, on: false, armed: true, w: 0, p: new THREE.Vector3(), prevY: 0 }));
+  const _fp = new THREE.Vector3(), _ft = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fpq = new THREE.Quaternion();
   function footLock(dt, sp, allowed, ground) {
+    root.updateMatrixWorld(true);
     for (const L of locks) {
       if (!L.f || !L.th || !L.sh) continue;
-      root.updateMatrixWorld(true); L.f.getWorldPosition(_fp);
+      L.f.getWorldPosition(_fp);
       const h = allowed ? _fp.y - ground(_fp.x, _fp.z) : 9, vy = dt > 0 ? (_fp.y - L.prevY) / dt : 0; L.prevY = _fp.y;
-      if (!allowed || h > 0.09) L.on = false;                                           // lifted (or locking not wanted): let go
-      else if (!L.on && h < 0.045 && vy < 0.3) { L.on = true; L.p.copy(_fp); L.w = 1; } // touched down: pin it here
-      if (L.on && _ft.copy(L.p).setY(_fp.y).distanceTo(_fp) > 0.28) L.on = false;       // turning in place stretched it too far
-      if (!L.on) L.w = Math.max(0, L.w - dt / 0.1);                                      // a released foot eases back to the animation
-      if (L.w > 0.001) { _ft.copy(L.p).setY(_fp.y); solveArm(L.th, L.sh, L.f, _ft, L.w); }
+      if (h > 0.09) L.armed = true;                                                        // a real step: the next touch-down may lock
+      if (!allowed || h > 0.09) L.on = false;                                              // lifted (or locking not wanted): let go
+      else if (!L.on && L.armed && h < 0.045 && vy < 0.3) { L.on = true; L.armed = false; L.p.copy(_fp); L.w = 1; }   // touched down: pin it here
+      if (L.on && _ft.copy(L.p).setY(_fp.y).distanceTo(_fp) > 0.15) L.on = false;         // turning in place stretched it: let go (it re-arms on the next step)
+      if (!L.on) L.w = Math.max(0, L.w - dt / 0.2);                                         // a released foot eases back to the animation
+      if (L.w > 0.001) {
+        L.f.getWorldQuaternion(_fq);                                                       // keep the foot's slope tilt from foot IK
+        _ft.copy(L.p).setY(_fp.y); solveArm(L.th, L.sh, L.f, _ft, L.w);
+        L.f.parent.getWorldQuaternion(_fpq); L.f.quaternion.copy(_fpq.invert().multiply(_fq));
+      }
     }
   }
   function setVisible(v) { root.visible = v; blob.visible = v; }
@@ -395,10 +401,12 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     const loopT = { idle: 1 - wMove, walk: wMove * (1 - wRun), run: wMove * wRun, dash: dash ? 1 : 0 };
     if (dash) { loopT.idle = loopT.walk = loopT.run = 0; }
     const shotActive = shot && (shot.a.isRunning() || shot.name === 'death') && !(shot.name !== 'death' && shot.a.time * 1 >= shot.a.getClip().duration * 0.97);
-    if (shot && !shotActive) { if (shot.name === 'death') shot.a.fadeOut(0.12); else { shot.a.stop(); inert.capture(); } shot = null; }   // back to moving: inertialized too
+    if (shot && !shotActive) { if (shot.name === 'death') shot.a.fadeOut(0.12); else { shot.a.stop(); inert.capture(); snapLoops = true; } shot = null; }   // back to moving: inertialized too
     // attacks own the upper body, but while moving the legs keep stepping underneath
     const shotW = shotActive ? (shot.name === 'death' || shot.name === 'awaken' || shot.name === 'heavy' || SHOTS[shot.name].full ? 1 : wMove > 0.3 ? 0.75 : 1) : 0;
-    for (const n of LOOPS) { W[n] += (loopT[n] * (1 - shotW) - W[n]) * Math.min(1, dt * 14); A[n].setEffectiveWeight(W[n]); }
+    // after an inertialized switch the weights jump straight to their targets (the offset smooths the pose), so the
+    // mixer never drops below full weight and blends in the rest pose
+    for (const n of LOOPS) { const want = loopT[n] * (1 - shotW); W[n] = snapLoops ? want : W[n] + (want - W[n]) * Math.min(1, dt * 14); A[n].setEffectiveWeight(W[n]); } snapLoops = false;
     // one shared phase: its rate blends from the walk's stride to the run's, so the feet match the ground at every speed
     // one stride cycle (two steps) covers about 1.7 m walking and 3.4 m running, so at the top running speed of 7 m/s
     // the legs and arms cycle about twice a second (four steps), not three times as before, when they pumped faster

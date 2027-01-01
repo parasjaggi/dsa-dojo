@@ -1361,7 +1361,8 @@ export function create(root, api) {
     blasts.update(dt); if (phys) phys.step(dt, player.dead ? null : player.pos); if (vfx) vfx.update(dt);
     if (vfx && player.awakenT > 0 && !player.dead && (player.auraT = (player.auraT || 0) - dt) <= 0) { player.auraT = 0.07; const a = Math.random() * Math.PI * 2; vfx.spawn('flame', v3.set(player.pos.x + Math.cos(a) * 0.45, player.pos.y + 0.2 + player.air, player.pos.z + Math.sin(a) * 0.45), 1.5, heroColor(), 0.55, 2.2); }
     if (mode !== 'explore') player.speedNow = 0; player.dashT -= dt; player.dashCd -= dt; player.rollT -= dt; player.rollCd -= dt; player.skidCd -= dt; player.inv -= dt;
-    if (player.air > 0) { player.air += player.vy * dt; player.vy -= (player.vy > 2.2 ? 24 : player.vy > -2.2 ? 9 : 30) * dt; if (player.air <= 0) { player.air = 0; player.vy = 0; } }   // hang time: a snappy rise, a float at the top of the jump, a quick drop player.lunge -= dt; player.hurt -= dt;
+    // hang time: a snappy rise, a float at the top of the jump, a quick drop
+    if (player.air > 0) { player.air += player.vy * dt; player.vy -= (player.vy > 2.2 ? 24 : player.vy > -2.2 ? 9 : 30) * dt; if (player.air <= 0) { player.air = 0; player.vy = 0; } } player.lunge -= dt; player.hurt -= dt;
     { const jump = Math.hypot(player.pos.x - (player.lastX ?? player.pos.x), player.pos.z - (player.lastZ ?? player.pos.z)) > 2;   // a teleport or respawn starts from the ground, not from where it was
       if (jump) player.pos.y = height(player.pos.x, player.pos.z); player.lastX = player.pos.x; player.lastZ = player.pos.z;
       const gy = surfaceAt(player.pos.x, player.pos.z, player.pos.y);   // up a step at once, down off a ledge with gravity
