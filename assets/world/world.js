@@ -1501,14 +1501,14 @@ export function create(root, api) {
         m.prevState = m.state;
         C.update(dt, Math.hypot(m.mvx || 0, m.mvz || 0));
         const wind = m.state === 'windup' ? 1 - Math.max(0, m.t) : 0;
-        if (m.flash > 0.05) C.setFlash(m.flash * 1.2); else C.setFlash(m.state === 'windup' ? wind * 0.5 : m.state === 'charge' ? 0.6 : 0, 1, 0.15, 0.1);
+        if (m.flash > 0.05) C.setFlash(m.flash * 0.5);   // the hit flash: a warm pulse on the body, not a white-out else C.setFlash(m.state === 'windup' ? wind * 0.5 : m.state === 'charge' ? 0.6 : 0, 1, 0.15, 0.1);
         continue;
       }
       if (!m.sprite || m.state === 'hidden' || m.state === 'dead') continue;
       const s = m.sprite, wob = Math.sin(time * 4 + m.home.x) * 0.04, wind = m.state === 'windup' ? 1 - Math.max(0, m.t) : 0;
       s.mesh.position.copy(m.pos); s.mesh.scale.set(s.baseW * -m.face * (1 + wind * 0.12), s.baseH * (1 + wob - wind * 0.1), 1);
       s.mesh.rotation.z = m.state === 'charge' ? 0.25 * m.face : 0;
-      if (m.flash > 0.05) { s.flashCol.value.setRGB(1, 1, 1); s.flash.value = m.flash * 1.5; } else { s.flashCol.value.setRGB(1, 0.15, 0.1); s.flash.value = m.state === 'windup' ? wind * 0.9 : m.state === 'charge' ? 0.9 : 0; }
+      if (m.flash > 0.05) { s.flashCol.value.setRGB(1, 0.92, 0.8); s.flash.value = m.flash * 0.7; } else { s.flashCol.value.setRGB(1, 0.15, 0.1); s.flash.value = m.state === 'windup' ? wind * 0.9 : m.state === 'charge' ? 0.9 : 0; }
       s.tint.value.setRGB(1, 1, 1);
     }
     // camera follows with damping and shake
