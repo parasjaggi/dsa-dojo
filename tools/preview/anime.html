@@ -1,0 +1,89 @@
+<!doctype html><html><head><script type="importmap">{"imports":{"three":"../../assets/vendor/three/three.module.min.js","three/addons/":"../../assets/vendor/three/addons/"}}</script>
+<style>body{margin:0;background:#000}canvas{display:block}</style></head><body><script type="module">
+// Anime hero look test: the hero with the new anime head and hair, in the game's golden-hour light.
+//   ?glb=path to the hero .glb (relative to this page)   ?style=cel|soft   ?shot=face|face3q|full|threeq|back
+//   ?pose=idle|run|armed   &t=seconds of animation   &yaw=radians
+//   cel: every surface lit in flat painted bands with a shadow colour, a thin ink line and a rim light (anime cel look)
+//   soft: the body keeps its detailed materials; the face and hair get smooth anime shading
+import * as THREE from 'three';
+import * as REALS from '../../assets/world/realistic.js';
+import { gltfLoader } from '../../assets/world/gltf.js';
+import { loadHeroMaps, makeAnimeHero, outlineMaterial } from '../../assets/world/anime.js';
+const q = new URLSearchParams(location.search), shot = q.get('shot') || 'full', pose = q.get('pose') || 'idle', yaw = +(q.get('yaw') || 0), style = q.get('style') || 'cel';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.9; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.02, 200);
+await REALS.loadRealistic(false);
+scene.background = REALS.sky; const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromEquirectangular(REALS.sky).texture; scene.environmentIntensity = 0.45;
+const sun = new THREE.DirectionalLight(0xffad62, 3.6); sun.position.copy(REALS.sunDir).multiplyScalar(12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x4656b8, 0x8a5a34, 0.9));
+const rim = new THREE.DirectionalLight(0x9ad8ff, 2.2); rim.position.set(-3, 4, -8); scene.add(rim);
+const g = new THREE.Mesh(new THREE.CircleGeometry(30, 64), REALS.sandstonePBR(new THREE.MeshStandardMaterial({ color: 0xe8d2bc, roughness: 1 }))); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g);
+const [gl, maps] = await Promise.all([gltfLoader().loadAsync(q.get('glb') || '../../assets/world/models/ninja-armored.glb'), loadHeroMaps(false)]);
+// remember the anime parts' own materials before the game swaps in its hero materials
+const own = new Map(); gl.scene.traverse(o => { if (o.isMesh && /^anime\./.test(o.material.name || '')) own.set(o, o.material); });
+const hero = makeAnimeHero('sd', scene, gl, { realistic: true, maps, glow: 0x9a8f7a });
+
+// ---- anime shading ----
+// the light falls in two painted bands (lit / shade) with a soft edge; the shade takes a colour instead of going grey
+function celBands(mat, shade, edge = 0.06, mid = 0.0, rimK = 0.35) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uShade = { value: new THREE.Color(shade) };
+    sh.fragmentShader = 'uniform vec3 uShade;\n' + sh.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;',
+        `float band = smoothstep(${(mid - edge).toFixed(3)}, ${(mid + edge).toFixed(3)}, dotNL); vec3 irradiance = band * directLight.color;`))
+      .replace('#include <opaque_fragment>', `
+        { float lum = dot(outgoingLight, vec3(0.299, 0.587, 0.114)); float lumA = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) + 1e-4;
+          // where the direct light does not reach, tint toward the shade colour (warm for skin, cool for cloth)
+          outgoingLight = mix(outgoingLight, diffuseColor.rgb * uShade * 0.9, 0.55 * (1.0 - smoothstep(0.35, 0.7, lum / lumA))); }
+        float rimF = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 4.0); outgoingLight += vec3(1.0, 0.93, 0.82) * smoothstep(0.45, 0.6, rimF) * ${rimK.toFixed(2)};
+        #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'cel-' + shade + edge + mid + rimK; mat.needsUpdate = true; return mat;
+}
+// the face is shaded as if it were a smooth ball, so no nose or cheek shadows break it up (the usual anime trick)
+function ballNormals(mesh) {
+  const gm = mesh.geometry, p = gm.attributes.position, n = gm.attributes.normal; gm.computeBoundingBox(); const c = gm.boundingBox.getCenter(new THREE.Vector3());
+  const v = new THREE.Vector3(), b = new THREE.Vector3();
+  const chin = gm.boundingBox.min.y + (gm.boundingBox.max.y - gm.boundingBox.min.y) * 0.42;
+  for (let i = 0; i < p.count; i++) { if (p.getY(i) < chin) continue; v.fromBufferAttribute(p, i).sub(c).normalize(); b.fromBufferAttribute(n, i); v.lerp(b, 0.25).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+  n.needsUpdate = true;
+}
+// ?flat=1: the body, armour and gear read flat anime colour maps (tools/preview/anime_*.png) instead of the baked ones
+if (q.get('flat') === '1') {
+  const TL = new THREE.TextureLoader(), flat = {};
+  for (const r of ['body', 'armor', 'gear']) { const t = await TL.loadAsync('anime_' + r + '.png'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; flat[r] = t; }
+  hero.root.traverse(o => { if (!o.isMesh || !o.material || !o.material.map) return; for (const r in flat) if (o.material.map === maps[r].albedo) { o.material.map = flat[r]; o.material.normalScale && o.material.normalScale.setScalar(0.35); o.material.needsUpdate = true; } });
+}
+const ink = outlineMaterial(0.0035, 0x1a1214), skinned = [];
+hero.root.traverse(o => { if (o.isMesh && !o.userData.isOutline) skinned.push(o); });
+for (const o of skinned) {
+  const mine = [...own.keys()].find(k => k.name === o.name || k.geometry === o.geometry);
+  if (mine) {   // the new face and hair
+    const src = own.get(mine), face = /face/.test(src.name), cloth = /mask/.test(src.name);
+    const m = new THREE.MeshStandardMaterial({ map: src.map, roughness: face ? 0.75 : 0.85, metalness: 0, envMapIntensity: face ? 0.35 : 0.15 });
+    if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+    if (face) ballNormals(o);
+    if (cloth) { m.map = null; m.color.set(0x1e1c24); m.roughness = 1; }
+    o.material = style === 'cel' ? celBands(m, face ? 0xf0a890 : cloth ? 0x8a90c8 : 0x7a86d8, face ? 0.1 : 0.05, face ? -0.1 : 0.05, face ? 0.3 : 0.12) : celBands(m, face ? 0xf0a890 : 0x7a86d8, face ? 0.45 : 0.35, 0.05, face ? 0.2 : 0.08);
+  } else if (/hood/.test((o.material.name || '') + o.name) && q.get('flat') === '1') {
+    o.material = new THREE.MeshStandardMaterial({ color: 0x24242c, roughness: 1, envMapIntensity: 0.3, normalMap: o.material.normalMap, side: THREE.DoubleSide });
+    if (style === 'cel') celBands(o.material, 0x8a90c8, 0.05, 0.05);
+  } else if (style === 'cel' && o.material && o.material.isMeshStandardMaterial) {
+    Object.assign(o.material, { clearcoat: 0, sheen: 0, anisotropy: 0, envMapIntensity: 0.3, metalness: /armor/.test(o.material.name || '') ? 0.6 : 0, metalnessMap: null, roughnessMap: null, roughness: 0.85 }); o.material.needsUpdate = true;   // matte cloth and leather, not plastic
+    o.material = celBands(o.material, /skin/.test(o.material.name || '') ? 0xf0a890 : 0x8a90c8, 0.05, 0.05);
+  }
+  if (style === 'cel' && !/blade/.test(o.material.name || '') && !(mine && /hair/.test(own.get(mine).name))) {   // a thin ink line round every part
+    const ol = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, ink) : new THREE.Mesh(o.geometry, ink);
+    if (o.isSkinnedMesh) { ol.bind(o.skeleton, o.bindMatrix); ol.bindMode = o.bindMode; } ol.frustumCulled = false; ol.userData.isOutline = true; o.add(ol);
+  }
+}
+
+const s = { pos: new THREE.Vector3(), faceX: Math.sin(yaw), faceZ: Math.cos(yaw), speed: pose === 'run' ? 7 : 0, dash: 0, atk: -1, hurt: 0, dead: false, blink: false, armed: pose === 'armed', ground: () => 0 };
+const T = +(q.get('t') || 1.2); for (let i = 0; i < Math.round(T * 60); i++) { s.pos.z += s.speed / 60 * Math.cos(yaw); s.pos.x += s.speed / 60 * Math.sin(yaw); hero.update(1 / 60, s); }
+hero.root.updateMatrixWorld(true);
+const B = hero.bones, wp = n => B[n].getWorldPosition(new THREE.Vector3());
+const F = { face: ['head', 0.05, 0, 0.05, 0.62], face3q: ['head', 0.05, 0.65, 0.08, 0.66], threeq: ['chest', 0.1, 0.7, 0.1, 1.9], back: ['chest', 0.1, Math.PI - 0.6, 0.2, 1.8], full: ['spine', 0.15, 0.35, 0.08, 3.6] }[shot] || ['spine', 0, 0, 0, 3.6];
+const tgt = wp(F[0]).add(new THREE.Vector3(0, F[1], 0)), a = hero.root.rotation.y + F[2] + +(q.get('ca') || 0), d = F[4] * +(q.get('zoom') || 1);
+cam.position.set(tgt.x + Math.sin(a) * d * Math.cos(F[3]), tgt.y + Math.sin(F[3]) * d, tgt.z + Math.cos(a) * d * Math.cos(F[3])); cam.lookAt(tgt);
+window.__render = () => r.render(scene, cam); setTimeout(() => { r.render(scene, cam); window.__done = true; }, +(q.get('wait') || 8000));
+</script></body></html>
