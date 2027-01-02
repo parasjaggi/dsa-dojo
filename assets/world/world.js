@@ -632,10 +632,29 @@ export function create(root, api) {
     fragmentShader: `uniform float uTime; varying vec3 vN, vV, vP; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.5);
       vec2 h = vec2(atan(vP.z, vP.x) * 6.0, vP.y * 3.0 - uTime * 0.8); vec2 g = abs(fract(h) - 0.5); float hex = smoothstep(0.42, 0.5, max(g.x, g.y));
       vec3 c = ${REAL ? 'vec3(0.62, 0.55, 0.44)' : 'vec3(0.35, 0.8, 1.0)'}; gl_FragColor = vec4(c * (f * ${REAL ? '0.9' : '2.2'} + hex * ${REAL ? '0.1' : '0.35'} * (0.3 + f)), 1.0); }` });   // realistic look: a faint dusty heat shimmer, not a neon bubble
+  // every shrine is a sanctuary: monsters do not follow you onto the ground around it, do not start a chase while you
+  // stand there and keep their camps outside it, so rising again at a shrine never drops you into a fight
+  const SAFE_R = 12;
+  const shrineAt = (x, z, pad = 0) => { for (const r of L.regions) if (Math.hypot(x - r.elderPos.x, z - r.elderPos.y) < SAFE_R + pad) return r; return null; };
+  function campOutside(home) {   // a camp inside (or at the edge of) a sanctuary moves out, to walkable ground nearby
+    const r = shrineAt(home.x, home.y, 6); if (!r) return home;
+    const a0 = Math.atan2(home.y - r.elderPos.y, home.x - r.elderPos.x);
+    for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]) for (const rad of [SAFE_R + 6, SAFE_R + 9, SAFE_R + 12]) {
+      const x = r.elderPos.x + Math.cos(a0 + da) * rad, z = r.elderPos.y + Math.sin(a0 + da) * rad;
+      if (!shrineAt(x, z, 5) && mobWalkable(x, z)) return new THREE.Vector2(x, z);
+    }
+    return home;
+  }
+  // a monster that was knocked or shoved onto shrine ground is set back on its edge
+  function keepOffShrine(m) {
+    if (m.guardian) return; const r = shrineAt(m.pos.x, m.pos.z); if (!r) return;
+    const ex = m.pos.x - r.elderPos.x, ez = m.pos.z - r.elderPos.y, e = Math.hypot(ex, ez) || 1e-4, x = r.elderPos.x + ex / e * SAFE_R, z = r.elderPos.y + ez / e * SAFE_R;
+    if (mobWalkable(x, z)) { m.pos.x = x; m.pos.z = z; }
+  }
   const mobs = [], preKinds = new Set();
   function addMob(r, k, guardian) {
     const art = r.boss.art, base = r.boss.rot || 0, hue = guardian ? base : base + [12, -14, 24][k % 3];
-    const home = guardian ? r.guardPos.clone() : r.center.clone().add(new THREE.Vector2(Math.cos(k * 2.1 + r.idx) * 15, Math.sin(k * 2.1 + r.idx) * 13));
+    const home = guardian ? r.guardPos.clone() : campOutside(r.center.clone().add(new THREE.Vector2(Math.cos(k * 2.1 + r.idx) * 15, Math.sin(k * 2.1 + r.idx) * 13)));
     const lvl = r.idx + (r.tk === 'dp' ? 1 : 0);
     const m = {
       r, guardian, home, pos: new THREE.Vector3(home.x, 0, home.y), state: guardian ? 'hidden' : 'idle', t: 0, target: home.clone(), face: -1, sprite: null, flash: 0,
@@ -938,7 +957,7 @@ export function create(root, api) {
   function die() {
     { const h = heroes[player.formKey || 'sd']; if (phys && h.ragdoll) h.ragdoll(phys, v3.set(player.vel.x * 0.5, 2.5, player.vel.y * 0.5)); }
     player.dead = true; player.hp = 0; mode = 'modal'; modal.hidden = false; const lost = api.loseGold(0.1);
-    modal.innerHTML = `<div class="w-card"><h3>You fell in battle</h3><p>Your spirit returns to the nearest shrine${lost ? `, and you dropped ${lost} gold` : ''}. Train, gear up, and try again.</p><button class="btn" data-x>Rise again</button></div>`;
+    modal.innerHTML = `<div class="w-card"><h3>You fell in battle</h3><p>Your spirit returns to the nearest shrine${lost ? `, and you dropped ${lost} gold` : ''}. Monsters keep off shrine ground, so catch your breath there. Train, gear up, and try again.</p><button class="btn" data-x>Rise again</button></div>`;
     modal.querySelector('[data-x]').onclick = () => { closeModal(); respawn(); };
   }
   function respawn() {
@@ -1478,12 +1497,12 @@ export function create(root, api) {
     if (m.shield && m.bubble) { m.bubble.visible = true; m.bubble.position.set(m.pos.x, m.pos.y + 2.4, m.pos.z); m.bubble.scale.setScalar(1 + Math.sin(time * 6) * 0.03); } else if (m.bubble) m.bubble.visible = false;
     switch (m.state) {
       case 'idle':
-        if (d < aggro && !player.dead && homeD < 26) { m.state = 'chase'; break; }
-        if (m.t <= 0) { m.t = 2 + Math.random() * 3; m.target.set(m.home.x + (Math.random() - 0.5) * 12, m.home.y + (Math.random() - 0.5) * 12); }
+        if (d < aggro && !player.dead && homeD < 26 && (m.guardian || !shrineAt(player.pos.x, player.pos.z))) { m.state = 'chase'; break; }
+        if (m.t <= 0) { m.t = 2 + Math.random() * 3; m.target.set(m.home.x + (Math.random() - 0.5) * 12, m.home.y + (Math.random() - 0.5) * 12); if (!m.guardian && shrineAt(m.target.x, m.target.y, 1)) m.target.copy(m.home); }
         if (Math.hypot(m.target.x - m.pos.x, m.target.y - m.pos.z) > 0.5) { steer(m, m.target.x, m.target.y, 1.6, dt); mx = steerOut.x; mz = steerOut.y; }
         break;
       case 'chase':
-        if (d > aggro * 1.6 || homeD > 30 || player.dead) { m.state = 'idle'; m.target.copy(m.home); break; }
+        if (d > aggro * 1.6 || homeD > 30 || player.dead || (!m.guardian && shrineAt(player.pos.x, player.pos.z))) { m.state = 'idle'; m.target.copy(m.home); m.t = 2.5; break; }
         if (d < reach + 0.4) { if (m.guardian) { const mm = m; elem.charge(() => v3.copy(mm.pos).setY(mm.pos.y + 2.4), { dur: 1.0, color: 0xff5a3a, radius: 3.2 }); }   // a guardian draws its power in before it slams
           m.state = 'windup'; m.t = m.guardian ? 1.0 : 0.75; m.atkCount++; m.charge = m.guardian && m.atkCount % 3 === 0 ? new THREE.Vector2(dx, dz).normalize() : null; m.telegraph.visible = true; break; }
         steer(m, player.pos.x, player.pos.z, spd, dt); mx = steerOut.x; mz = steerOut.y; break;
@@ -1508,6 +1527,7 @@ export function create(root, api) {
     if (!m.vel) m.vel = new THREE.Vector2();
     { const A = (m.state === 'charge' ? 60 : m.guardian ? 11 : 18) * dt, dvx = mx - m.vel.x, dvz = mz - m.vel.y, dl = Math.hypot(dvx, dvz), k = dl > A ? A / dl : 1; m.vel.x += dvx * k; m.vel.y += dvz * k; mx = m.vel.x; mz = m.vel.y; }
     let nx = m.pos.x + (mx + m.kb.x) * dt, nz = m.pos.z + (mz + m.kb.y) * dt;
+    if (!m.guardian && shrineAt(nx, nz) && !shrineAt(m.pos.x, m.pos.z)) { nx = m.pos.x; nz = m.pos.z; }   // the sanctuary's edge stops it
     if (mobWalkable(nx, nz)) { m.pos.x = nx; m.pos.z = nz; } else if (mobWalkable(nx, m.pos.z)) m.pos.x = nx; else if (mobWalkable(m.pos.x, nz)) m.pos.z = nz;   // slide along walls
     // knocked back hard, the monster's feet skid and kick up dust behind them
     if (vfx && m.kb.lengthSq() > 16 && (m.skidT = (m.skidT || 0) - dt) <= 0) { m.skidT = 0.05; vfx.spawn('smoke', v3.set(m.pos.x, m.pos.y + 0.05, m.pos.z), (m.guardian ? 0.9 : 0.55) * (m.radius || 0.7) / 0.7, 0xa8906c, 0.8, 0.35); }
@@ -1529,6 +1549,7 @@ export function create(root, api) {
           else if (share === 0 && mobWalkable(m.pos.x - ux * over, m.pos.z - uz * over)) { m.pos.x -= ux * over; m.pos.z -= uz * over; }
         } }
     }
+    keepOffShrine(m);
     m.mvx = mx; m.mvz = mz;
     if (mx) m.face = Math.sign(mx);
     m.pos.y = height(m.pos.x, m.pos.z);
