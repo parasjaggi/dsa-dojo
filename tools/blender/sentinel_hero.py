@@ -173,16 +173,16 @@ SIG = {n: (0.05 if n.startswith(('hand', 'forearm', 'foot')) else 0.11 if n.star
 W = np.exp(-(D / np.array([SIG[n] for n in names])) ** 2) * mask + 1e-12 * mask
 # each vertex keeps its four strongest bones
 idx = np.argsort(-W, 1)[:, :4]; top = np.take_along_axis(W, idx, 1); top = top / np.maximum(1e-12, top.sum(1, keepdims=True))
-# the cloak takes at most half its motion from the coat's spring chains and the rest from the hips, so it sways but
-# never folds in on itself or tears where the chains swing apart
-_chain = np.array([n.startswith(('coat', 'tunic')) for n in names]); _hi = names.index('hips')
+# the cloak takes most of its motion from the coat's spring chains (the game ties those into one sheet of cloth, so it
+# trails and billows as one piece) and keeps a share on the hips so it never tears from the waist
+_chain = np.array([n.startswith(('coat', 'tunic')) for n in names]); _hi = names.index('hips'); CLOTH = float(os.environ.get('SENTINEL_CLOTH_SHARE', '0.85'))
 for i in np.where(cloak)[0]:
     cw = sum(top[i, k] for k in range(4) if _chain[idx[i, k]])
     if cw <= 0: continue
     for k in range(4):
-        if _chain[idx[i, k]]: top[i, k] *= 0.5
-    if _hi in idx[i]: top[i, list(idx[i]).index(_hi)] += cw * 0.5
-    else: k_ = int(np.argmin(top[i])); idx[i, k_] = _hi; top[i, k_] = cw * 0.5
+        if _chain[idx[i, k]]: top[i, k] *= CLOTH
+    if _hi in idx[i]: top[i, list(idx[i]).index(_hi)] += cw * (1 - CLOTH)
+    else: k_ = int(np.argmin(top[i])); idx[i, k_] = _hi; top[i, k_] = cw * (1 - CLOTH)
     top[i] /= top[i].sum()
 for vg in list(body.vertex_groups): body.vertex_groups.remove(vg)
 VG = {n: body.vertex_groups.new(name=n) for n in names}

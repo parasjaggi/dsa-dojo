@@ -79,7 +79,7 @@ export function heroMaterial(name, M, glow, U) {
 }
 // spring bones: each chain (scarf, sash, helmet ribbons, ponytail) swings with the body's motion and settles under gravity
 export function makeSprings(bones, root) {
-  const chains = [], CH = { scarf: [0.55, 0.12, 1.6], sash: [0.5, 0.18, 1.6], ribbon: [0.35, 0.1, 1.6], hair: [0.3, 0.12, 1.2], coatf: [0.62, 0.16, 0.85], coatb: [0.55, 0.14, 0.95], tunicf: [0.7, 0.18, 0.7], tunicb: [0.66, 0.16, 0.8], mantle: [0.75, 0.22, 0.3] };   // [stiffness, drag, widest swing from rest (radians)]
+  const chains = [], CH = { scarf: [0.55, 0.12, 1.6], sash: [0.5, 0.18, 1.6], ribbon: [0.35, 0.1, 1.6], hair: [0.3, 0.12, 1.2], coatf: [0.62, 0.16, 0.85], coatb: [0.5, 0.1, 1.25], tunicf: [0.7, 0.18, 0.7], tunicb: [0.6, 0.12, 1.1], mantle: [0.75, 0.22, 0.3] };   // [stiffness, drag, widest swing from rest (radians)]
   // coatf/coatb: the four tails of Killer Paras's long coat; tunicf/tunicb: the tunic's hem panels under it
   // mantle (B: the centre of the back, S: over the scabbard): the shoulder mantle's back hem, a small sway that only
   // ever lifts away from the body (never swings in through the back or the scabbard)
@@ -89,42 +89,68 @@ export function makeSprings(bones, root) {
     if (!list.length) continue;
     const [stiff, drag, maxA] = CH[base];
     const out = base === 'mantle' ? new THREE.Vector3(list[0].position.x, 0, list[0].position.z).normalize() : null;   // outward from the chest, in the chest's frame
-    chains.push({ stiff, drag, cosMax: Math.cos(maxA), out, joints: list.map((b, i) => ({ b, len: (list[i + 1] ? list[i + 1].position.length() : list[i].position.length() || 0.1) || 0.1, tail: null, prev: null, rest: b.quaternion.clone() })) });
+    chains.push({ name: c, stiff, drag, cosMax: Math.cos(maxA), out, joints: list.map((b, i) => ({ b, len: (list[i + 1] ? list[i + 1].position.length() : list[i].position.length() || 0.1) || 0.1, tail: null, prev: null, rest: b.quaternion.clone() })) });
   }
   const cols = [['chest', 0.2, 0.02], ['spine', 0.18, 0], ['hips', 0.19, -0.02], ['thighL', 0.12, -0.18], ['thighR', 0.12, -0.18], ['shinL', 0.1, 0.0], ['shinR', 0.1, 0.0]].filter(c => bones[c[0]]).map(([n, r, dy]) => ({ b: bones[n], r, dy }));
   const _root = new THREE.Vector3(), _rootPrev = new THREE.Vector3(), _d = new THREE.Vector3(); let rooted = false;
   const _o = new THREE.Vector3(), _oq = new THREE.Quaternion();
   const _c = new THREE.Vector3(), _h = new THREE.Vector3(), _t = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), G = new THREE.Vector3(0, -1, 0);
+  // cloth: the back panel (left tail, centre panel, right tail) and the front panel are each one sheet of cloth, not
+  // three loose strips. Their joints at the same height are tied together by distance constraints (the cloth's width),
+  // so the sheet trails, billows and folds as one piece and never splits or folds in between its strips.
+  const byName = Object.fromEntries(chains.map(ch => [ch.name, ch]));
+  const sheets = [['coatbL', 'tunicbC', 'coatbR'], ['coatfL', 'tunicfC', 'coatfR']].map(l => l.map(n => byName[n]).filter(Boolean)).filter(l => l.length > 1);
+  const depth = chains.reduce((m, ch) => Math.max(m, ch.joints.length), 0);
+  function solveJoint(ch, j, dt) {
+    const b = j.b; b.quaternion.copy(j.rest); b.updateMatrixWorld(true);
+    if (ch.out) ch.joints[0].b.parent.getWorldQuaternion(_oq), _o.copy(ch.out).applyQuaternion(_oq);
+    b.getWorldPosition(_h); b.parent.getWorldQuaternion(_pq); j.head = (j.head || new THREE.Vector3()).copy(_h); j.pq = (j.pq || new THREE.Quaternion()).copy(_pq);
+    _r.copy(Y).applyQuaternion(_q.copy(_pq).multiply(j.rest)).multiplyScalar(j.len);   // where the tail would rest
+    j.restDir = (j.restDir || new THREE.Vector3()).copy(_r).normalize();
+    if (!j.tail) { j.tail = _h.clone().add(_r); j.prev = j.tail.clone(); }
+    const carry = ch.sheet ? 0.55 : 0.8;   // cloth carries less of the body's travel than hair, so it trails behind a run
+    j.tail.addScaledVector(_d, carry); j.prev.addScaledVector(_d, carry);
+    _v.copy(j.tail).sub(j.prev).multiplyScalar(1 - ch.drag);
+    j.prev.copy(j.tail);
+    j.tail.add(_v).addScaledVector(_r.normalize(), ch.stiff * dt * 6).addScaledVector(G, (ch.sheet ? 1.6 : 0.9) * dt);
+  }
+  function limitJoint(ch, j) {
+    for (const c of ch.out ? [] : cols) {   // keep cloth outside the body (the mantle has its own one-sided limit below)
+      c.b.getWorldPosition(_c); _c.y += c.dy; _v.copy(j.tail).sub(_c); const d = _v.length();
+      if (d < c.r) j.tail.copy(_c).addScaledVector(_v.normalize(), c.r);
+    }
+    _t.copy(j.tail).sub(j.head).normalize(); if (_t.y > 0.5) { _t.y = 0.5; _t.normalize(); }
+    // a coat tail or hem panel swings within a cone round where it hangs, so a sprint never kicks it out sideways like a board
+    { const ca = _t.dot(j.restDir); if (ca < ch.cosMax) { _v.copy(_t).addScaledVector(j.restDir, -ca); if (_v.lengthSq() < 1e-8) _v.set(1, 0, 0); _v.normalize(); _t.copy(j.restDir).multiplyScalar(ch.cosMax).addScaledVector(_v, Math.sqrt(1 - ch.cosMax * ch.cosMax)); } }
+    if (ch.out) { const inw = _t.dot(_o) - j.restDir.dot(_o); if (inw < 0) { _t.addScaledVector(_o, -inw).normalize(); } }   // never in toward the body
+    j.tail.copy(j.head).addScaledVector(_t, j.len);
+  }
+  function aimJoint(j) {   // rotate the bone so its +Y points at the simulated tail
+    _t.copy(j.tail).sub(j.head).normalize(); _v.copy(_t).applyQuaternion(_q.copy(j.pq).invert());
+    j.b.quaternion.setFromUnitVectors(Y, _v); j.b.updateMatrixWorld(true);
+  }
+  for (const sh of sheets) for (const ch of sh) ch.sheet = true;
   function update(dt) {
     if (!chains.length) return;
     dt = Math.min(dt, 1 / 30); root.updateMatrixWorld(true);
     // cloth and hair carry most of the body's own travel, so a sprint only bends them back instead of trailing them flat
     root.getWorldPosition(_root); _d.copy(_root).sub(_rootPrev); if (!rooted || _d.length() > 2) _d.set(0, 0, 0); _rootPrev.copy(_root); rooted = true;
-    for (const ch of chains) for (const j of ch.joints) {
-      const b = j.b; b.quaternion.copy(j.rest); b.updateMatrixWorld(true);
-      if (ch.out) ch.joints[0].b.parent.getWorldQuaternion(_oq), _o.copy(ch.out).applyQuaternion(_oq);
-      b.getWorldPosition(_h); b.parent.getWorldQuaternion(_pq);
-      _r.copy(Y).applyQuaternion(_q.copy(_pq).multiply(j.rest)).multiplyScalar(j.len);   // where the tail would rest
-      if (!j.tail) { j.tail = _h.clone().add(_r); j.prev = j.tail.clone(); }
-      j.tail.addScaledVector(_d, 0.8); j.prev.addScaledVector(_d, 0.8);
-      _v.copy(j.tail).sub(j.prev).multiplyScalar(1 - ch.drag);
-      j.prev.copy(j.tail);
-      j.tail.add(_v).addScaledVector(_r.normalize(), ch.stiff * dt * 6).addScaledVector(G, 0.9 * dt);
-      for (const c of ch.out ? [] : cols) {   // keep cloth outside the body (the mantle has its own one-sided limit below)
-        c.b.getWorldPosition(_c); _c.y += c.dy; _v.copy(j.tail).sub(_c); const d = _v.length();
-        if (d < c.r) j.tail.copy(_c).addScaledVector(_v.normalize(), c.r);
+    // level by level down every chain, so each joint starts from where its parent now hangs
+    for (let k = 0; k < depth; k++) {
+      for (const ch of chains) { const j = ch.joints[k]; if (j) solveJoint(ch, j, dt); }
+      for (const sh of sheets) {
+        const js = sh.map(ch => ch.joints[k]).filter(Boolean); if (js.length < 2) continue;
+        if (!js[0].wSet) { js[0].wSet = true; for (let i = 0; i + 1 < js.length; i++) js[i].w = js[i].tail.distanceTo(js[i + 1].tail); }   // the cloth's width here, from the rest pose
+        for (let it = 0; it < 3; it++) for (let i = 0; i + 1 < js.length; i++) {
+          const A = js[i], B = js[i + 1]; _v.copy(B.tail).sub(A.tail); const d = _v.length() || 1e-6, e = (d - A.w) / d * 0.5;
+          A.tail.addScaledVector(_v, e); B.tail.addScaledVector(_v, -e);
+          A.tail.sub(A.head).setLength(A.len).add(A.head); B.tail.sub(B.head).setLength(B.len).add(B.head);
+        }
       }
-      _t.copy(j.tail).sub(_h).normalize(); if (_t.y > 0.5) { _t.y = 0.5; _t.normalize(); }
-      // a coat tail or hem panel swings within a cone round where it hangs, so a sprint never kicks it out sideways like a board
-      { const ca = _t.dot(_r); if (ca < ch.cosMax) { _v.copy(_t).addScaledVector(_r, -ca); if (_v.lengthSq() < 1e-8) _v.set(1, 0, 0); _v.normalize(); _t.copy(_r).multiplyScalar(ch.cosMax).addScaledVector(_v, Math.sqrt(1 - ch.cosMax * ch.cosMax)); } }
-      if (ch.out) { _v.copy(_r).normalize(); const inw = _t.dot(_o) - _v.dot(_o); if (inw < 0) { _t.addScaledVector(_o, -inw).normalize(); } }   // never in toward the body
-      j.tail.copy(_h).addScaledVector(_t, j.len);
-      // rotate the bone so its +Y points at the simulated tail
-      _v.copy(_t).applyQuaternion(_q.copy(_pq).invert());
-      b.quaternion.setFromUnitVectors(Y, _v); b.updateMatrixWorld(true);
+      for (const ch of chains) { const j = ch.joints[k]; if (j) { limitJoint(ch, j); aimJoint(j); } }
     }
   }
-  function reset() { rooted = false; for (const ch of chains) for (const j of ch.joints) j.tail = null; }
+  function reset() { rooted = false; for (const ch of chains) for (const j of ch.joints) { j.tail = null; j.wSet = false; } }
   return { update, reset, chains };
 }
 let ramp = null;
