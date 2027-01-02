@@ -4,6 +4,7 @@ Third-party art used in Dojo World. Everything else is made for this project.
 
 ## Models (Creative Commons Attribution 4.0)
 
+- **Hero body:** This work is based on "Spectral Sentinel" (https://sketchfab.com/3d-models/spectral-sentinel-484e56fd9e6b439e9236c944c7beefa5) by Rignu (https://sketchfab.com/Rignu), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: simplified, rigged to the hero's skeleton, liquid cloak's holes closed and set to sway on the hero's cloth bones, thighs and calves made fuller, the suit's dark lines made bolder with a faint blue glow, skin hidden under the hands smoothed and recoloured (`tools/sentinel_simplify.mjs`, `tools/blender/sentinel_hero.py`, `tools/anime_hero_merge.mjs`, `tools/sentinel_textures.mjs`).
 - **Katana and scabbard:** "Katana" (https://sketchfab.com/3d-models/katana-ad32e4fbf17149969c9e295d02b7a69a) by danielgobr481 (https://sketchfab.com/danielgobr481), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: fitted to the hero's hand and back, split into blade, hilt and scabbard, scabbard recoloured to black lacquer (`tools/swap_katana.mjs`).
 
 ## Monsters and props (Creative Commons Attribution 4.0)
@@ -34,4 +35,4 @@ made translucent with an alpha from their own veins, and the colossus's smeared 
 
 ## Made for this project
 
-- The hero, his clothes and the wrapped scarf (`tools/add_scarf.mjs`), the hero's hood and mantle (`tools/add_hood.mjs`), the motions of the hound, bull, serpent and wasp (made in `tools/blender/cc_creature.py`), the world, terrain, shaders and effects.
+- The hero's skeleton, the motions of the hound, bull, serpent and wasp (made in `tools/blender/cc_creature.py`), the world, terrain, shaders and effects.

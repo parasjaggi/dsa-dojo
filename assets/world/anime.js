@@ -205,7 +205,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
       if (/^cc\./.test(src.name || '')) {   // a modelled part with its own maps (the CC-BY katana and scabbard): keep its material, give steel a crisp polish
         if (/blade/.test(src.name)) { Object.assign(src, { metalness: 1, roughness: 0.3, metalnessMap: null, roughnessMap: null, map: null, envMapIntensity: 1.8 }); src.color.set(0xc9ced4); }   // polished steel: light, catching the sky along its length
         else src.envMapIntensity = 1.0;
-        src.userData.baseGlow = 0; mats.push(src); return;
+        src.userData.baseGlow = src.emissiveMap ? src.emissiveIntensity : 0; mats.push(src); return;   // the spectral hero's own blue glow keeps its strength, and flares when he awakens
       }
       if (M) {  // armoured hero: per-surface physical materials over the three baked texture sets
         const m = heroMaterial(src.name, M, opts.glow || 0x4fb8ff, U); U.rimStr.value = 0.12; o.material = m; mats.push(m);
