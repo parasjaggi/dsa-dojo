@@ -8,7 +8,7 @@ const code=[src[a],src.slice(b,b+3).join('\n'),src.slice(c,d).join('\n')].join('
 const toasts=[];
 const R=new Function('toasts',`let data=[];const KEY='k';const localStorage={setItem(){}};function renderAll(){}function gameLog(){}function gameSave(){}function playSound(){}function toast(m){toasts.push(m)}
 ${code}
-return {set:v=>{data=v},get data(){return data},reviseAnswer,revStartIfSaved,revMove,revCatchUpNow,dAdd,dateStamp};`)(toasts);
+return {set:v=>{data=v},setExtra:f=>{revExtraItems=f},get data(){return data},reviseAnswer,revStartIfSaved,revMove,revCatchUpNow,revAll,dAdd,dateStamp};`)(toasts);
 const today=R.dateStamp(new Date()), D=n=>R.dAdd(today,n);
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
 const day=k=>{const on=R.data.filter(q=>q.save==='Yes'&&q.revStage<4&&q.revisionDue&&q.revisionDue.slice(0,10)===k);return{main:on.filter(q=>!q.revExtra),extra:on.filter(q=>q.revExtra)};};
@@ -45,5 +45,13 @@ const mv=mk(today,2);R.data.push(mv);R.revMove(mv.id);ok(mv.revStage===2&&mv.rev
 // No day has more than 5 main
 const all={};R.data.forEach(q=>{if(q.revStage<4&&q.revisionDue&&!q.revExtra){all[q.revisionDue]=(all[q.revisionDue]||0)+1}});
 ok(Object.values(all).every(v=>v<=5),'No day has more than 5 main questions');
+// USACO problems saved from their notes share the plan: they count toward a day's 5 and answer the same way.
+R.set(five(1).slice(0,3));const us=[];R.setExtra(()=>us);let saves=0;
+const u1={id:'us100',us:1,save:'Yes',question:'U1'},u2={id:'us101',us:1,save:'Yes',question:'U2'},u3={id:'us102',us:1,save:'Yes',question:'U3'};
+for(const u of [u1,u2,u3]){us.push(u);R.revStartIfSaved(u);}
+ok(u1.revisionDue===D(1)&&u2.revisionDue===D(1)&&!u1.revExtra&&!u2.revExtra,'Saved USACO problems fill tomorrow up to 5 with the saved questions');
+ok(u3.revisionDue===D(1)&&u3.revExtra,'The next USACO save goes on top of the full day as an extra');
+R.reviseAnswer('us100','good');ok(u1.revStage===1&&u1.revisionDue===D(3)&&u1.revCount===1,'Good on a USACO problem moves it to its next step');
+ok(R.revAll().length===6,'The plan lists questions and USACO problems together');
 console.log(toasts.join('\n'));
 process.exit(fails?1:0);
