@@ -198,6 +198,10 @@ _occ = [int(i) for i in _leg if _kd.find(Vector(V[i]))[2] < float(os.environ.get
 _lv = np.where(G['thigh.L'] | G['thigh.R'])[0]; _kdl = _KD(len(_lv)); [_kdl.insert(Vector(V[i]), k) for k, i in enumerate(_lv)]; _kdl.balance()
 _arm = np.where((G['forearm.L'] | G['forearm.R'] | G['hand.L'] | G['hand.R']) & ~claw)[0]   # and the inside of the arms that lay on the hips
 _occ += [int(i) for i in _arm if _kdl.find(Vector(V[i]))[2] < 0.05]
+for sd, od in (('L', 'R'), ('R', 'L')):   # the inner calves, where the lower legs touched, take the colour round them
+    _mine = np.where((G['shin.' + sd] | G['foot.' + sd]) & (z < hipz - 0.3) & (z > 0.08))[0]
+    _dop = np.minimum(seg_d(V[_mine], *BW['shin.' + od]), seg_d(V[_mine], *BW['foot.' + od])); _dme = np.minimum(seg_d(V[_mine], *BW['shin.' + sd]), seg_d(V[_mine], *BW['foot.' + sd]))
+    _occ += [int(i) for i in _mine[_dop < _dme + 0.04]]
 body.vertex_groups.new(name='_occl').add(_occ, 1.0, 'REPLACE'); print('hidden skin vertices', len(_occ))
 # the liquid cloak reads as a shapeless mass once it moves, so by default it comes off and the body underneath (a
 # fitted suit with its hood) moves limb by limb; SENTINEL_CLOAK=1 keeps it
@@ -335,6 +339,14 @@ LEGS = {n: ('L' if n.endswith('.L') else 'R') for n in names if n.startswith(('t
 legside = [LEGS.get(names[idx[i, 0]]) for i in range(len(V))]
 cut2 = [f for f in bm.faces if f not in cut and f.calc_center_median().z < hipz - 0.08 and len({legside[v.index] for v in f.verts if legside[v.index]}) > 1]
 cut += cut2
+# the inside of each calf, where the two lower legs pressed together in the scan, is torn and was never painted: it is
+# taken off (the gap is closed and smoothed below), so each calf is one clean, round shape
+_in = np.zeros(len(V), bool)
+for sd, od in (('L', 'R'), ('R', 'L')):
+    _dop = np.minimum(seg_d(V, *BW['shin.' + od]), seg_d(V, *BW['foot.' + od])); _dme = np.minimum(seg_d(V, *BW['shin.' + sd]), seg_d(V, *BW['foot.' + sd]))
+    _in |= (np.array([ls == sd for ls in legside])) & (_dop < _dme + 0.015) & (z < hipz - 0.3) & (z > 0.1)
+cut3 = [f for f in bm.faces if f not in set(cut) and any(_in[v.index] for v in f.verts)]
+cut += cut3; print('inner calf faces taken off', len(cut3))
 bmesh.ops.delete(bm, geom=cut, context='FACES'); bm.to_mesh(me); bm.free(); print('arm-to-body joins cut', len(cut) - len(cut2), 'leg-to-leg joins cut', len(cut2))
 rig2.data.pose_position = 'POSE'
 body.parent = rig2; am = body.modifiers.new('fit', 'ARMATURE'); am.object = rig2
@@ -366,7 +378,7 @@ for f in bm.faces:
         for e in g.edges:
             for h in e.link_faces:
                 if h.index not in seen: seen.add(h.index); stack.append(h)
-    if len(comp) < 40: crumbs += comp
+    if len(comp) < 40 or (len(comp) < 1500 and (sum(g.calc_center_median().z for g in comp) / len(comp)) < hipz - 0.15): crumbs += comp   # torn shards between the calves too
 bmesh.ops.delete(bm, geom=crumbs, context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
 # small holes the cuts leave (where a claw or the cloak was joined to the hips or thighs) are closed; the new faces
 # take the colour of the surface round them
@@ -383,11 +395,28 @@ for e0 in [e for e in bm.edges if e.is_boundary]:
         for v_ in e_.verts:
             for e2 in v_.link_edges:
                 if e2.is_boundary and e2 not in seen_e: seen_e.add(e2); st_.append(e2)
-    if sum(e_.calc_length() for e_ in loop_) < 0.7: big += loop_
-if big: bmesh.ops.holes_fill(bm, edges=big, sides=0)
+    _cz = sum((e_.verts[0].co.z for e_ in loop_)) / len(loop_)
+    if sum(e_.calc_length() for e_ in loop_) < 0.7 or (_cz < hipz - 0.2 and _cz > 0.08): big += loop_   # any gap on a lower leg
+if big:
+    _bf = set(bm.faces); bmesh.ops.holes_fill(bm, edges=big, sides=0)
+    _nf = [f for f in bm.faces if f not in _bf]
+    _tri = bmesh.ops.triangulate(bm, faces=_nf, quad_method='BEAUTY', ngon_method='BEAUTY')['faces']
+    _ts = set(_tri)
+    _sub = bmesh.ops.subdivide_edges(bm, edges=list({e for f in _tri for e in f.edges if all(g in _ts for g in e.link_faces)}), cuts=2, use_grid_fill=True)
+    _rim = {v for e in big if e.is_valid for v in e.verts}
+    _lv = {v for f in bm.faces if f not in _bf for v in f.verts} - _rim
+    for _ in range(25): bmesh.ops.smooth_vert(bm, verts=list(_lv), factor=0.8, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 new_f = [f for f in bm.faces if f not in before_f]
 uvl_ = bm.loops.layers.uv.active
-for f in new_f:
+_newset = set(new_f); _oldl = [(f.calc_center_median(), f) for f in bm.faces if f not in _newset]
+from mathutils.kdtree import KDTree as _KD5
+_kd5 = _KD5(len(_oldl)); [_kd5.insert(c, k) for k, (c, _) in enumerate(_oldl)]; _kd5.balance()
+for f in new_f:   # every patch face, inner ones too, takes one texel from the nearest painted face
+    nb = _oldl[_kd5.find(f.calc_center_median())[1]][1]
+    for lay in bm.loops.layers.uv.values():
+        cu = sum((l2[lay].uv for l2 in nb.loops), Vector((0, 0))) / len(nb.loops)
+        for l in f.loops: l[lay].uv = cu
+for f in []:
     ring = [l2 for v in f.verts for l2 in v.link_loops if l2.face not in new_f]
     if ring and uvl_:
         # each corner keeps the UV its vertex has on the surface next to it, so the patch reads the colour round it
@@ -422,6 +451,8 @@ if occ_v and uvl_:
     def lum_at(uv):
         u, v = int(uv.x % 1 * (W_ - 1)), int(uv.y % 1 * (H_ - 1)); pp = px_[max(0, v - 2):v + 3, max(0, u - 2):u + 3, :3]
         return pp.mean() - 2 * pp.std()   # light and even
+    def lum_std(uv):
+        u, v = int(uv.x % 1 * (W_ - 1)), int(uv.y % 1 * (H_ - 1)); return px_[max(0, v - 3):v + 4, max(0, u - 3):u + 4, :3].std()
     # one source texel per patch (in every UV set), so the patch is one even tone with one even normal, not speckle
     occ_f = {f for f in bm.faces if any(v in occ_v for v in f.verts)}; seen_ = set(); nf = 0
     for f0 in occ_f:
@@ -433,7 +464,12 @@ if occ_v and uvl_:
                 for h_ in e_.link_faces:
                     if h_ in occ_f and h_ not in seen_: seen_.add(h_); st_.append(h_)
         cen_ = sum((g_.calc_center_median() for g_ in comp_), Vector()) / len(comp_)
-        src_l = max((good[k][0] for (_, k, _) in kd2.find_n(cen_, 40)), key=lambda l_: lum_at(l_[uvl_].uv))
+        cands_ = [good[k][0] for (_, k, _) in kd2.find_n(cen_, 40)]
+        if cen_.z < hipz - 0.25:   # on a calf the suit fades from white to blue: take the typical colour at that height, not the lightest
+            mids_ = [float(px_[int(l_[uvl_].uv.y % 1 * (H_ - 1)), int(l_[uvl_].uv.x % 1 * (W_ - 1)), :3].mean()) for l_ in cands_]; med_ = float(np.median(mids_))
+            src_l = cands_[int(np.argmin([abs(m - med_) + 2 * lum_at(l_[uvl_].uv) * 0 for m, l_ in zip(mids_, cands_)]))]
+        else:
+            src_l = max(cands_, key=lambda l_: lum_at(l_[uvl_].uv))
         for g_ in comp_:
             for lay in bm.loops.layers.uv.values():   # every UV set: the normal map reads its own (the scan's third set)
                 for l in g_.loops: l[lay].uv = src_l[lay].uv.copy()
@@ -443,6 +479,35 @@ bmesh.ops.triangulate(bm, faces=new_f, quad_method='BEAUTY', ngon_method='BEAUTY
 for f in bm.faces: f.smooth = True
 new_f = [f for f in new_f if f.is_valid]
 bmesh.ops.recalc_face_normals(bm, faces=new_f)
+# a face whose corners all read one texel has no direction across the texture, so the normal map there turns to
+# noise: each such face's corners are spread a hair apart (a texel or two), keeping its one colour
+_OFF = [Vector((0, 0)), Vector((0.0012, 0)), Vector((0, 0.0012)), Vector((0.0012, 0.0012))]
+_nd = 0
+# the normal map: patch faces read a flat spot of it (no bumps), so a patched calf stays smooth, not faceted
+_nimg = next((n.image for m_ in me.materials if m_ and m_.use_nodes for n in m_.node_tree.nodes if n.type == 'TEX_IMAGE' and any(l.to_node.type == 'NORMAL_MAP' for o in n.outputs for l in o.links)), None)
+_nlay = None; _flat = None
+if _nimg is not None:
+    _nm = next(n for n in me.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE' and n.image == _nimg)
+    _uvn = next((l.from_node.uv_map for l in _nm.inputs['Vector'].links if l.from_node.type == 'UVMAP'), None)
+    _lays = list(bm.loops.layers.uv.keys()); _nlay = bm.loops.layers.uv[_uvn] if _uvn in _lays else (bm.loops.layers.uv.values()[2] if len(_lays) > 2 else None)
+    NW, NH = _nimg.size; npx = np.array(_nimg.pixels[:], np.float32).reshape(NH, NW, 4)
+    fl = (np.abs(npx[:, :, 0] - 0.5) < 0.04) & (np.abs(npx[:, :, 1] - 0.5) < 0.04) & (npx[:, :, 2] > 0.9)
+    for _ in range(6): fl = fl & np.roll(fl, 1, 0) & np.roll(fl, -1, 0) & np.roll(fl, 1, 1) & np.roll(fl, -1, 1)
+    ys_, xs_ = np.nonzero(fl)
+    if len(ys_): _flat = Vector(((xs_[len(xs_) // 2] + 0.5) / NW, (ys_[len(ys_) // 2] + 0.5) / NH)); print('flat normal texel', tuple(_flat), 'layer', _uvn)
+_col0 = bm.loops.layers.uv.active
+for f in bm.faces:
+    uc_ = [l[_col0].uv for l in f.loops]
+    if _flat is not None and _nlay is not None and len(uc_) >= 3 and abs((uc_[1] - uc_[0]).cross(uc_[2] - uc_[0])) < 1e-9:
+        for k, l in enumerate(f.loops): l[_nlay].uv = _flat + _OFF[k % 4] * 0.3
+    for lay in bm.loops.layers.uv.values():
+        uvs_ = [l[lay].uv for l in f.loops]
+        a_ = abs((uvs_[1] - uvs_[0]).cross(uvs_[2] - uvs_[0])) if len(uvs_) >= 3 else 1
+        if a_ < 1e-9:
+            c_ = uvs_[0].copy()
+            for k, l in enumerate(f.loops): l[lay].uv = c_ + _OFF[k % 4]
+            _nd += 1
+print('flat-texel faces spread', _nd)
 bm.to_mesh(me); bm.free(); print('web faces taken off', len(web), 'crumb faces', len(crumbs), 'holes closed', len(new_f))
 body.parent = None; body.parent = rig; body.parent_type = 'OBJECT'; body.matrix_parent_inverse = rig.matrix_world.inverted(); md = body.modifiers.new('arm', 'ARMATURE'); md.object = rig
 bpy.data.objects.remove(rig2)
