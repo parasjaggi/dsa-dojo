@@ -1037,6 +1037,24 @@ export function create(root, api) {
     { const h = heroes[player.formKey || 'sd']; elem.charge(h.bones && h.bones.handR || (() => v3.copy(player.pos).setY(player.pos.y + 1.25)), { dur: 0.3, color: player.awakenT > 0 ? 0xffe070 : heroColor(), radius: 1.2 }); }
     pending.push({ t: 0.3, fn: () => blasts.fire(player.pos.clone().add(v3.set(player.faceDir.x * 0.9, 1.25, player.faceDir.y * 0.9)), player.faceDir, player.awakenT > 0) });
   }
+  // the transformation: he gathers power into his chest, then it bursts out of him
+  function awakenNow() {
+        player.ki = 0; player.awakenT = 15; heroPlay('awaken'); player.actT = 1.1; shake = 0.15;
+        const bn = heroes[player.formKey || 'sd'].bones || {}, col = heroColor();
+        elem.charge(bn.chest || (() => v3.copy(player.pos).setY(player.pos.y + 1.3)), { dur: 0.6, color: col, radius: 2.6 });
+        pending.push({ t: 0.6, fn: () => {
+          shake = 0.8; hitStop = 0.12; impact.flash(1);
+          const c = bn.chest ? bn.chest.getWorldPosition(new THREE.Vector3()) : player.pos.clone().setY(player.pos.y + 1.3);
+          bursts.fire(c, col, 2.4); bursts.fire(c.clone().setY(c.y + 0.5), 0xffffff, 1.3);
+          // dust and grit thrown off the ground all round him, and a blast of light up through him
+          if (vfx) for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + Math.random() * 0.3, r = 0.8 + Math.random() * 1.4;
+            vfx.spawn('smoke', v3.set(player.pos.x + Math.cos(a) * r, player.pos.y + 0.15, player.pos.z + Math.sin(a) * r), 1.6 + Math.random(), 0xcfbd9c, 1.1, 0.6);
+            vfx.spawn('flame', v3.set(player.pos.x + Math.cos(a) * 0.3, player.pos.y + 0.3 + Math.random() * 1.5, player.pos.z + Math.sin(a) * 0.3), 1.2, col, 0.7, 3.5); }
+          for (let i = 0; i < 4; i++) { const a = Math.random() * Math.PI * 2; elem.bolt(c, v3.set(c.x + Math.cos(a) * 1.6, c.y + 0.6 + Math.random() * 1.4, c.z + Math.sin(a) * 1.6).clone(), { life: 0.35, color: col, spread: 0.25 }); }
+          celebrate('AWAKENED', 'Faster and stronger for 15 seconds');
+          for (const m of mobs) if (m.state !== 'dead' && m.state !== 'hidden' && m.pos.distanceTo(player.pos) < 6.5) hurtMob(m, player.atk * 2.5, tmp2.set(m.pos.x - player.pos.x, m.pos.z - player.pos.z).normalize(), true, 'heavy');
+        } });
+  }
   // E: break a guardian's shield with a concept, or Awaken when Ki is full
   function awakenOrBreak() {
     const near = mobs.filter(m => m.state !== 'dead' && m.state !== 'hidden' && m.pos.distanceTo(player.pos) < 9);
@@ -1046,8 +1064,7 @@ export function create(root, api) {
     if (player.ki < 100) { banner('Fill Ki to 100 by fighting, then press E to Awaken'); return; }
     const r = curRegion || (near[0] && near[0].r) || L.regions[0];
     askQuestion(r, ok => {
-      if (ok) { player.ki = 0; player.awakenT = 15; shake = 0.6; hitStop = 0.1; impact.shock(player.pos, { size: 10, life: 0.9, color: 0xffe070, energy: true, lens: 1.8, light: 30, lightColor: 0xffe070 }); impact.flash(1); heroPlay('awaken'); player.actT = 0.9; bursts.fire(player.pos.clone().setY(player.pos.y + 1), 0xffe070, 2.6); bursts.fire(player.pos.clone().setY(player.pos.y + 2), 0xffffff, 1.8); celebrate('AWAKENED', 'Faster and stronger for 15 seconds');
-        for (const m of mobs) if (m.state !== 'dead' && m.state !== 'hidden' && m.pos.distanceTo(player.pos) < 6.5) hurtMob(m, player.atk * 2.5, tmp2.set(m.pos.x - player.pos.x, m.pos.z - player.pos.z).normalize(), true, 'heavy'); }
+      if (ok) awakenNow();
       else { player.ki = 50; banner('The power slips away. Learn it and try again'); }
     }, 'AWAKENING · answer right to awaken your power', 'Awaken!');
   }
@@ -1412,7 +1429,12 @@ export function create(root, api) {
     if (mode === 'explore' && !player.awakenT) player.ki = Math.min(100, player.ki + dt * 1.5);
     for (let i = pending.length - 1; i >= 0; i--) { const pd = pending[i]; if ((pd.t -= dt) <= 0) { pending.splice(i, 1); if (!player.dead && mode === 'explore') pd.fn(); } }
     blasts.update(dt); if (phys) phys.step(dt, player.dead ? null : player.pos); if (vfx) vfx.update(dt);
-    if (vfx && player.awakenT > 0 && !player.dead && (player.auraT = (player.auraT || 0) - dt) <= 0) { player.auraT = 0.07; const a = Math.random() * Math.PI * 2; vfx.spawn('flame', v3.set(player.pos.x + Math.cos(a) * 0.45, player.pos.y + 0.2 + player.air, player.pos.z + Math.sin(a) * 0.45), 1.5, heroColor(), 0.55, 2.2); }
+    // Awakened: wisps of blue fire lift off his shoulders, arms and head (not a ring round his feet), and now and
+    // then a spark of lightning crackles between two points on his body
+    if (vfx && player.awakenT > 0 && !player.dead && (player.auraT = (player.auraT || 0) - dt) <= 0) { player.auraT = 0.09;
+      const bn = heroes[player.formKey || 'sd'].bones || {}, pts = ['head', 'chest', 'upperarm.L', 'upperarm.R', 'forearm.L', 'forearm.R', 'spine'].map(n => bn[n]).filter(Boolean);
+      if (pts.length) { const b = pts[(Math.random() * pts.length) | 0].getWorldPosition(v3); vfx.spawn('flame', b.set(b.x + (Math.random() - 0.5) * 0.2, b.y + 0.05, b.z + (Math.random() - 0.5) * 0.2), 0.55, heroColor(), 0.45, 1.6);
+        if (Math.random() < 0.12 && pts.length > 1) { const p1 = pts[(Math.random() * pts.length) | 0].getWorldPosition(new THREE.Vector3()), p2 = pts[(Math.random() * pts.length) | 0].getWorldPosition(new THREE.Vector3()); if (p1.distanceTo(p2) > 0.25) elem.bolt(p1, p2, { life: 0.14, color: heroColor(), spread: 0.12 }); } } }
     if (mode !== 'explore') player.speedNow = 0; player.dashT -= dt; player.dashCd -= dt; player.rollT -= dt; player.rollCd -= dt; player.skidCd -= dt; player.inv -= dt;
     // hang time: a snappy rise, a float at the top of the jump, a quick drop
     if (player.air > 0) { player.air += player.vy * dt; player.vy -= (player.vy > 2.2 ? 24 : player.vy > -2.2 ? 9 : 30) * dt; if (player.air <= 0) { player.air = 0; player.vy = 0; } } player.lunge -= dt; player.hurt -= dt;
@@ -1784,7 +1806,7 @@ export function create(root, api) {
           try { renderer.shadowMap.needsUpdate = true; composer.render(0); } catch (e) { console.warn('[dojo] warm-up frame', e); } finally { undo(); composer.passes.forEach((p, i) => p.enabled = on[i]); }
           mark('primed'); }); },
     debug() { return { style: STYLE, csm: csmOn, mode, pos: player.pos.toArray().map(v => +v.toFixed(1)), region: curRegion && curRegion.title, hp: player.hp, ki: player.ki, focus: player.ki, awaken: player.awakenT, mobs: mobs.length, quality }; },
-    _t: { qaCam(c) { qaCam = c || null; }, stepFrame(d, draw = true) { update(d); if (draw) render(d); }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get quality() { return quality; },
+    _t: { qaCam(c) { qaCam = c || null; }, awakenNow() { awakenNow(); }, stepFrame(d, draw = true) { update(d); if (draw) render(d); }, walkable, goal: () => goal(), setQuality(q) { quality = q; applyQuality(); }, get quality() { return quality; },
       get fx() { return { gtao: gtao.enabled, bloom: bloom.enabled, csm: csmOn, dofHaze: dof.enabled, sunElevationDeg: +(Math.asin(SUN_DIR.y) * 180 / Math.PI).toFixed(1) }; }, get phys() { return phys; }, get nav() { return nav; }, get walkBVH() { return walkBVH; }, surfaceAt, height, ARCH, solids, vfx, impact, elem, biomeAt, hurtMob, killMob, die, player, mobs, elders, talk, playerAttack, heavyAttack, kiBlast, awakenOrBreak, conceptStrike, slashes, blasts, pending, update, chests, openChest, L, hurtPlayer, heroes, scene, renderer, camera, perf }
   };
 }

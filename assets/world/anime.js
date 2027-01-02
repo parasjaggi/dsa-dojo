@@ -220,7 +220,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     toonExtras(m, U); o.material = m; mats.push(m); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noAO = true;
   });
   addOutlines(model, opts.realistic ? 0.0055 : 0.011);   // ink lines: thin on the detailed hero, bold on the toon one
-  const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  const bones = {}, auraMeshes = []; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
   { const g = new Set(blades.map(m => m.geometry)); model.traverse(o => { if (o.userData.isOutline && g.has(o.geometry)) blades.push(o); }); }   // and its ink line
   const springs = makeSprings(bones, root);
   // the katana rests in its sheath on the back and is drawn for a fight: the sword bone moves between the hand and
@@ -249,15 +249,38 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, alphaMap: blobTex, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.renderOrder = 2; blob.userData.noAO = true; scene.add(blob);
-  // energy aura shown while Awakened
-  const auraMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x66e0ff) }, uOn: { value: 0 } },
-    vertexShader: `varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uTime, uOn; uniform vec3 uCol; varying vec2 vUv; varying vec3 vN, vV;
-      void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6);
-        float flame = sin(vUv.x * 40.0 + uTime * 9.0) * 0.5 + sin(vUv.x * 17.0 - uTime * 6.0) * 0.5; float h = smoothstep(1.0, 0.1, vUv.y + flame * 0.12 - 0.08);
-        gl_FragColor = vec4(uCol * f * h * 1.6 * uOn, f * h * uOn); }` });
-  const aura = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, 2.4, 24, 1, true), auraMat); aura.position.y = 1.05; aura.userData.noAO = true; aura.visible = false; root.add(aura);
+  // Awakening aura: two glowing shells that hug the hero's own body (his skinned meshes, pushed out along their
+  // normals), not a shape around him. The inner one is a tight, bright rim; the outer one is torn into tongues of blue
+  // fire that flow up his body and lick off his shoulders and head. Both follow every limb because they share his
+  // skeleton. uOn fades them in and out.
+  const auraU = { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x66e0ff) }, uOn: { value: 0 } };
+  function auraShell(push, flames) {
+    const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, auraU);
+      sh.vertexShader = 'uniform float uTime, uOn; varying vec3 vWp, vVn, vVv;\n' + sh.vertexShader
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          float n_ = sin(position.y * 23.0 - uTime * 8.0 + position.x * 11.0) * 0.5 + sin(position.y * 41.0 - uTime * 13.0 + position.z * 17.0) * 0.5;
+          transformed += normalize(objectNormal) * (${push.toFixed(3)} + ${flames ? '0.035' : '0.004'} * (n_ * 0.5 + 0.5)) * uOn;`)
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vVn = normalize(normalMatrix * objectNormal); vVv = -mvPosition.xyz;`)
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>');
+      sh.fragmentShader = 'uniform float uTime, uOn; uniform vec3 uCol; varying vec3 vWp, vVn, vVv;\n' + sh.fragmentShader
+        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+          float rim = pow(1.0 - abs(dot(normalize(vVn), normalize(vVv))), ${flames ? '1.4' : '2.6'});
+          ${flames ? `float up = vWp.y * 3.2 - uTime * 2.6;
+          float tongues = sin(vWp.x * 19.0 + up * 2.0) * sin(vWp.z * 17.0 - up * 1.7) + sin(up * 5.0 + vWp.x * 7.0) * 0.6;
+          float fire = smoothstep(-0.2, 0.9, tongues) * smoothstep(0.0, 0.5, rim);` : `float fire = rim;`}
+          vec3 col = mix(uCol, vec3(1.0), ${flames ? '0.15' : '0.3'} * fire);
+          gl_FragColor = vec4(col * fire * ${flames ? '1.6' : '1.3'} * uOn, 1.0);`);
+    };
+    m.customProgramCacheKey = () => 'aura' + push + flames;
+    return m;
+  }
+  const auraIn = auraShell(0.008, false), auraOut = auraShell(0.03, true), auraMat = { uniforms: auraU };
+  { const list = []; model.traverse(o => { if (o.isSkinnedMesh && !o.userData.isOutline && !o.userData.noAura) list.push(o); });
+    for (const o of list) for (const mat of [auraIn, auraOut]) { const sm = new THREE.SkinnedMesh(o.geometry, mat); sm.bind(o.skeleton, o.bindMatrix); sm.bindMode = o.bindMode;
+      sm.userData.isAura = true; sm.userData.noAO = true; sm.userData.noOutline = true; sm.castShadow = false; sm.receiveShadow = false; sm.frustumCulled = false; sm.renderOrder = 3; sm.visible = false; o.parent.add(sm); auraMeshes.push(sm); } }
   scene.add(root);
 
   // ---------- animation ----------
@@ -285,7 +308,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
   const ghosts = [], ghostBones = [];
   for (let i = 0; i < 4; i++) {
     const g = SU.clone(gltf.scene), gm = new THREE.MeshBasicMaterial({ color: opts.maps ? 0x6a6258 : kind === 'dp' ? 0xff8a40 : 0x66e8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });   // in the realistic look a dash leaves a faint dusty blur, not a neon copy
-    g.traverse(o => { if (o.isMesh) { o.material = gm; o.frustumCulled = false; o.userData.noAO = true; } });
+    g.traverse(o => { if (o.isMesh) { o.material = gm; o.frustumCulled = false; o.userData.noAO = true; if (o.userData.isAura) o.visible = false; } });   // (no aura shells in an afterimage)
     const bmap = {}; g.traverse(o => { if (o.isBone) bmap[o.name] = o; });
     g.visible = false; scene.add(g); ghosts.push({ g, gm, life: 0 }); ghostBones.push(bmap);
   }
@@ -493,7 +516,7 @@ export function makeAnimeHero(kind, scene, gltf, opts = {}) {
     // rim colour, hit flash and Awakening aura
     U.flash.value = s.hurt > 0 ? clamp(s.hurt * 3, 0, 0.7) : 0;
     const aw = s.awaken || 0; S.awaken += (aw - S.awaken) * Math.min(1, dt * 5);
-    auraMat.uniforms.uOn.value = S.awaken; auraMat.uniforms.uTime.value = t; aura.visible = S.awaken > 0.02;
+    auraMat.uniforms.uOn.value = S.awaken; auraMat.uniforms.uTime.value = t; for (const m of auraMeshes) m.visible = S.awaken > 0.02;
     U.rim.value.set(aw > 0 ? (kind === 'dp' ? 0xffd040 : 0xffffff) : opts.maps ? 0xe0d2b8 : (kind === 'dp' ? 0xffb070 : 0x9ff0ff)); U.rimStr.value = (opts.maps ? 0.12 : 0.9) + S.awaken * (opts.maps ? 0.5 : 1.1);
     if (opts.maps) for (const m of mats) m.emissiveIntensity = (m.userData.baseGlow || 2.2) + S.awaken * 4;
     model.visible = !s.blink;
